@@ -13,7 +13,7 @@ name their icons without importing the UI package.
 
 from pathlib import Path
 
-APP_ID = "io.github.isoxya.Isoxya"
+APP_ID = "io.github.isoxya.automator"
 BRAND_ICON = APP_ID
 
 THEME_NAME = "Isoxya"

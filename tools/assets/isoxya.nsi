@@ -10,7 +10,7 @@
   !define APP_NAME "Isoxya"
 !endif
 !ifndef APP_ID
-  !define APP_ID "io.github.isoxya.Isoxya"
+  !define APP_ID "io.github.isoxya.automator"
 !endif
 !ifndef APP_VERSION
   !define APP_VERSION "0.0.0"

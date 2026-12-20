@@ -50,7 +50,7 @@ jobs:
         run: |
           test -x _stage/usr/bin/isoxya
           test -f _stage/usr/share/isoxya/isoxya/main.py
-          test -f _stage/usr/share/applications/io.github.isoxya.Isoxya.desktop
+          test -f _stage/usr/share/applications/io.github.isoxya.automator.desktop
 
   test:
     name: Tests

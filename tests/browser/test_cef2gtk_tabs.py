@@ -21,7 +21,7 @@ class Cef2GtkTabsTest(unittest.TestCase):
 
         Adw.init()
         cls.app = Adw.Application(
-            application_id="io.github.isoxya.Isoxya.TabsTest")
+            application_id="io.github.isoxya.automator.TabsTest")
         cls.app.register(None)
 
     def test_cef2gtk_tab_uses_the_host_and_loads_the_url(self):

@@ -187,8 +187,8 @@ On Linux, install the distribution packages for GTK4, libadwaita, PyGObject,
 and WebKitGTK 6.0, then run from the repository root:
 
 ```sh
-git clone https://github.com/Isoxya/desktop.git
-cd isoxya
+git clone https://github.com/Isoxya/automator.git
+cd automator
 python3 -m isoxya.main
 ```
 

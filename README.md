@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/build-assets/io.github.isoxya.Isoxya.svg" width="112" alt="Isoxya icon">
+<img src="assets/build-assets/io.github.isoxya.automator.svg" width="112" alt="Isoxya icon">
 
 # Isoxya
 
@@ -96,7 +96,7 @@ API keys are kept out of the settings file.
 ## Install
 
 Download the latest build from the
-[releases page](https://github.com/Isoxya/desktop/releases).
+[releases page](https://github.com/Isoxya/automator/releases).
 
 | Platform | Package | Notes |
 | --- | --- | --- |

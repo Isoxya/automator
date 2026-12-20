@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # GNOME Builder opens this project directly, and the Flatpak manifest
-# (io.github.isoxya.Isoxya.yml) builds from the repository root with
+# (io.github.isoxya.automator.yml) builds from the repository root with
 # this same file.  There is no second copy to keep in sync.
 #
 # Release version: isoxya/__init__.py is the single source.  It is read here
@@ -66,7 +66,7 @@ install_data(
   join_paths(
     'assets',
     'build-assets',
-    'io.github.isoxya.Isoxya.desktop',
+    'io.github.isoxya.automator.desktop',
   ),
   install_dir: join_paths(get_option('datadir'), 'applications'),
 )
@@ -74,7 +74,7 @@ install_data(
   join_paths(
     'assets',
     'build-assets',
-    'io.github.isoxya.Isoxya.svg',
+    'io.github.isoxya.automator.svg',
   ),
   install_dir: join_paths(
     get_option('datadir'),

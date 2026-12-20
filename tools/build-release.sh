@@ -24,8 +24,8 @@ SKIP_APPIMAGE=0
 # Windows artifacts are built natively by tools/build.bat.
 WINDOWS_ARTIFACTS=""
 ONLY=""
-MANIFEST="io.github.isoxya.Isoxya.yml"
-APP_ID="io.github.isoxya.Isoxya"
+MANIFEST="io.github.isoxya.automator.yml"
+APP_ID="io.github.isoxya.automator"
 RUNTIME_ID="org.gnome.Platform"
 SDK_ID="org.gnome.Sdk"
 RUNTIME_VERSION=""
@@ -290,7 +290,7 @@ stage_appimage() {
   install -m 644 "$SOURCE/tools/assets/isoxya.desktop" \
     "$appdir/isoxya.desktop"
   install -m 644 \
-    "$SOURCE/assets/build-assets/io.github.isoxya.Isoxya.svg" \
+    "$SOURCE/assets/build-assets/io.github.isoxya.automator.svg" \
     "$appdir/isoxya.svg"
   install -m 644 "$SOURCE/tools/assets/isoxya.png" \
     "$appdir/isoxya.png"

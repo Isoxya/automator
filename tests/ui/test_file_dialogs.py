@@ -13,7 +13,7 @@ from tests.support import REPO_ROOT, require_gtk
 class PortalConfigurationTest(unittest.TestCase):
     def test_manifest_enables_gtk_portal(self):
         manifest = (
-            REPO_ROOT / "io.github.isoxya.Isoxya.yml"
+            REPO_ROOT / "io.github.isoxya.automator.yml"
         ).read_text(encoding="utf-8")
         self.assertIn("--env=GTK_USE_PORTAL=1", manifest)
 

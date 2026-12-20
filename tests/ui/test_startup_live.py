@@ -22,7 +22,7 @@ class _StartupApp(IsoxyaApp):
     """The real application with a test-only D-Bus id."""
 
     def __init__(self, application_id=(
-            "io.github.isoxya.Isoxya.startuptest")):
+            "io.github.isoxya.automator.startuptest")):
         Adw.Application.__init__(self, application_id=application_id)
         self._main_window = None
         self._project_manager_window = None
@@ -79,7 +79,7 @@ class StartupLiveTest(unittest.TestCase):
 
     def test_closing_the_editor_returns_to_the_project_manager(self):
         app = _StartupApp(
-            "io.github.isoxya.Isoxya.lifecycletest")
+            "io.github.isoxya.automator.lifecycletest")
         app.register(None)
         self.addCleanup(app.quit)
 

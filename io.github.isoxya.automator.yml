@@ -4,14 +4,14 @@
 # the source copy:
 #   flatpak-builder --user --install --force-clean \
 #       --state-dir=/tmp/isoxya-flatpak-state \
-#       /tmp/isoxya-flatpak-build io.github.isoxya.Isoxya.yml
+#       /tmp/isoxya-flatpak-build io.github.isoxya.automator.yml
 # GNOME Builder uses the same file and the same root meson.build.
 #
 # Python dependencies are pinned in packaging/requirements.txt and vendored as
 # wheels (with hashes) in packaging/python-modules.json.  Change both together:
 # the version in the pip3 install command must match the requirement pin and
 # the wheel that is listed.
-app-id: io.github.isoxya.Isoxya
+app-id: io.github.isoxya.automator
 runtime: org.gnome.Platform
 runtime-version: '51'
 sdk: org.gnome.Sdk
@@ -27,7 +27,7 @@ finish-args:
   # exposes its PulseAudio server through this socket too; without it the
   # sandbox has no audio server at all.
   - --socket=pulseaudio
-  - --own-name=io.github.isoxya.Isoxya
+  - --own-name=io.github.isoxya.automator
   - --talk-name=org.a11y.Bus
   - --talk-name=org.freedesktop.portal.*
   # GTK's built-in chooser cannot see host files inside the sandbox; the

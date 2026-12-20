@@ -147,7 +147,7 @@ URLs, labels and optional headers to match the service.
   "url_label": "API Base URL",
   "url_tooltip": "Usually https://openrouter.ai/api/v1",
   "headers": {
-    "HTTP-Referer": "https://github.com/Isoxya/desktop",
+    "HTTP-Referer": "https://github.com/Isoxya/automator",
     "X-Title": "Isoxya"
   },
   "models": {"path": "/models"},

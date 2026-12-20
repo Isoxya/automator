@@ -52,7 +52,7 @@ def _run_in_window(checks):
             app.quit()
 
     app = Adw.Application(
-        application_id="io.github.isoxya.Isoxya",
+        application_id="io.github.isoxya.automator",
         flags=Gio.ApplicationFlags.NON_UNIQUE)
     app.connect("activate", activate)
     app.run(["tests"])

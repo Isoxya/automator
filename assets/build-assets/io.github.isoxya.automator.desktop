@@ -2,10 +2,10 @@
 Name=Isoxya
 Comment=Web Automation & Scraping Studio
 Exec=isoxya
-Icon=io.github.isoxya.Isoxya
+Icon=io.github.isoxya.automator
 Terminal=false
 Type=Application
 Categories=Development;Utility;
 Keywords=automation;scraping;browser;web;
 StartupNotify=true
-StartupWMClass=io.github.isoxya.Isoxya
+StartupWMClass=io.github.isoxya.automator

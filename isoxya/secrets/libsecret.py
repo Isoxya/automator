@@ -12,7 +12,7 @@ from isoxya.secrets.store import (
     SecretNotFound, SecretStoreUnavailable,
 )
 
-APP_ID = "io.github.isoxya.Isoxya"
+APP_ID = "io.github.isoxya.automator"
 _SCHEMA = None
 
 

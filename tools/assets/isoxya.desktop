@@ -8,5 +8,5 @@ Type=Application
 Categories=Development;Utility;
 Keywords=automation;scraping;browser;web;
 StartupNotify=true
-StartupWMClass=io.github.isoxya.Isoxya
+StartupWMClass=io.github.isoxya.automator
 X-AppImage-Name=Isoxya

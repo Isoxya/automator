@@ -647,9 +647,9 @@ documentation, settings, and the embedded CEF binding.
 ### Decision
 
 The product, Python package, executable, Flatpak app ID, Windows installer,
-and documentation use **Isoxya**.  The Flatpak app ID is
-`io.github.isoxya.Isoxya`, the Python package is `isoxya`, and the project file
-extension is `.isy`.
+and documentation use **Isoxya**.  The source repository is
+`Isoxya/automator`, the Flatpak app ID is `io.github.isoxya.automator`, the
+Python package is `isoxya`, and the project file extension is `.isy`.
 
 The project archive format identifier is `isoxya-project`; the project schema
 and archive versions are both 1.
@@ -670,7 +670,7 @@ cef2gtk checkout uses that repository as `origin`.
 
 - The Python package, imports, tests, build files, desktop assets, icons,
   and Windows packaging use the `isoxya` name.
-- `io.github.isoxya.Isoxya.yml` is the Flatpak manifest.
+- `io.github.isoxya.automator.yml` is the Flatpak manifest.
 - `isoxya/projects/core/archive.py` writes and reads only `isoxya-project`.
 - `isoxya/projects/core/schema.py` reads and writes only schema version 1.
 - `tools/build-windows.ps1` downloads the pinned cef2gtk archive from the new
