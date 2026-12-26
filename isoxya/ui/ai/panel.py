@@ -58,6 +58,10 @@ class AIPanelMixin(AICommonMixin, AIChatViewMixin, AIContextMixin, AIEditingMixi
         self._schedule_view_tutorial(stack.get_visible_child_name())
 
     def _on_view_switcher_toggled(self, button, name):
+        revealer = getattr(
+            self, "center_view_label_revealers", {}).get(name)
+        if revealer is not None:
+            revealer.set_reveal_child(button.get_active())
         if getattr(self, "_syncing_view_switcher", False):
             return
         if button.get_active():

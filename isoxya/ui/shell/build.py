@@ -479,27 +479,31 @@ class WindowBuildMixin:
         self.center_view_switcher.set_halign(Gtk.Align.CENTER)
         self.center_view_switcher.set_valign(Gtk.Align.CENTER)
 
-        self.view_configure_btn = Gtk.ToggleButton(
-            icon_name=Icon.SETTINGS)
-        self.view_configure_btn.set_tooltip_text("Configure this project")
-        self.view_configure_btn.connect(
-            "toggled",
-            lambda button: self._on_view_switcher_toggled(button, "configure"))
-        self.view_edit_btn = Gtk.ToggleButton(icon_name=Icon.ACTIONS)
-        self.view_edit_btn.set_tooltip_text("Edit actions")
-        self.view_edit_btn.connect(
-            "toggled",
-            lambda button: self._on_view_switcher_toggled(button, "actions"))
-        self.view_graph_btn = Gtk.ToggleButton(icon_name=Icon.GRAPH)
-        self.view_graph_btn.set_tooltip_text("Arrange and connect actions")
-        self.view_graph_btn.connect(
-            "toggled",
-            lambda button: self._on_view_switcher_toggled(button, "graph"))
-        self.view_prompt_btn = Gtk.ToggleButton(icon_name=Icon.AI)
-        self.view_prompt_btn.set_tooltip_text("Prompt the AI")
-        self.view_prompt_btn.connect(
-            "toggled",
-            lambda button: self._on_view_switcher_toggled(button, "ai"))
+        self.center_view_label_revealers = {}
+        self.view_configure_btn = self._build_view_switcher_button(
+            icon_name=Icon.SETTINGS,
+            label="Configure",
+            tooltip="Configure this project",
+            view="configure",
+        )
+        self.view_edit_btn = self._build_view_switcher_button(
+            icon_name=Icon.ACTIONS,
+            label="Edit",
+            tooltip="Edit actions",
+            view="actions",
+        )
+        self.view_graph_btn = self._build_view_switcher_button(
+            icon_name=Icon.GRAPH,
+            label="Graph",
+            tooltip="Arrange and connect actions",
+            view="graph",
+        )
+        self.view_prompt_btn = self._build_view_switcher_button(
+            icon_name=Icon.AI,
+            label="Prompt",
+            tooltip="Prompt the AI",
+            view="ai",
+        )
         self.view_edit_btn.set_group(self.view_prompt_btn)
         self.view_graph_btn.set_group(self.view_prompt_btn)
         self.view_configure_btn.set_group(self.view_prompt_btn)
@@ -530,6 +534,36 @@ class WindowBuildMixin:
         self.main_content_box = main_content_box
         self.content_toolbar.set_content(main_content_box)
         self.main_split_view.set_content(self.content_toolbar)
+
+    def _build_view_switcher_button(self, icon_name, label, tooltip, view):
+        """A header view tab that reveals its label while selected."""
+        button = Gtk.ToggleButton()
+        content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        content.set_overflow(Gtk.Overflow.HIDDEN)
+        content.append(Gtk.Image.new_from_icon_name(icon_name))
+
+        label_widget = Gtk.Label(label=label)
+        label_widget.set_margin_start(6)
+        revealer = Gtk.Revealer()
+        revealer.set_transition_type(getattr(
+            Gtk.RevealerTransitionType,
+            "FADE_SLIDE_RIGHT",
+            Gtk.RevealerTransitionType.SLIDE_RIGHT,
+        ))
+        revealer.set_transition_duration(180)
+        revealer.set_overflow(Gtk.Overflow.HIDDEN)
+        revealer.set_child(label_widget)
+        revealer.set_reveal_child(False)
+        content.append(revealer)
+
+        button.set_child(content)
+        button.set_overflow(Gtk.Overflow.HIDDEN)
+        button.set_tooltip_text(tooltip)
+        button.connect(
+            "toggled",
+            lambda toggled: self._on_view_switcher_toggled(toggled, view))
+        self.center_view_label_revealers[view] = revealer
+        return button
 
     def _ensure_configure_view(self):
         """Build the embedded project-settings page on first use."""
