@@ -381,6 +381,8 @@ try {
     Write-Step 'Copying Isoxya'
     Copy-Item -LiteralPath (Join-Path $Source 'isoxya') `
         -Destination $App -Recurse -Force
+    Copy-Item -LiteralPath (Join-Path $Source 'assets') `
+        -Destination (Join-Path $App 'assets') -Recurse -Force
     Copy-Item -LiteralPath (Join-Path $Source 'tools\assets\isoxya.pyw') `
         -Destination $Stage -Force
     Copy-Item -LiteralPath (Join-Path $Source 'tools\assets\isoxya.cmd') `

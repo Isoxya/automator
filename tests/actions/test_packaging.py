@@ -52,6 +52,16 @@ class PackagingTest(unittest.TestCase):
         self.assertIn("io.github.isoxya.automator.mime.xml", meson)
         self.assertIn("'mime', 'packages'", meson)
 
+    def test_windows_build_stages_assets_beside_the_package(self):
+        script = (ROOT / "tools" / "build-windows.ps1").read_text(
+            encoding="utf-8")
+        self.assertIn(
+            "Copy-Item -LiteralPath (Join-Path $Source 'assets') `\n"
+            "        -Destination (Join-Path $App 'assets') -Recurse -Force",
+            script)
+        self.assertTrue(
+            (ROOT / "assets" / "browser" / "frame_script.js").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
