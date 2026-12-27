@@ -548,7 +548,7 @@ class AssistantDocumentRunTest(unittest.TestCase):
                 "isoxya.ui.shell.runner.start_daemon_thread") as start:
             host._begin_new_run(
                 discard_existing=False, test_scope=host.actions,
-                on_finish=on_finish)
+                scoped=False, on_finish=on_finish)
         return start
 
     def test_an_assistant_document_run_does_not_cancel_itself(self):
