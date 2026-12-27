@@ -202,7 +202,8 @@ class BrowserStructureTest(unittest.TestCase):
         self.assertIn(
             "browser_status_bar.set_halign(Gtk.Align.END)", embedded)
         self.assertIn('header_bar.add_css_class("browser-chrome")', panel)
-        for group in ("record_group", "eyedropper_group", "coordinate_group"):
+        for group in ("record_group", "eyedropper_group", "coordinate_group",
+                      "hide_element_group"):
             self.assertIn(
                 f"{group} = Gtk.Box(\n"
                 "        orientation=Gtk.Orientation.VERTICAL, spacing=0)",
@@ -215,11 +216,14 @@ class BrowserStructureTest(unittest.TestCase):
             embedded.index("browser_status_bar.append(coordinate_group)"),
             embedded.index("browser_status_bar.append(tool_spacer)"))
         self.assertLess(
+            embedded.index("browser_status_bar.append(hide_element_group)"),
+            embedded.index("browser_status_bar.append(tool_spacer)"))
+        self.assertLess(
             embedded.index("browser_status_bar.append(tool_spacer)"),
             embedded.index(
                 "browser_status_bar.append("
                 "parent_window.browser_viewport_btn)"))
-        self.assertEqual(embedded.count('"browser-tool-dropdown"'), 3)
+        self.assertEqual(embedded.count('"browser-tool-dropdown"'), 4)
         dropdown_rule = styles.split(
             ".browser-tool-dropdown {", 1)[1].split("}", 1)[0]
         self.assertIn("min-height: 20px;", dropdown_rule)

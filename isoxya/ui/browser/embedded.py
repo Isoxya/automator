@@ -21,7 +21,7 @@ def create_browser_sidebar_widget(parent_window):
             │   │   └── Adw.TabView     -> web pages + native pointer overlay
             │   └── DevTools dock       -> hidden until opened; drag to resize
             └── vertical status rail    -> Record + Eyedropper + Coordinates
-                                           + viewport + DevTools
+                                           + Hide Element/list + viewport + DevTools
 
     The browser log and browser status text live in the editor status bar, so
     they stay visible and open beside the command history and run journal.
@@ -301,6 +301,46 @@ def create_browser_sidebar_widget(parent_window):
         parent_window, "_refresh_coordinate_picker_button", None)
     if callable(refresh_coordinate_picker):
         refresh_coordinate_picker()
+
+    # The cursor and page highlight already come from the shared capture
+    # styles.  The hide tool's linked arrow lists every hidden element on the
+    # current page and restores the one the user picks.
+    hide_element_group = Gtk.Box(
+        orientation=Gtk.Orientation.VERTICAL, spacing=0)
+    hide_element_group.add_css_class("linked")
+    parent_window.hide_element_btn = Gtk.Button(icon_name=Icon.HIDE)
+    parent_window.hide_element_btn.set_tooltip_text(
+        "Hide Element: Click an element to hide it")
+    parent_window.hide_element_btn.connect(
+        "clicked", parent_window.on_hide_element_clicked)
+    hide_element_group.append(parent_window.hide_element_btn)
+
+    parent_window.hide_element_list_btn = Gtk.Button(icon_name=Icon.DOWN)
+    parent_window.hide_element_list_btn.add_css_class(
+        "browser-tool-dropdown")
+    parent_window.hide_element_list_btn.set_tooltip_text(
+        "Hidden elements on this page")
+    hide_element_popover = Gtk.Popover()
+    hide_element_popover.set_parent(parent_window.hide_element_list_btn)
+    hide_element_popover.set_position(Gtk.PositionType.BOTTOM)
+    hide_element_popover.set_has_arrow(True)
+    parent_window.hide_element_list_popover = hide_element_popover
+    hide_element_box = Gtk.Box(
+        orientation=Gtk.Orientation.VERTICAL, spacing=2)
+    hide_element_box.set_margin_top(6)
+    hide_element_box.set_margin_bottom(6)
+    hide_element_box.set_margin_start(6)
+    hide_element_box.set_margin_end(6)
+    parent_window.hide_element_list_menu_box = hide_element_box
+    hide_element_popover.set_child(hide_element_box)
+    parent_window.hide_element_list_btn.connect(
+        "clicked", parent_window._toggle_hide_element_list_menu)
+    hide_element_group.append(parent_window.hide_element_list_btn)
+    browser_status_bar.append(hide_element_group)
+    refresh_hide_element = getattr(
+        parent_window, "_refresh_hide_element_button", None)
+    if callable(refresh_hide_element):
+        refresh_hide_element()
 
     # Push the two panel-level controls to the bottom of the rail.
     tool_spacer = Gtk.Box()

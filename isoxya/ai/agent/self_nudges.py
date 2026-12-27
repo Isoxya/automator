@@ -1,10 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Synthetic thoughts and questions the loop adds on the model's behalf.
+"""Harness nudges and synthetic questions the loop adds to the conversation.
 
-The model should experience a recovery nudge as its own conclusion, not as an
-outside prompt.  A synthetic ``thought`` call puts the nudge in the same place
-as the model's visible reasoning.  The loop still owns the guards and the
-trace; this module only turns a guard note into provider messages.
+A guard note is a nudge, not a thought: it is delivered as a user-role
+reminder so the model cannot mistake it for its own reasoning and repeat it.
+Synthetic ``ask_user`` calls remain for selector and repeated-read help.
 """
 
 from isoxya.ai.agent.cancel import AgentCancelled
@@ -13,6 +12,8 @@ from isoxya.ai.harness import (
     PLAN_FIRST_NOTE, PLAN_SAVED_NOTE, classify_tool_result,
     tool_result_text,
 )
+
+HARNESS_NUDGE_PREFIX = "Harness nudge:\n"
 
 
 def provider_tool_call(call):
@@ -66,15 +67,6 @@ def selector_help_call(step, help_info):
     }
 
 
-def self_nudge_call(step, text, index=0):
-    """A synthetic thought that reads like the model's own conclusion."""
-    return {
-        "id": f"self-nudge-{step}-{index}",
-        "name": "thought",
-        "arguments": {"text": str(text or "").strip()},
-    }
-
-
 def repeated_read_help_call(step, help_info):
     """A synthetic ask_user call used after repeated unchanged reads."""
     tool = str(help_info.get("tool") or "browser_read").strip()
@@ -97,34 +89,26 @@ def repeated_read_help_call(step, help_info):
 
 
 class NudgeInjector:
-    """Append synthetic thoughts and questions to the provider conversation."""
+    """Append harness nudges and synthetic questions to the conversation."""
 
     def __init__(self, *, provider_messages, trace, run_tool, record, finish,
-                 done, tool_names, thoughts, thought_required,
-                 publish_guard_state, planned):
+                 done, planned):
         self.provider_messages = provider_messages
         self.trace = trace
         self.run_tool = run_tool
         self.record = record
         self.finish = finish
         self.done = done
-        self.tool_names = tool_names
-        self.thoughts = thoughts
-        self.thought_required = thought_required
-        self.publish_guard_state = publish_guard_state
         self.planned = planned
 
-    def _call_message(self, call, step, nudge=False):
+    def _call_message(self, call, step):
         self.provider_messages.append({
             "role": "assistant",
             "content": "",
             "tool_calls": [provider_tool_call(call)],
         })
-        extra = {"synthetic": True}
-        if nudge:
-            extra["nudge"] = True
         self.record(
-            self.trace, "tool_call", step=step, call=call, **extra)
+            self.trace, "tool_call", step=step, call=call, synthetic=True)
 
     def _run_tool(self, call, assistant_message):
         """Run one synthetic call; return ``(cancelled, result)``."""
@@ -158,8 +142,8 @@ class NudgeInjector:
             hint=result.hint,
             content=text)
 
-    def inject(self, nudges, step, assistant_message):
-        """Make first-person nudges look like the model's own thoughts."""
+    def inject(self, nudges):
+        """Deliver guard notes as harness nudges, never as model thoughts."""
         texts = []
         seen = set()
         for note in nudges or []:
@@ -170,26 +154,15 @@ class NudgeInjector:
                     texts.append(part)
         if not texts:
             return None
-        if "thought" not in self.tool_names:
-            # A tool set without thought cannot show a synthetic thought.
-            self.provider_messages.append({
-                "role": "user",
-                "content": "\n\n".join(texts),
-            })
-            return None
-        for index, text in enumerate(texts):
-            if text == PLAN_FIRST_NOTE and self.planned():
-                text = PLAN_SAVED_NOTE
-            call = self_nudge_call(step, text, index)
-            self._call_message(call, step, nudge=True)
-            cancelled, result = self._run_tool(
-                call, assistant_message)
-            if cancelled is not None:
-                return cancelled
-            self._result_message(call, result, step)
-            self.thoughts.observe(call)
-            self.thought_required.observe(call, result)
-            self.publish_guard_state()
+        if self.planned():
+            texts = [
+                PLAN_SAVED_NOTE if text == PLAN_FIRST_NOTE else text
+                for text in texts
+            ]
+        self.provider_messages.append({
+            "role": "user",
+            "content": HARNESS_NUDGE_PREFIX + "\n\n".join(texts),
+        })
         return None
 
     def ask(self, ask_call, step, assistant_message):

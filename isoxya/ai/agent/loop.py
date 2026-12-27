@@ -241,9 +241,7 @@ def run_agent(provider_messages, tools, call_model, run_tool, on_chunk,
 
     nudges = NudgeInjector(
         provider_messages=provider_messages, trace=trace, run_tool=run_tool,
-        record=_record, finish=finish, done=done, tool_names=tool_names,
-        thoughts=thoughts, thought_required=thought_required,
-        publish_guard_state=publish_guard_state,
+        record=_record, finish=finish, done=done,
         planned=lambda: prewrite.planned,
     )
 
@@ -645,13 +643,12 @@ def run_agent(provider_messages, tools, call_model, run_tool, on_chunk,
             quiet_round = True
         if asked_user or suppress_nudges:
             # The user just answered a question.  Let the model respond to
-            # that answer in its own voice instead of stacking a synthetic
-            # recovery thought on top of the reply.
+            # that answer in its own voice instead of stacking a nudge on
+            # top of the reply.
             self_nudges = []
             read_ask = None
         if read_ask is None:
-            cancelled = nudges.inject(
-                self_nudges, step, assistant_message)
+            cancelled = nudges.inject(self_nudges)
             if cancelled is not None:
                 return cancelled
         else:

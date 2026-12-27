@@ -26,6 +26,8 @@ RECORDER_ACTION_CHOICES = (
     ("Select_Dropdown_Option", "Select dropdown option"),
     ("Check_Box", "Toggle checkbox"),
     ("Scroll_by_Pixels", "Scroll by pixels"),
+    ("Hide_Element", "Hide element"),
+    ("Show_Element", "Show element"),
     ("Drag_and_Drop_Element", "Drag and drop element"),
     ("Click_Coordinates", "Click coordinates"),
     ("Hover_Coordinates", "Hover coordinates"),

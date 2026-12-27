@@ -11,7 +11,9 @@ from isoxya.ai import rate_limit
 from isoxya.ai import retry as ai_retry
 from isoxya.ai.agent.prompts import MID_RUN_USER_PREFIX, build_system_prompt
 from isoxya.ai.agent.tools.specs import tool_specs
-from isoxya.ai.config import normalize_config, tool_calls_require_signatures
+from isoxya.ai.config import (
+    PROVIDER_OLLAMA, normalize_config, tool_calls_require_signatures,
+)
 from isoxya.ai.harness import HarnessTrace
 from isoxya.ai.runtime.config import RunContext, policy_from_config
 from isoxya.ai.runtime.trace_store import TraceStore
@@ -98,7 +100,7 @@ class AIModelMixin:
 
         config = ai_module.normalize_config(
             getattr(self, "ai_config", None) or {})
-        provider = str(config.get("provider") or ai_module.PROVIDER_OLLAMA)
+        provider = str(config.get("provider") or PROVIDER_OLLAMA)
         return (
             config,
             provider,
@@ -221,7 +223,7 @@ class AIModelMixin:
                 "404", "not found", "does not exist", "unknown model",
                 "model_not_found")):
             hint = f"{label} could not find the model “{model}”."
-            if provider == ai_module.PROVIDER_OLLAMA:
+            if provider == PROVIDER_OLLAMA:
                 hint += (f" Pull it with `ollama pull {model}` or check "
                          "the model name.")
             else:

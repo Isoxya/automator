@@ -10,9 +10,9 @@ descriptor.  Opening a project decodes descriptors only; a blob is read when
 an action, preview, or save needs its bytes.
 
 Saving an unchanged project only appends a fresh ``project.json``,
-``manifest.json`` and, when needed, ``chat.json`` to a copy-on-write clone
-of the archive.  Existing file members are reused without being read or
-recompressed.
+``manifest.json``, ``chat.json`` and, when present, ``run.json`` to a
+copy-on-write clone of the archive.  Existing file members are reused without
+being read or recompressed.
 """
 
 import hashlib
@@ -27,6 +27,10 @@ import zipfile
 
 from isoxya.projects.core.chat_archive import (
     CHAT_MEMBER, read_chat_member, update_chat_member, write_chat_member,
+)
+from isoxya.projects.core.run_archive import (
+    RUN_MEMBER, has_run_history, read_project_run_history, read_run_member,
+    update_run_member, write_run_member,
 )
 from isoxya.utils.files import clone_file
 from isoxya.variables.file_value import (
@@ -256,14 +260,19 @@ def _write_file_archive(path, data, entries, files, backup=True,
             with zipfile.ZipFile(handle, "w", zipfile.ZIP_DEFLATED) as archive:
                 data = dict(data)
                 chat = data.pop("chat", [])
+                run_history = data.pop("run_history", None)
                 archive.writestr(
                     PROJECT_MEMBER,
                     json.dumps(data, indent=4).encode("utf-8"),
                     compress_type=zipfile.ZIP_DEFLATED)
                 chat_digest = write_chat_member(archive, chat)
+                run_digest = write_run_member(archive, run_history)
                 manifest = _file_manifest(data, files, manifest_extra)
                 manifest["has_chat"] = bool(chat)
                 manifest["chat_sha256"] = chat_digest
+                manifest["has_run_history"] = bool(run_digest)
+                if run_digest:
+                    manifest["run_sha256"] = run_digest
                 archive.writestr(
                     MANIFEST_MEMBER,
                     json.dumps(manifest, indent=2).encode("utf-8"),
@@ -279,6 +288,8 @@ def _write_file_archive(path, data, entries, files, backup=True,
         os.replace(temporary, path)
         temporary = None
         names = [PROJECT_MEMBER, CHAT_MEMBER, MANIFEST_MEMBER]
+        if run_digest:
+            names.append(RUN_MEMBER)
         names += [
             f"{FILE_MEMBER_ROOT}/{blob_id}" for blob_id in sorted(entries)]
         sizes = {
@@ -309,6 +320,8 @@ def _update_file_archive(path, data, entries, files, existing_names,
         with zipfile.ZipFile(temporary, "a", zipfile.ZIP_DEFLATED) as archive:
             data = dict(data)
             chat = data.pop("chat", [])
+            has_run_key = "run_history" in data
+            run_history = data.pop("run_history", None)
             for blob_id in sorted(entries):
                 member = f"{FILE_MEMBER_ROOT}/{blob_id}"
                 if member in existing_name_set:
@@ -329,9 +342,33 @@ def _update_file_archive(path, data, entries, files, existing_names,
                         and CHAT_MEMBER in existing_name_set) else None)
                 chat_written, chat_digest = update_chat_member(
                     archive, chat, known_chat_digest)
+                if has_run_key:
+                    known_run_digest = (
+                        existing_manifest.get("run_sha256")
+                        if (isinstance(existing_manifest, dict)
+                            and RUN_MEMBER in existing_name_set) else None)
+                    run_written, run_digest = update_run_member(
+                        archive, run_history, known_run_digest)
+                    preserved_run = False
+                else:
+                    # An ordinary save without run history leaves the archived
+                    # member alone and never reads it back out.
+                    run_written = False
+                    preserved_run = (
+                        isinstance(existing_manifest, dict)
+                        and existing_manifest.get("has_run_history", True)
+                        is not False
+                        and RUN_MEMBER in existing_name_set)
+                    run_digest = (
+                        existing_manifest.get("run_sha256", "")
+                        if preserved_run else "")
                 manifest = _file_manifest(data, files, manifest_extra)
                 manifest["has_chat"] = bool(chat)
                 manifest["chat_sha256"] = chat_digest
+                manifest["has_run_history"] = bool(
+                    preserved_run or run_digest)
+                if run_digest:
+                    manifest["run_sha256"] = run_digest
                 archive.writestr(
                     MANIFEST_MEMBER,
                     json.dumps(manifest, indent=2).encode("utf-8"),
@@ -346,6 +383,8 @@ def _update_file_archive(path, data, entries, files, existing_names,
         names.extend(written_files)
         if chat_written and CHAT_MEMBER not in existing_name_set:
             names.append(CHAT_MEMBER)
+        if run_written and RUN_MEMBER not in existing_name_set:
+            names.append(RUN_MEMBER)
         for member in (PROJECT_MEMBER, MANIFEST_MEMBER):
             if member not in existing_name_set:
                 names.append(member)
@@ -412,14 +451,19 @@ def _compact_file_archive(path, data, entries, files, existing_sizes,
             with zipfile.ZipFile(handle, "w", zipfile.ZIP_DEFLATED) as target:
                 data = dict(data)
                 chat = data.pop("chat", [])
+                run_history = data.pop("run_history", None)
                 target.writestr(
                     PROJECT_MEMBER,
                     json.dumps(data, indent=4).encode("utf-8"),
                     compress_type=zipfile.ZIP_DEFLATED)
                 chat_digest = write_chat_member(target, chat)
+                run_digest = write_run_member(target, run_history)
                 manifest = _file_manifest(data, files, manifest_extra)
                 manifest["has_chat"] = bool(chat)
                 manifest["chat_sha256"] = chat_digest
+                manifest["has_run_history"] = bool(run_digest)
+                if run_digest:
+                    manifest["run_sha256"] = run_digest
                 target.writestr(
                     MANIFEST_MEMBER,
                     json.dumps(manifest, indent=2).encode("utf-8"),
@@ -446,6 +490,8 @@ def _compact_file_archive(path, data, entries, files, existing_sizes,
         os.replace(temporary, path)
         temporary = None
         names = [PROJECT_MEMBER, CHAT_MEMBER, MANIFEST_MEMBER]
+        if run_digest:
+            names.append(RUN_MEMBER)
         names += sorted(written)
         sizes = {name: size for name, size in existing_sizes.items()
                  if name in written}
@@ -465,11 +511,19 @@ def _compact_file_archive(path, data, entries, files, existing_sizes,
 def write_archive(path, data):
     """Write project data using flat ``files/<sha256>`` members."""
     existing_sizes, existing_names, manifest = _cached_existing_members(path)
-    # The transcript can be megabytes and holds no file values, so it is kept
-    # out of the passes that walk the project for them.
+    # The transcript and last-run details can be megabytes and hold no file
+    # values, so they are kept out of the passes that walk the project.
     chat = data.get("chat") if isinstance(data, dict) else None
+    has_run_key = isinstance(data, dict) and "run_history" in data
+    run_history = data.get("run_history") if isinstance(data, dict) else None
+    preserve_run = not has_run_key and RUN_MEMBER in existing_names
+    keys = set()
     if chat is not None:
-        data = {key: value for key, value in data.items() if key != "chat"}
+        keys.add("chat")
+    if has_run_key:
+        keys.add("run_history")
+    if keys:
+        data = {key: value for key, value in data.items() if key not in keys}
     prepared, entries, files = _prepare_project(data, existing_sizes)
 
     # A member with the same content id but a different size means the archive
@@ -485,9 +539,21 @@ def write_archive(path, data):
     prepared = encode_file_values(prepared)
     if chat is not None:
         prepared["chat"] = chat
-    if manifest is None or bad_member:
+    if has_run_key:
+        prepared["run_history"] = run_history
+    drop_run = (has_run_key and RUN_MEMBER in existing_names
+                and not has_run_history(run_history))
+    rebuild = manifest is None or bad_member or drop_run
+    compact = not rebuild and needs_compaction(path, existing_sizes)
+    if preserve_run and (rebuild or compact):
+        # Rewriting or compacting the whole archive must carry the member,
+        # while the common incremental save above leaves it untouched.
+        preserved = read_project_run_history(path)
+        if preserved:
+            prepared["run_history"] = preserved
+    if rebuild:
         _write_file_archive(path, prepared, entries, files)
-    elif needs_compaction(path, existing_sizes):
+    elif compact:
         _compact_file_archive(
             path, prepared, entries, files, existing_sizes)
     else:
@@ -551,6 +617,7 @@ def read_archive(path):
             if not isinstance(data, dict):
                 raise ValueError("The project archive does not contain an object.")
             data["chat"] = read_chat_member(archive, data.get("chat", []))
+            data["run_history"] = read_run_member(archive, manifest)
             source = ProjectBlobStore(path)
             raw_variables = data.get("variables")
             if raw_variables is None:
@@ -565,6 +632,6 @@ def read_archive(path):
 
 __all__ = [
     "ARCHIVE_FORMAT", "ARCHIVE_VERSION",
-    "BACKUP_SUFFIX", "MANIFEST_MEMBER", "PROJECT_MEMBER",
+    "BACKUP_SUFFIX", "MANIFEST_MEMBER", "PROJECT_MEMBER", "RUN_MEMBER",
     "is_archive", "read_archive", "read_project_json", "write_archive",
 ]

@@ -65,21 +65,58 @@ class DesktopOpenTest(unittest.TestCase):
     def test_a_project_file_is_opened_after_activation(self):
         app = _FakeApp()
         scheduled = []
+        opened = []
+
+        def fake_open_or_import(parent, dialog_parent, path,
+                                on_open, on_error):
+            opened.append((parent, dialog_parent, path))
+            on_open(path)
+
         with patch(
                 "isoxya.main.GLib.idle_add",
                 side_effect=lambda callback, *args: scheduled.append(
-                    (callback, args)) or 0):
+                    (callback, args)) or 0), patch(
+                "isoxya.ui.projects.import_project.open_or_import_project",
+                side_effect=fake_open_or_import):
             app.do_open([_FakeFile("/tmp/example.isy")], 1, "")
-        self.assertTrue(app.activated)
-        self.assertEqual(len(scheduled), 1)
-        callback, args = scheduled[0]
-        callback(*args)
+            self.assertTrue(app.activated)
+            self.assertEqual(len(scheduled), 1)
+            callback, args = scheduled[0]
+            callback(*args)
+        self.assertEqual(len(opened), 1)
+        self.assertEqual(opened[0][0], app.editor)
+        self.assertEqual(opened[0][1], app.editor)
+        self.assertEqual(opened[0][2], "/tmp/example.isy")
         self.assertEqual(app.editor.opened[0][0], "/tmp/example.isy")
         self.assertEqual(
             app.editor.opened[0][1].__func__,
             _FakeApp._show_main_window,
         )
         self.assertIs(app.editor.opened[0][1].__self__, app)
+
+    def test_startup_file_uses_the_visible_manager_when_present(self):
+        app = _FakeApp()
+        manager = Mock()
+        manager.on_edit_project = Mock()
+        manager._show_error = Mock()
+        app._project_manager_window = manager
+        opened = []
+
+        def fake_open_or_import(parent, dialog_parent, path,
+                                on_open, on_error):
+            opened.append((parent, dialog_parent, path, on_open, on_error))
+
+        with patch(
+                "isoxya.ui.projects.import_project.open_or_import_project",
+                side_effect=fake_open_or_import):
+            app._open_startup_files(["/tmp/example.isy"])
+        self.assertEqual(len(opened), 1)
+        parent, dialog_parent, path, on_open, on_error = opened[0]
+        self.assertEqual(parent, app.editor)
+        self.assertEqual(dialog_parent, manager)
+        self.assertEqual(path, "/tmp/example.isy")
+        self.assertIs(on_open, manager.on_edit_project)
+        self.assertIs(on_error, manager._show_error)
 
     def test_non_file_arguments_are_ignored(self):
         app = _FakeApp()

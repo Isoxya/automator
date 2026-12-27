@@ -31,7 +31,8 @@ BRIDGE_SCRIPT = r"""
     try {
         window.webkit = window.webkit || {};
         window.webkit.messageHandlers = window.webkit.messageHandlers || {};
-        var names = ['recorderHandler', 'xpathHandler', 'coordinateHandler'];
+        var names = ['recorderHandler', 'xpathHandler', 'coordinateHandler',
+                     'hideHandler'];
         for (var i = 0; i < names.length; i++) {
             (function(name) {
                 if (!window.webkit.messageHandlers[name]) {

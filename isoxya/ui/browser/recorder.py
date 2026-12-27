@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """Recording page events into actions, and the eyedropper selectors."""
 
+import json
 import time
 
-from gi.repository import Adw, GLib, Gdk, Gtk
+from gi.repository import Adw, GLib, Gdk, Gtk, Pango
 
 from isoxya.browser.locator_probe import (
     LocatorProbeError, describe_probe, probe_locator,
@@ -20,13 +21,24 @@ from isoxya.settings.ui_preferences import (
 )
 from isoxya.ui.icons import Icon
 from isoxya.ui.browser.recorder_actions import (
-    drop_empty_frame_switches, flatten_actions,
-    format_frame_path, parse_coordinate_axis_payload,
-    parse_coordinate_move_payload, parse_coordinate_pick_payload,
-    parse_eyedropper_payload, parse_recorded_event,
+    drop_empty_frame_switches, flatten_actions, format_frame_path,
+    parse_coordinate_axis_payload, parse_coordinate_move_payload,
+    parse_coordinate_pick_payload, parse_hidden_element_list_payload,
+    parse_hidden_element_payload, parse_recorded_event,
     wrap_action_with_frame,
 )
 from isoxya.ui.browser.recorder_event import recorded_action_for_event
+from isoxya.ui.browser.recorder_handlers import (
+    BrowserRecorderHandlersMixin,
+)
+from isoxya.ui.browser.recorder_menus import (
+    BrowserRecorderMenuHandlersMixin,
+)
+from isoxya.ui.browser.recorder_support import (
+    BROWSER_TOOL_COORDINATE_PICKER, BROWSER_TOOL_EYEDROPPER,
+    BROWSER_TOOL_HIDE_ELEMENT, BROWSER_TOOL_RECORDER, BROWSER_TOOLS,
+    RECORDER_MODE_LABELS, script_result_text as _script_result_text,
+)
 from isoxya.command_engine.batch import command_batch
 from isoxya.command_engine.builders import action_command
 
@@ -39,40 +51,11 @@ RECORD_BATCH_MS = 150
 # hold the recorder (and the main loop it pumps) for the full probe timeout.
 RECORDER_PROBE_TIMEOUT = 0.5
 
-RECORDER_MODE_LABELS = {
-    RECORDER_MODE_NORMAL: "Normal mode",
-    RECORDER_MODE_COORDINATES: "Coordinates mode",
-}
-
 COORDINATE_PICKER_AXES = ("X", "Y")
 COORDINATE_PICKER_AXIS_LABELS = {
     "X": "X Coordinate",
     "Y": "Y Coordinate",
 }
-
-BROWSER_TOOL_RECORDER = "recorder"
-BROWSER_TOOL_EYEDROPPER = "eyedropper"
-BROWSER_TOOL_COORDINATE_PICKER = "coordinate_picker"
-BROWSER_TOOLS = (
-    BROWSER_TOOL_RECORDER,
-    BROWSER_TOOL_EYEDROPPER,
-    BROWSER_TOOL_COORDINATE_PICKER,
-)
-
-
-def _script_result_text(result):
-    """Read the string payload from a WebKit script message."""
-    if hasattr(result, "to_string"):
-        try:
-            return result.to_string()
-        except Exception:
-            pass
-    if hasattr(result, "get_string"):
-        try:
-            return result.get_string()
-        except Exception:
-            pass
-    return str(result)
 
 
 def _locator_match_description(self, strategy, selector):
@@ -113,7 +96,11 @@ def _locator_match_description(self, strategy, selector):
     return description
 
 
-class BrowserRecorderMixin:
+class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
+                           BrowserRecorderMenuHandlersMixin):
+    def _locator_match_description(self, strategy, selector):
+        return _locator_match_description(self, strategy, selector)
+
     @property
     def active_browser_tool(self):
         """The single active browser capture tool, or ``None``."""
@@ -137,6 +124,10 @@ class BrowserRecorderMixin:
     @property
     def coordinate_picker_active(self):
         return self.active_browser_tool == BROWSER_TOOL_COORDINATE_PICKER
+
+    @property
+    def hide_element_active(self):
+        return self.active_browser_tool == BROWSER_TOOL_HIDE_ELEMENT
 
     def _set_active_browser_tool(self, tool):
         """Switch the one active capture tool and clean up the previous one."""
@@ -175,6 +166,11 @@ class BrowserRecorderMixin:
                 self, "_refresh_browser_viewport_button", None)
             if callable(refresh_viewport):
                 refresh_viewport()
+        elif previous == BROWSER_TOOL_HIDE_ELEMENT:
+            hide_btn = getattr(self, "hide_element_btn", None)
+            if hide_btn is not None:
+                hide_btn.remove_css_class("suggested-action")
+            self._refresh_hide_element_button()
         return previous
 
     def on_record_clicked(self, button):
@@ -234,6 +230,14 @@ class BrowserRecorderMixin:
             self._set_active_browser_tool(None)
         self._apply_browser_capture_mode(web_view)
 
+    def inject_hide_element_script(self, enable, web_view=None):
+        if enable:
+            if self.active_browser_tool != BROWSER_TOOL_HIDE_ELEMENT:
+                self._set_active_browser_tool(BROWSER_TOOL_HIDE_ELEMENT)
+        elif self.active_browser_tool == BROWSER_TOOL_HIDE_ELEMENT:
+            self._set_active_browser_tool(None)
+        self._apply_browser_capture_mode(web_view)
+
     def _apply_browser_capture_mode(self, web_view=None):
         """Tell every frame in the active view whether capture is active."""
         self._send_browser_capture_mode(
@@ -242,11 +246,14 @@ class BrowserRecorderMixin:
             self.active_browser_tool == BROWSER_TOOL_EYEDROPPER,
             coordinate_picker=(
                 self.active_browser_tool == BROWSER_TOOL_COORDINATE_PICKER),
+            hide_element=(
+                self.active_browser_tool == BROWSER_TOOL_HIDE_ELEMENT),
         )
 
     def _send_browser_capture_mode(self, web_view, recorder, eyedropper,
                                    flush=True, coordinate_picker=False,
-                                   coordinate_picker_axis=None):
+                                   coordinate_picker_axis=None,
+                                   hide_element=False):
         """Send one explicit mode to a view, used to silence old tabs."""
         if web_view is None or not hasattr(web_view, "evaluate_javascript"):
             return
@@ -262,7 +269,8 @@ class BrowserRecorderMixin:
             eyedropper_method=self._current_eyedropper_selector(),
             coordinates=coordinates,
             coordinate_picker=coordinate_picker,
-            coordinate_picker_axis=coordinate_picker_axis)
+            coordinate_picker_axis=coordinate_picker_axis,
+            hide_element=hide_element)
         try:
             web_view.evaluate_javascript(js_code, -1, None, None, None, None, None)
         except Exception as exc:
@@ -312,48 +320,6 @@ class BrowserRecorderMixin:
         self._record_mode_menu_stale = True
         self._rebuild_record_mode_menu()
         popover.popup()
-
-    def _rebuild_record_mode_menu(self):
-        """Fill the recorder's popover with its two recording modes."""
-        box = getattr(self, "record_mode_menu_box", None)
-        if box is None:
-            return
-        if not getattr(self, "_record_mode_menu_stale", True):
-            return
-        self._record_mode_menu_stale = False
-        popover = getattr(self, "record_mode_popover", None)
-
-        child = box.get_first_child()
-        while child is not None:
-            nxt = child.get_next_sibling()
-            box.remove(child)
-            child = nxt
-
-        current = self._current_recorder_mode()
-        header = Gtk.Label(label="Recorder Mode")
-        header.add_css_class("dim-label")
-        header.set_halign(Gtk.Align.START)
-        header.set_margin_bottom(2)
-        box.append(header)
-
-        for mode in RECORDER_MODES:
-            row = Gtk.Button()
-            row.add_css_class("flat")
-            row.set_halign(Gtk.Align.FILL)
-            inner = Gtk.Box(
-                orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            label = Gtk.Label(label=RECORDER_MODE_LABELS[mode])
-            label.set_halign(Gtk.Align.START)
-            label.set_hexpand(True)
-            inner.append(label)
-            if mode == current:
-                inner.append(Gtk.Image.new_from_icon_name(Icon.SUCCESS))
-            row.set_child(inner)
-            row.connect(
-                "clicked",
-                lambda _button, value=mode, pop=popover:
-                    self._pick_recorder_mode(value, pop))
-            box.append(row)
 
     def _pick_recorder_mode(self, mode, popover=None):
         """Remember the recorder mode without changing project settings."""
@@ -425,48 +391,6 @@ class BrowserRecorderMixin:
         self._rebuild_eyedropper_selector_menu()
         popover.popup()
 
-    def _rebuild_eyedropper_selector_menu(self):
-        """Fill the eyedropper's popover with the selector choices."""
-        box = getattr(self, "eyedropper_selector_menu_box", None)
-        if box is None:
-            return
-        if not getattr(self, "_eyedropper_selector_menu_stale", True):
-            return
-        self._eyedropper_selector_menu_stale = False
-        popover = getattr(self, "eyedropper_selector_popover", None)
-
-        child = box.get_first_child()
-        while child is not None:
-            nxt = child.get_next_sibling()
-            box.remove(child)
-            child = nxt
-
-        current = self._current_eyedropper_selector()
-        header = Gtk.Label(label="Eyedropper Selector")
-        header.add_css_class("dim-label")
-        header.set_halign(Gtk.Align.START)
-        header.set_margin_bottom(2)
-        box.append(header)
-
-        for option in DEFAULT_SELECTORS:
-            row = Gtk.Button()
-            row.add_css_class("flat")
-            row.set_halign(Gtk.Align.FILL)
-            inner = Gtk.Box(
-                orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            label = Gtk.Label(label=option)
-            label.set_halign(Gtk.Align.START)
-            label.set_hexpand(True)
-            inner.append(label)
-            if option == current:
-                inner.append(Gtk.Image.new_from_icon_name(Icon.SUCCESS))
-            row.set_child(inner)
-            row.connect(
-                "clicked",
-                lambda _button, value=option, pop=popover:
-                    self._pick_eyedropper_selector(value, pop))
-            box.append(row)
-
     def _pick_eyedropper_selector(self, selector, popover=None):
         """Remember a selector type for the eyedropper only."""
         if selector not in DEFAULT_SELECTORS:
@@ -492,6 +416,160 @@ class BrowserRecorderMixin:
         axis = str(getattr(self, "coordinate_picker_axis", "X") or "X")
         axis = axis.strip().upper()
         return axis if axis in COORDINATE_PICKER_AXES else "X"
+
+    def _refresh_hide_element_button(self):
+        """Reflect whether the element hider is waiting for a click."""
+        active = self.hide_element_active
+        button = getattr(self, "hide_element_btn", None)
+        if button is not None:
+            button.set_tooltip_text(
+                "Hide Element active: Click an element to hide it"
+                if active else
+                "Hide Element: Click an element to hide it")
+        list_button = getattr(self, "hide_element_list_btn", None)
+        if list_button is not None:
+            list_button.set_tooltip_text(
+                "Hidden elements on this page: Click one to restore it")
+
+    def _invalidate_hidden_element_list(self, popdown=False):
+        """Drop a pending hidden-elements query for the previous page."""
+        self._hide_element_list_request_id = None
+        self._hidden_element_list_ready = False
+        self._hidden_element_entries = []
+        if popdown:
+            popover = getattr(self, "hide_element_list_popover", None)
+            if popover is not None and popover.get_visible():
+                popover.popdown()
+
+    def _toggle_hide_element_list_menu(self, _button=None):
+        """Show every element hidden on the current page."""
+        popover = getattr(self, "hide_element_list_popover", None)
+        if popover is None:
+            return
+        if popover.get_visible():
+            popover.popdown()
+            return
+        sequence = int(getattr(
+            self, "_hide_element_list_request_seq", 0) or 0) + 1
+        self._hide_element_list_request_seq = sequence
+        request_id = f"hidden-list-{sequence}"
+        self._hide_element_list_request_id = request_id
+        self._hidden_element_list_ready = False
+        self._hidden_element_entries = []
+        self._rebuild_hide_element_list_menu()
+        popover.popup()
+        self._request_hidden_element_list(request_id)
+
+    def _request_hidden_element_list(self, request_id):
+        """Ask the active page and its frames for hidden elements."""
+        web_view = getattr(self, "web_view", None)
+        if (web_view is None
+                or not hasattr(web_view, "evaluate_javascript")):
+            self._hidden_element_list_ready = True
+            self._rebuild_hide_element_list_menu()
+            return
+        js_code = (
+            "window.__isoxyaCollectHidden && "
+            f"window.__isoxyaCollectHidden({json.dumps(request_id)})")
+        try:
+            web_view.evaluate_javascript(
+                js_code, -1, None, None, None, None, None)
+        except Exception as exc:
+            print(f"Could not list hidden elements: {exc}")
+            self._hidden_element_list_ready = True
+            self._hidden_element_entries = []
+            self._rebuild_hide_element_list_menu()
+
+    def _rebuild_hide_element_list_menu(self):
+        """Fill the hide-tool popover with the page's hidden elements."""
+        box = getattr(self, "hide_element_list_menu_box", None)
+        if box is None:
+            return
+        popover = getattr(self, "hide_element_list_popover", None)
+
+        child = box.get_first_child()
+        while child is not None:
+            nxt = child.get_next_sibling()
+            box.remove(child)
+            child = nxt
+
+        header = Gtk.Label(label="Hidden Elements")
+        header.add_css_class("dim-label")
+        header.set_halign(Gtk.Align.START)
+        header.set_margin_bottom(2)
+        box.append(header)
+
+        if not getattr(self, "_hidden_element_list_ready", False):
+            loading = Gtk.Label(label="Loading…")
+            loading.add_css_class("dim-label")
+            loading.set_halign(Gtk.Align.START)
+            box.append(loading)
+            return
+
+        entries = list(getattr(self, "_hidden_element_entries", []) or [])
+        if not entries:
+            empty = Gtk.Label(label="No hidden elements")
+            empty.add_css_class("dim-label")
+            empty.set_halign(Gtk.Align.START)
+            box.append(empty)
+            return
+
+        for element_id, label_text, frame_path in entries:
+            frame_note = format_frame_path(frame_path)
+            display = (f"{label_text} (frame {frame_note})"
+                       if frame_note else label_text)
+            row = Gtk.Button()
+            row.add_css_class("flat")
+            row.set_halign(Gtk.Align.FILL)
+            row.set_tooltip_text(f"Restore hidden element: {display}")
+            inner = Gtk.Box(
+                orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            label = Gtk.Label(label=display)
+            label.set_halign(Gtk.Align.START)
+            label.set_hexpand(True)
+            label.set_ellipsize(Pango.EllipsizeMode.END)
+            label.set_max_width_chars(52)
+            inner.append(label)
+            inner.append(Gtk.Image.new_from_icon_name(Icon.SHOW))
+            row.set_child(inner)
+            row.connect(
+                "clicked",
+                lambda _button, value=element_id, shown=display, pop=popover:
+                    self._restore_hidden_element(value, shown, pop))
+            box.append(row)
+
+    def _on_hidden_element_list_received(self, request_id, entries):
+        """Update the open dropdown when its matching page report arrives."""
+        if request_id != getattr(
+                self, "_hide_element_list_request_id", None):
+            return False
+        self._hidden_element_list_ready = True
+        self._hidden_element_entries = entries
+        self._rebuild_hide_element_list_menu()
+        return True
+
+    def _restore_hidden_element(self, element_id, label, popover=None):
+        """Make one hidden element visible again and close the dropdown."""
+        if popover is not None:
+            popover.popdown()
+        web_view = getattr(self, "web_view", None)
+        if (web_view is None
+                or not hasattr(web_view, "evaluate_javascript")):
+            return
+        js_code = (
+            "window.__isoxyaRestoreHidden && "
+            f"window.__isoxyaRestoreHidden({json.dumps(str(element_id))})")
+        try:
+            web_view.evaluate_javascript(
+                js_code, -1, None, None, None, None, None)
+        except Exception as exc:
+            print(f"Could not restore hidden element: {exc}")
+            return
+        self.log_browser_message(f"Restored hidden element: {label}")
+        self._hidden_element_entries = []
+        self._hidden_element_list_ready = False
+        self._hide_element_list_request_id = None
+        self._rebuild_hide_element_list_menu()
 
     def _refresh_coordinate_picker_button(self):
         """Show the selected axis in the coordinate picker controls."""
@@ -753,69 +831,46 @@ class BrowserRecorderMixin:
         except Exception as e:
             print(f"Error handling recorded event: {e}")
 
-    def on_eyedropper_clicked(self, button):
-        if self.eyedropper_active:
+    def on_hide_element_clicked(self, button):
+        if self.hide_element_active:
             self._set_active_browser_tool(None)
             button.remove_css_class("suggested-action")
-            self._refresh_eyedropper_selector_button()
-            self.log_browser_message("Eyedropper deactivated")
-            self.inject_eyedropper_script(enable=False)
+            self._refresh_hide_element_button()
+            self.log_browser_message("Hide Element deactivated")
+            self.inject_hide_element_script(enable=False)
             return
-        self._set_active_browser_tool(BROWSER_TOOL_EYEDROPPER)
+        self._set_active_browser_tool(BROWSER_TOOL_HIDE_ELEMENT)
         button.add_css_class("suggested-action")
-        self._refresh_eyedropper_selector_button()
-        selector = self._current_eyedropper_selector()
-        message = (f"Eyedropper active ({selector}): "
-                   "Click any element in the browser")
+        self._refresh_hide_element_button()
+        message = "Hide Element active: Click an element to hide it"
         toast = Adw.Toast.new(message)
         self.toast_overlay.add_toast(toast)
         self.log_browser_message(message)
-        self.inject_eyedropper_script(enable=True)
+        self.inject_hide_element_script(enable=True)
 
-    def on_xpath_received(self, content_manager, result):
+    def on_hide_element_received(self, content_manager, result):
         try:
             if getattr(self, "_shutting_down", False):
                 return
-            if not self.eyedropper_active:
+            raw = _script_result_text(result)
+            list_payload = parse_hidden_element_list_payload(raw)
+            if list_payload is not None:
+                request_id, entries = list_payload
+                self._on_hidden_element_list_received(
+                    request_id, entries)
                 return
-            default_method = self._current_eyedropper_selector()
-            xpath_str, method, frame_path = parse_eyedropper_payload(
-                _script_result_text(result), default_method)
-            if not xpath_str:
+            if not self.hide_element_active:
                 return
-
-            match_desc = _locator_match_description(self, method, xpath_str)
-
-            display = Gdk.Display.get_default()
-            if display is not None:
-                clipboard = display.get_clipboard()
-                clipboard.set(xpath_str)
-
-            self._set_active_browser_tool(None)
-            eyedropper_btn = getattr(self, "eyedropper_btn", None)
-            if eyedropper_btn is not None:
-                eyedropper_btn.remove_css_class("suggested-action")
-            self.inject_eyedropper_script(enable=False)
-
+            payload = parse_hidden_element_payload(raw)
+            if payload is None:
+                return
+            tag, frame_path = payload
             frame_note = format_frame_path(frame_path)
-            suffix = f" (frame {frame_note})" if frame_note else ""
-            if match_desc:
-                msg = f"Eyedropper [{method}]{suffix}: {xpath_str} ({match_desc})"
-            else:
-                msg = f"Eyedropper [{method}]{suffix}: {xpath_str}"
-            self.log_browser_message(msg)
-
-            if frame_note:
-                toast_text = (f"Copied {method} from frame {frame_note} "
-                              f"to clipboard: {xpath_str}")
-            else:
-                toast_text = f"Copied {method} to clipboard: {xpath_str}"
-            if match_desc:
-                toast_text = f"{toast_text} · {match_desc}"
-            toast = Adw.Toast.new(toast_text)
-            self.toast_overlay.add_toast(toast)
+            suffix = f" in frame {frame_note}" if frame_note else ""
+            label = f"<{tag}>" if tag else "element"
+            self.log_browser_message(f"Element hidden{suffix}: {label}")
         except Exception as e:
-            print(f"Error handling Locator: {e}")
+            print(f"Error handling hidden element: {e}")
 
     def on_coordinate_picker_clicked(self, button):
         if self.coordinate_picker_active:
@@ -906,35 +961,3 @@ class BrowserRecorderMixin:
             self.toast_overlay.add_toast(toast)
         except Exception as e:
             print(f"Error handling coordinate: {e}")
-
-    def _mark_tab_event_from_code(self):
-        """Suppress the next selection signal caused by our own tab code."""
-        self._tab_event_from_code = True
-        if not getattr(self, "_tab_event_clear_scheduled", False):
-            self._tab_event_clear_scheduled = True
-            GLib.idle_add(self._clear_tab_event_from_code)
-
-    def _clear_tab_event_from_code(self):
-        self._tab_event_from_code = False
-        self._tab_event_clear_scheduled = False
-        return False
-
-    def _can_record_tab_action(self):
-        """True when a native tab operation came from the user while recording."""
-        return (self.is_recording
-                and not getattr(self, "is_running", False)
-                and not getattr(self, "_recreating_browser_tabs", False)
-                and not getattr(self, "_switching_builtin_profile", False)
-                and not getattr(self, "_ws_ai_tab_action", False)
-                and not getattr(self, "_shutting_down", False)
-                and not self.edits_locked())
-
-    def _record_tab_action(self, action_obj, message):
-        if not self._can_record_tab_action():
-            return False
-        try:
-            return self._append_recorded_action(action_obj, message)
-        except Exception as exc:
-            # A recording failure must never block opening or closing a tab.
-            print(f"Could not record tab action: {exc}")
-            return False

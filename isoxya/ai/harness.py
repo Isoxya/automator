@@ -63,8 +63,9 @@ NUDGE_REPEAT_CALLS, PRE_WRITE_REPEAT_CALLS = 3, 10
 
 PLAN_FIRST_NOTE = (
     "Before I probe the page, prepare action schemas, or write, I should call "
-    "update_plan with the goal, ordered steps, next step, decisions, and the "
-    "context I already know. All tools remain available."
+    "update_plan with the goal, the automation logic (loops, updates, exits, "
+    "branches, groups, variables, data, output), granular nested steps, next "
+    "step, decisions, and the context I already know. All tools remain available."
 )
 
 PLAN_SAVED_NOTE = (

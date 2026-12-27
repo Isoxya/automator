@@ -66,11 +66,13 @@ libadwaita, CEF).
   download files, handle dialogs, take screenshots, run JavaScript, and extract
   element or table data. Tabs, named profiles, and incognito windows are built
   in.
-- **Record and pick.** Record browser interactions, or use the eyedropper to
-  pick an element and fill in its locator.
+- **Record and pick.** Record browser interactions, including elements that
+  become hidden or shown, use the eyedropper to pick an element and fill in
+  its locator, or hide elements you click on the page and restore them from
+  the hide tool's dropdown.
 - **Work with data.** Typed variables (text, numbers, booleans, lists,
   dictionaries, files, secrets), expressions, JSON, CSV, regex, dates, SQLite,
-  and about 95 built-in actions in 13 groups.
+  and over 100 built-in actions in 13 groups.
 - **Control the flow.** If/else, loops, try/catch/finally, retries, break,
   continue, and subflows. Reusable subflows can be published as extensions, and
   the Extensions page can browse the official store. Each installed extension

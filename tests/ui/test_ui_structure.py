@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from tests.support import REPO_ROOT
+from isoxya.ui.browser.frame_scripts import FRAME_SCRIPT
 
 
 class WindowStructureTest(unittest.TestCase):
@@ -274,8 +275,7 @@ class WindowStructureTest(unittest.TestCase):
                     "embedded.py").read_text(encoding="utf-8")
         recorder = (REPO_ROOT / "isoxya" / "ui" / "browser" /
                     "recorder.py").read_text(encoding="utf-8")
-        frame = (REPO_ROOT / "isoxya" / "ui" / "browser" /
-                 "frame_scripts.py").read_text(encoding="utf-8")
+        frame = FRAME_SCRIPT
         self.assertIn("eyedropper_selector_btn", embedded)
         self.assertIn("_toggle_eyedropper_selector_menu", embedded)
         self.assertIn("_pick_eyedropper_selector", recorder)
@@ -293,8 +293,7 @@ class WindowStructureTest(unittest.TestCase):
                     "recorder.py").read_text(encoding="utf-8")
         tabs = (REPO_ROOT / "isoxya" / "ui" / "browser" /
                 "tabs.py").read_text(encoding="utf-8")
-        frame = (REPO_ROOT / "isoxya" / "ui" / "browser" /
-                 "frame_scripts.py").read_text(encoding="utf-8")
+        frame = FRAME_SCRIPT
         styles = (REPO_ROOT / "isoxya" / "ui" / "shell" /
                   "style_panels.py").read_text(encoding="utf-8")
         icon_path = (REPO_ROOT / "assets" / "icons" / "Isoxya" /
@@ -364,6 +363,7 @@ class WindowStructureTest(unittest.TestCase):
                 "BROWSER_TOOL_RECORDER",
                 "BROWSER_TOOL_EYEDROPPER",
                 "BROWSER_TOOL_COORDINATE_PICKER",
+                "BROWSER_TOOL_HIDE_ELEMENT",
                 "def active_browser_tool",
                 "def _set_active_browser_tool",
                 "self.active_browser_tool = tool",
@@ -372,9 +372,56 @@ class WindowStructureTest(unittest.TestCase):
         for old_assignment in (
                 "self.is_recording =",
                 "self.eyedropper_active =",
-                "self.coordinate_picker_active ="):
+                "self.coordinate_picker_active =",
+                "self.hide_element_active ="):
             self.assertNotIn(old_assignment, recorder)
         self.assertIn("self.active_browser_tool = None", build)
+
+    def test_hide_element_browser_tool_is_a_single_active_capture_tool(self):
+        icon_names = (REPO_ROOT / "isoxya" / "icon_names.py").read_text(
+            encoding="utf-8")
+        embedded = (REPO_ROOT / "isoxya" / "ui" / "browser" /
+                    "embedded.py").read_text(encoding="utf-8")
+        recorder = (REPO_ROOT / "isoxya" / "ui" / "browser" /
+                    "recorder.py").read_text(encoding="utf-8")
+        tabs = (REPO_ROOT / "isoxya" / "ui" / "browser" /
+                "tabs.py").read_text(encoding="utf-8")
+        panel = (REPO_ROOT / "isoxya" / "ui" / "browser" /
+                 "panel.py").read_text(encoding="utf-8")
+        bridge = (REPO_ROOT / "isoxya" / "browser" / "cdp" /
+                  "bridge.py").read_text(encoding="utf-8")
+        self.assertIn('HIDE = "view-conceal-symbolic"', icon_names)
+        self.assertIn("Icon.HIDE", embedded)
+        self.assertIn("hide_element_btn", embedded)
+        self.assertIn("hide_element_list_btn", embedded)
+        self.assertIn("hide_element_list_popover", embedded)
+        self.assertIn("hide_element_list_menu_box", embedded)
+        self.assertIn("_toggle_hide_element_list_menu", embedded)
+        self.assertIn("on_hide_element_clicked", embedded)
+        self.assertIn("_refresh_hide_element_button", embedded)
+        self.assertIn("BROWSER_TOOL_HIDE_ELEMENT", recorder)
+        self.assertIn("def hide_element_active", recorder)
+        self.assertIn("def inject_hide_element_script", recorder)
+        self.assertIn("def on_hide_element_clicked", recorder)
+        self.assertIn("def on_hide_element_received", recorder)
+        self.assertIn("def _toggle_hide_element_list_menu", recorder)
+        self.assertIn("def _rebuild_hide_element_list_menu", recorder)
+        self.assertIn("def _request_hidden_element_list", recorder)
+        self.assertIn("def _on_hidden_element_list_received", recorder)
+        self.assertIn("def _restore_hidden_element", recorder)
+        self.assertIn("parse_hidden_element_list_payload", recorder)
+        self.assertIn("window.__isoxyaCollectHidden", recorder)
+        self.assertIn("window.__isoxyaRestoreHidden", recorder)
+        self.assertIn('label="Hidden Elements"', recorder)
+        self.assertIn('label="No hidden elements"', recorder)
+        self.assertIn("Icon.SHOW", recorder)
+        self.assertIn("hide_element=hide_element", recorder)
+        self.assertIn("hideHandler", tabs)
+        self.assertIn("on_hide_element_received", tabs)
+        self.assertIn("_invalidate_hidden_element_list", tabs)
+        self.assertIn("hide_element_active", panel)
+        self.assertIn("_invalidate_hidden_element_list", panel)
+        self.assertIn("hideHandler", bridge)
 
     def test_recorder_mode_menu_only_changes_the_record_mode(self):
         embedded = (REPO_ROOT / "isoxya" / "ui" / "browser" /
@@ -407,6 +454,12 @@ class WindowStructureTest(unittest.TestCase):
         self.assertIn(
             "Switch the recorder to Normal mode to use the ", viewport)
 
+    def test_recorder_settings_offer_the_visibility_actions(self):
+        page = (REPO_ROOT / "isoxya" / "ui" / "settings" / "pages" /
+                "recorder.py").read_text(encoding="utf-8")
+        self.assertIn('("Hide_Element", "Hide element")', page)
+        self.assertIn('("Show_Element", "Show element")', page)
+
     def test_recorder_settings_offer_the_hard_actions(self):
         page = (REPO_ROOT / "isoxya" / "ui" / "settings" / "pages" /
                 "recorder.py").read_text(encoding="utf-8")
@@ -433,8 +486,7 @@ class WindowStructureTest(unittest.TestCase):
                     "recorder.py").read_text(encoding="utf-8")
         recorder_event = (REPO_ROOT / "isoxya" / "ui" / "browser" /
                           "recorder_event.py").read_text(encoding="utf-8")
-        frame = (REPO_ROOT / "isoxya" / "ui" / "browser" /
-                 "frame_scripts.py").read_text(encoding="utf-8")
+        frame = FRAME_SCRIPT
         for name in ("Click_Coordinates", "Hover_Coordinates", "Press_Keys",
                      "Drag_and_Drop_Coordinates"):
             self.assertIn(f'"name": "{name}"', recorder_event)
@@ -476,6 +528,24 @@ class WindowStructureTest(unittest.TestCase):
         self.assertIn("include_chat", importer)
         self.assertIn("Import AI chat", prompt)
         self.assertIn("has_chat", prompt)
+
+    def test_export_offers_optional_last_run_journal_and_report(self):
+        export = (REPO_ROOT / "isoxya" / "ui" / "projects" /
+                  "export_dialog.py").read_text(encoding="utf-8")
+        report = (REPO_ROOT / "isoxya" / "ui" / "shell" /
+                  "report.py").read_text(encoding="utf-8")
+        session = (REPO_ROOT / "isoxya" / "ui" / "shell" /
+                   "session.py").read_text(encoding="utf-8")
+        runner = (REPO_ROOT / "isoxya" / "ui" / "shell" /
+                  "runner.py").read_text(encoding="utf-8")
+        self.assertIn("last execution journal and run report", export)
+        self.assertIn("include_run_history", export)
+        self.assertIn("def _restore_run_history", report)
+        self.assertIn("def _run_history_for_save", report)
+        self.assertIn("def _persist_run_history", report)
+        self.assertIn("include_run_history=True", session)
+        self.assertIn("\"run_history\"", session)
+        self.assertIn("_persist_run_history()", runner)
 
     def test_project_export_worker_captures_its_destination_path(self):
         export = (REPO_ROOT / "isoxya" / "ui" / "projects" /

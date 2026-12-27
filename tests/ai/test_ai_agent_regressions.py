@@ -745,6 +745,23 @@ class ModelRateLimitTest(unittest.TestCase):
 
 
 @require_gtk
+class ModelErrorDescriptionTest(unittest.TestCase):
+    def test_ollama_missing_model_hint_does_not_fail(self):
+        from isoxya.ui.ai.model import AIModelMixin
+
+        class Host(AIModelMixin):
+            ai_config = {
+                "provider": "ollama",
+                "model": "qwen3",
+                "url": "http://localhost:11434",
+            }
+
+        text = Host()._ai_describe_error("HTTP 404: model not found")
+
+        self.assertIn("ollama pull qwen3", text)
+
+
+@require_gtk
 class QueuedUserMessageTest(unittest.TestCase):
     def _host(self, pending):
         from isoxya.ui.ai.model import AIModelMixin

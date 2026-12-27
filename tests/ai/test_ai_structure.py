@@ -21,7 +21,8 @@ from isoxya.ai.attachments import prepare_attachments
 from isoxya.ai.client import build_agent_messages
 from isoxya.ai.config import (
     PROVIDER_GOOGLE, PROVIDER_GROQ, PROVIDER_OLLAMA, normalize_config,
-    provider_ids, provider_info, tool_calls_require_signatures,
+    provider_ids, provider_info, sampling_controlled_by_reasoning,
+    tool_calls_require_signatures,
 )
 from isoxya.ai.prompts import format_field_lines, parse_field_lines
 from isoxya.ai.providers.base import (
@@ -214,6 +215,10 @@ class BuildPromptTest(unittest.TestCase):
             "Probe, plan, then build one action at a time",
             "Do not guess a selector",
             "update_plan",
+            "Put the whole intended flow in `logic` first",
+            "mark the affected step `blocked`",
+            "Plan control flow before building it",
+            "children",
             "Never invent an action ID",
             "`project` is the symbol table and AST outline",
             "`inspect` reads one action, variable, file, or subflow",
@@ -629,6 +634,7 @@ class AIProviderTest(unittest.TestCase):
         self.assertIn('cfg["max_tokens_per_minute"]', source)
         self.assertIn("_on_model_changed", source)
         self.assertIn("_apply_model_metadata", source)
+        self.assertIn("_sync_model_option_widgets", source)
         self.assertIn('cfg["model_metadata"]', source)
         self.assertIn("list_model_catalog", source)
 
@@ -1112,6 +1118,23 @@ class AgentLoopTest(unittest.TestCase):
             "provider": PROVIDER_GROQ,
             "model": "llama-3.3-70b-versatile",
         }))
+
+    def test_only_mistral_5_models_delegate_sampling_to_reasoning(self):
+        for model in ("mistral-5", "mistral-5-flash", "mistral-5-nano",
+                      "mistral-5-0-flash", "mistral-5-0-nano",
+                      "mistralai/mistral-5-flash"):
+            with self.subTest(model=model):
+                self.assertTrue(sampling_controlled_by_reasoning({
+                    "provider": "mistral",
+                    "model": model,
+                }))
+        for model in ("mistral-large-latest", "magistral-small-latest",
+                      "mistral-50b", "mistral-5x"):
+            with self.subTest(model=model):
+                self.assertFalse(sampling_controlled_by_reasoning({
+                    "provider": "mistral",
+                    "model": model,
+                }))
 
     def test_agent_mode_only_offers_browser_and_conversation_tools(self):
         names = {spec["function"]["name"] for spec in tool_specs("agent")}

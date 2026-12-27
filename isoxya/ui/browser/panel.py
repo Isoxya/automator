@@ -715,11 +715,16 @@ class BrowserPanelMixin:
                 # Every new document starts with capture disabled.  Re-arm as
                 # soon as the document exists instead of waiting for FINISHED,
                 # which can be delayed by slow or long-polling subresources.
-                if (is_active
-                        and (getattr(self, "is_recording", False)
-                             or getattr(self, "eyedropper_active", False)
-                             or getattr(self, "coordinate_picker_active", False))):
-                    self._apply_browser_capture_mode(web_view)
+                if is_active:
+                    invalidate_hidden = getattr(
+                        self, "_invalidate_hidden_element_list", None)
+                    if callable(invalidate_hidden):
+                        invalidate_hidden(popdown=True)
+                    if (getattr(self, "is_recording", False)
+                            or getattr(self, "eyedropper_active", False)
+                            or getattr(self, "coordinate_picker_active", False)
+                            or getattr(self, "hide_element_active", False)):
+                        self._apply_browser_capture_mode(web_view)
             elif load_event == LoadEvent.FINISHED:
                 if is_active:
                     self._set_browser_status_text("Page load complete")
@@ -733,7 +738,8 @@ class BrowserPanelMixin:
                 if (is_active
                         and (getattr(self, "is_recording", False)
                              or getattr(self, "eyedropper_active", False)
-                             or getattr(self, "coordinate_picker_active", False))):
+                             or getattr(self, "coordinate_picker_active", False)
+                             or getattr(self, "hide_element_active", False))):
                     self._apply_browser_capture_mode(web_view)
                 # The saved URL is only a placeholder until the real document
                 # commits.  Do not let it mask a later navigation.

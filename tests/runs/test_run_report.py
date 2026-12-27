@@ -14,6 +14,7 @@ from isoxya.actions.runtime.execution import report as report_module
 from isoxya.actions.runtime.execution.errors import ActionError
 from isoxya.actions.runtime.execution.report import (
     RunReport, format_duration, load_latest_report, prune_reports,
+    report_from_data,
 )
 from isoxya.actions.runtime.interpreter import execute_actions
 from isoxya.actions.spec import ActionSpec
@@ -239,6 +240,24 @@ class RunReportTest(unittest.TestCase):
         self.assertIsNotNone(latest)
         self.assertEqual(latest.run_id, "newer")
         self.assertIsNone(load_latest_report("/tmp/other.isy"))
+
+    def test_report_from_data_restores_an_in_memory_embedded_report(self):
+        report = self.new_report(run_id="embedded")
+        report.start({"n": 1})
+        report.action_started(0, {"id": "a1", "name": "Open_URL"})
+        report.action_finished(0)
+        report.finish("success", message="done", variables={"n": 2})
+        snapshot = report.view_snapshot()
+        snapshot.pop("action_total", None)
+
+        restored = report_from_data(snapshot, durable=False)
+        self.assertIsNotNone(restored)
+        self.assertEqual(restored.run_id, "embedded")
+        self.assertEqual(restored.status, "success")
+        self.assertEqual(restored.actions[0]["name"], "Open_URL")
+        self.assertIsNone(restored.path)
+        self.assertFalse(restored.durable)
+        self.assertIsNone(report_from_data({"version": 1}))
 
     def test_format_duration_is_compact(self):
         self.assertEqual(format_duration(0.25), "250 ms")

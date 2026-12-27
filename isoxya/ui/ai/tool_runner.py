@@ -370,9 +370,9 @@ class AIToolRunnerMixin:
                             "code": "denied", "retryable": False,
                         }
                     try:
-                        self._ai_call_main(
+                        resolved_anchor = self._ai_call_main(
                             lambda: resolve_browser_gate(
-                                self, prepared))
+                                self, prepared, answer))
                     except ToolError as exc:
                         error = str(exc)
                         message.pop("gate", None)
@@ -381,6 +381,8 @@ class AIToolRunnerMixin:
                                 message, "error", error))
                         self._ai_browser_anchor = None
                         return {"ok": False, "content": error}
+                    if resolved_anchor:
+                        self._ai_browser_anchor = str(resolved_anchor)
                     fresh = self._ai_call_main(reprepare)
                     if fresh.get("prepared") is None:
                         error = (fresh.get("error")

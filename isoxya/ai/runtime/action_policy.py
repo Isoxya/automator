@@ -87,6 +87,8 @@ BROWSER_WRITE_ACTIONS = frozenset({
     "Select_Dropdown_Option",
     "Check_Box",
     "Scroll_to_Element",
+    "Hide_Element",
+    "Show_Element",
     "Scroll_by_Pixels",
     "Click_Coordinates",
     "Hover_Coordinates",

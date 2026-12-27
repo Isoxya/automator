@@ -32,7 +32,8 @@ off-screen rendering (OSR) mode through the bundled `cef2gtk` library.
 
 - The project manager, editor, project files, settings and browser profiles.
 - The embedded browser, tabs, named profiles, incognito windows, navigation,
-  downloads, uploads, alerts, screenshots and the recorder/eyedropper.
+  downloads, uploads, alerts, screenshots, the recorder/eyedropper and
+  hiding or restoring page elements.
 - Browser automation through the CEF DevTools Protocol driver.  Selenium,
   Playwright, `msedgedriver` and an external browser process are not used.
 - Per-user installation under `%LOCALAPPDATA%\Programs\Isoxya`, Start Menu

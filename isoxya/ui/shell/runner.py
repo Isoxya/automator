@@ -107,13 +107,17 @@ class WindowRunnerMixin(
             if getattr(self, "active_driver", None) is driver:
                 self.active_driver = None
 
-    def _force_stop_active_work(self):
+    def _force_stop_active_work(self, cancel_ai=True):
         """Break the action that is running instead of waiting for it."""
-        cancel_ai = getattr(self, "_ai_cancel_active_run", None)
-        if callable(cancel_ai):
-            # A user run or a quit takes the browser from an AI run.  Its
-            # worker stops at the next boundary instead of driving the page.
-            cancel_ai("A user run took the browser.")
+        if cancel_ai:
+            cancel = getattr(self, "_ai_cancel_active_run", None)
+            if callable(cancel):
+                # A user run or a quit takes the browser from an AI run.  Its
+                # worker stops at the next boundary instead of driving the
+                # page.  An assistant-started document run stops the old
+                # browser itself, so it must not cancel the run that asked
+                # for it.
+                cancel("A user run took the browser.")
         process = getattr(self, "active_process", None)
         if process is not None:
             try:
@@ -214,6 +218,8 @@ class WindowRunnerMixin(
                             self, ATTENTION,
                             f"{safe_line(event.message)} Retry or skip it.")
                     self._notify_test_run_finished(event)
+                    if callable(getattr(self, "_persist_run_history", None)):
+                        self._persist_run_history()
                 elif isinstance(event, RunFinished):
                     outcome = outcome_for_finished(
                         stopped=event.stopped, error=event.error,
@@ -258,6 +264,8 @@ class WindowRunnerMixin(
                                     self, NOTICE_SUCCESS,
                                     finished_detail(event))
                     self._notify_test_run_finished(event)
+                    if callable(getattr(self, "_persist_run_history", None)):
+                        self._persist_run_history()
                     # Keep a pending variable rebuild.  A fast final action can
                     # put VariablesUpdated and RunFinished in the same batch;
                     # clearing rebuild_vars here would hide the last change.
@@ -875,7 +883,7 @@ class WindowRunnerMixin(
             # A scoped run keeps its browser for the next execute, but a
             # document run starts from the browser's current state and must
             # not inherit the AI's driver.
-            self._force_stop_active_work()
+            self._force_stop_active_work(cancel_ai=on_finish is None)
         reset_incognito = getattr(self, "_reset_incognito_profile", None)
         if callable(reset_incognito):
             reset_incognito()

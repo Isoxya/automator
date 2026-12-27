@@ -6,17 +6,22 @@ import json
 import os
 import shutil
 import tempfile
-import warnings
+import time
 import zipfile
 
 from isoxya.projects.core.archive import (
-    ARCHIVE_FORMAT, ARCHIVE_VERSION, MANIFEST_MEMBER, PROJECT_MEMBER,
-    is_archive, read_project_json,
+    ARCHIVE_FORMAT, ARCHIVE_VERSION, FILE_MEMBER_ROOT, MANIFEST_MEMBER,
+    PROJECT_MEMBER, is_archive, read_project_json,
 )
 from isoxya.projects.core.chat_archive import (
-    CHAT_MEMBER, read_project_chat,
+    read_project_chat, write_chat_member,
 )
-from isoxya.utils.files import clone_file
+from isoxya.projects.core.run_archive import (
+    normalize_run_history, read_project_run_history, write_run_member,
+)
+from isoxya.variables.file_value import (
+    FILE_DESCRIPTOR_KEY, is_file_descriptor,
+)
 
 BUNDLE_PROFILE = "profile/"
 BUNDLE_VERSION = 1
@@ -58,32 +63,50 @@ def _profile_archive(name, token):
     return path
 
 
-def _copy_project_members(original, target, skip_members=()):
-    """Stream a project's own members into a new bundle.
+def _referenced_blob_ids(data):
+    """The flat file blob ids still referenced by a project."""
+    referenced = set()
 
-    Duplicate members from an incremental archive are collapsed to their last
-    version.  File members are stored rather than deflated, so the copy never
-    has to hold a whole member in memory or spend time recompressing it.
-    """
-    skipped = set(skip_members)
-    seen = set()
-    for name in original.namelist():
-        if name in seen:
-            continue
-        seen.add(name)
-        if name in skipped or name.endswith("/") \
-                or name == MANIFEST_MEMBER \
-                or name.startswith(BUNDLE_PROFILE):
-            continue
-        info = original.getinfo(name)
+    def visit(value):
+        if is_file_descriptor(value):
+            blob_id = str(
+                value[FILE_DESCRIPTOR_KEY].get("blob") or "").strip()
+            if blob_id:
+                referenced.add(blob_id)
+        elif isinstance(value, dict):
+            for item in value.values():
+                visit(item)
+        elif isinstance(value, list):
+            for item in value:
+                visit(item)
+
+    visit(data)
+    return referenced
+
+
+def _copy_file_members(original, target, blob_ids):
+    """Copy only referenced file members once, without recompressing them."""
+    wanted = {f"{FILE_MEMBER_ROOT}/{blob_id}" for blob_id in blob_ids}
+    infos = {}
+    for info in original.infolist():
+        if info.filename in wanted:
+            infos[info.filename] = info
+    files = []
+    for name in sorted(infos):
+        info = infos[name]
         copied = zipfile.ZipInfo(info.filename, info.date_time)
         copied.compress_type = zipfile.ZIP_STORED
         copied.external_attr = info.external_attr
         copied.internal_attr = info.internal_attr
         copied.create_system = info.create_system
-        with original.open(name) as source, target.open(
+        with original.open(info) as source, target.open(
                 copied, "w", force_zip64=info.file_size > 2**31 - 1) as sink:
             shutil.copyfileobj(source, sink)
+        files.append({
+            "blob": name[len(FILE_MEMBER_ROOT) + 1:],
+            "size": info.file_size,
+        })
+    return files
 
 
 def _append_file_member(target, name, source):
@@ -106,18 +129,19 @@ def _append_extras(target, profile_path, manifest):
 
 
 def export_bundle(source, destination, profile=None, include_chat=True,
-                  include_browser_session=True):
-    """Write a zip bundle with the project and the optional profile.
+                  include_browser_session=True, include_run_history=True):
+    """Write a clean zip bundle with the project and the optional profile.
 
     ``profile`` is an optional ``(name, token)`` pair for the browser profile
     archive.  ``include_chat`` controls whether the project's AI conversation
     is copied into the bundle.  ``include_browser_session`` controls whether
     the project's open browser tab URLs are kept in the exported project.
+    ``include_run_history`` controls whether the last execution journal and
+    run report stored in the project travel with the export.
 
-    A project that has no old extras is exported by cloning the archive and
-    appending a new manifest, so its large asset members are never
-    recompressed.  Bundles that must remove a previously included profile or
-    conversation are rewritten member by member.
+    Every export rewrites the archive cleanly: older shadowed metadata,
+    excluded extras and unreferenced file members are omitted, while the
+    current project and its referenced file members are copied once.
     """
     source = os.path.abspath(str(source or ""))
     destination = str(destination or "")
@@ -132,88 +156,75 @@ def export_bundle(source, destination, profile=None, include_chat=True,
             "Export to a different file; a project cannot be exported over "
             "itself.")
 
-    old = {}
-    names = []
-    has_chat_member = False
     with zipfile.ZipFile(source) as original:
         old = _read_json_manifest(original)
-        names = original.namelist()
     project_data = read_project_json(source)
-    has_chat_member = CHAT_MEMBER in names
-    chat = read_project_chat(source) if include_chat else []
-    has_profile_member = any(
-        name.startswith(BUNDLE_PROFILE) for name in names)
-    has_browser_session = (isinstance(project_data, dict)
-                           and "browser_session" in project_data)
-    strip_browser_session = (not include_browser_session
-                             and has_browser_session)
-    if strip_browser_session:
-        project_data = dict(project_data)
+    embedded_chat = project_data.pop("chat", [])
+    embedded_run = project_data.pop("run_history", None)
+    has_browser_session = "browser_session" in project_data
+    if not include_browser_session:
         project_data.pop("browser_session", None)
-    fast_path = (not has_profile_member
-                 and (include_chat or not has_chat_member)
-                 and not strip_browser_session)
+    has_browser_session = bool(
+        include_browser_session and has_browser_session)
+    chat = []
+    if include_chat:
+        chat = read_project_chat(source)
+        if not chat and isinstance(embedded_chat, list):
+            chat = embedded_chat
+    run_history = {}
+    if include_run_history:
+        run_history = read_project_run_history(source)
+        if not run_history and embedded_run is not None:
+            run_history = normalize_run_history(embedded_run)
 
+    managed = {
+        "format", "version", "schema_version", "created", "files",
+        "project", "profile", "bundle", "has_chat", "chat_sha256",
+        "has_browser_session", "has_run_history", "run_sha256",
+    }
     manifest = {
+        key: value for key, value in old.items()
+        if key not in managed
+    }
+    manifest.update({
         "format": ARCHIVE_FORMAT,
         "version": ARCHIVE_VERSION,
+        "schema_version": project_data.get("schema_version"),
+        "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "project": os.path.basename(source),
         "profile": None,
         "bundle": {"version": BUNDLE_VERSION},
-    }
-    manifest.update({
-        key: value for key, value in old.items()
-        if key not in ("format", "version", "profile", "bundle")
+        "has_chat": bool(chat) if include_chat else False,
+        "has_browser_session": has_browser_session,
     })
-    manifest["format"] = ARCHIVE_FORMAT
-    manifest["version"] = ARCHIVE_VERSION
-    manifest["project"] = os.path.basename(source)
 
     profile_path = _profile_archive(*profile) if profile else None
     temporary = destination + ".tmp-export"
     try:
-        if fast_path:
-            clone_file(source, temporary)
-            with zipfile.ZipFile(
-                    temporary, "a", zipfile.ZIP_DEFLATED) as target:
-                if include_chat and not has_chat_member:
-                    target.writestr(
-                        CHAT_MEMBER, _json_bytes(chat),
-                        compress_type=zipfile.ZIP_DEFLATED)
-                _append_extras(target, profile_path, manifest)
-                manifest["has_chat"] = bool(chat) if include_chat else False
-                manifest["has_browser_session"] = bool(
-                    include_browser_session and has_browser_session)
-                with warnings.catch_warnings():
-                    warnings.filterwarnings(
-                        "ignore", message="Duplicate name",
-                        category=UserWarning)
-                    target.writestr(
-                        MANIFEST_MEMBER,
-                        json.dumps(manifest, indent=2).encode("utf-8"),
-                        compress_type=zipfile.ZIP_DEFLATED)
-        else:
-            with zipfile.ZipFile(
-                    temporary, "w", zipfile.ZIP_DEFLATED) as target:
-                with zipfile.ZipFile(source) as original:
-                    _copy_project_members(
-                        original, target,
-                        skip_members={PROJECT_MEMBER, CHAT_MEMBER})
-                target.writestr(
-                    PROJECT_MEMBER, _json_bytes(project_data),
-                    compress_type=zipfile.ZIP_DEFLATED)
-                if include_chat:
-                    target.writestr(
-                        CHAT_MEMBER, _json_bytes(chat),
-                        compress_type=zipfile.ZIP_DEFLATED)
-                _append_extras(target, profile_path, manifest)
-                manifest["has_chat"] = bool(chat) if include_chat else False
-                manifest["has_browser_session"] = bool(
-                    include_browser_session and has_browser_session)
-                target.writestr(
-                    MANIFEST_MEMBER,
-                    json.dumps(manifest, indent=2).encode("utf-8"),
-                    compress_type=zipfile.ZIP_DEFLATED)
+        with zipfile.ZipFile(
+                temporary, "w", zipfile.ZIP_DEFLATED) as target:
+            target.writestr(
+                PROJECT_MEMBER, _json_bytes(project_data),
+                compress_type=zipfile.ZIP_DEFLATED)
+            chat_digest = ""
+            if include_chat:
+                chat_digest = write_chat_member(target, chat)
+            run_digest = write_run_member(target, run_history)
+            with zipfile.ZipFile(source) as original:
+                manifest["files"] = _copy_file_members(
+                    original, target, _referenced_blob_ids(project_data))
+            if chat_digest:
+                manifest["chat_sha256"] = chat_digest
+            manifest["has_run_history"] = bool(run_digest)
+            if run_digest:
+                manifest["run_sha256"] = run_digest
+            _append_extras(target, profile_path, manifest)
+            target.writestr(
+                MANIFEST_MEMBER,
+                json.dumps(manifest, indent=2).encode("utf-8"),
+                compress_type=zipfile.ZIP_DEFLATED)
+        with open(temporary, "rb+") as handle:
+            os.fsync(handle.fileno())
         os.replace(temporary, destination)
     except Exception:
         try:
@@ -228,7 +239,6 @@ def export_bundle(source, destination, profile=None, include_chat=True,
             except OSError:
                 pass
     return destination
-
 
 def export_profile_bundle(name, token, destination):
     """Write one browser profile as a profile-only ``.isy`` bundle.
@@ -335,7 +345,7 @@ def _rewrite_project(path, profile_renames=None):
      inputs, outputs, subflow_inputs, subflow_description,
      subflow_input_descriptions, subflow_tab_mode,
      subflow_tab_profile, subflow_resolution, local_subflows, extension,
-     browser_session) = load_app_state(
+     browser_session, run_history) = load_app_state(
         path, DEFAULT_VARIABLES, DEFAULT_PROJECT_CONFIG,
         include_run=True, include_mode=True, include_project=True,
         include_subflow_inputs=True,
@@ -343,7 +353,8 @@ def _rewrite_project(path, profile_renames=None):
         include_subflow_input_descriptions=True,
         include_subflow_tab=True, include_subflow_resolution=True,
         include_local_subflows=True,
-        include_extension=True, include_browser_session=True)
+        include_extension=True, include_browser_session=True,
+        include_run_history=True)
     changed = False
     folded_profiles = {str(key).lower(): value
                        for key, value in (profile_renames or {}).items()}
@@ -377,7 +388,7 @@ def _rewrite_project(path, profile_renames=None):
         subflow_tab_profile=subflow_tab_profile,
         subflow_resolution=subflow_resolution,
         local_subflows=local_subflows, extension=extension,
-        browser_session=browser_session)
+        browser_session=browser_session, run_history=run_history)
 
 
 def install_bundle_extras(path, project_path=None, install_profile=True):
@@ -450,7 +461,7 @@ def set_project_profile(path, profile_name, replace_profile=None):
      inputs, outputs, subflow_inputs, subflow_description,
      subflow_input_descriptions, subflow_tab_mode,
      subflow_tab_profile, subflow_resolution, local_subflows, extension,
-     browser_session) = load_app_state(
+     browser_session, run_history) = load_app_state(
         path, DEFAULT_VARIABLES, DEFAULT_PROJECT_CONFIG,
         include_run=True, include_mode=True, include_project=True,
         include_subflow_inputs=True,
@@ -458,7 +469,8 @@ def set_project_profile(path, profile_name, replace_profile=None):
         include_subflow_input_descriptions=True,
         include_subflow_tab=True, include_subflow_resolution=True,
         include_local_subflows=True,
-        include_extension=True, include_browser_session=True)
+        include_extension=True, include_browser_session=True,
+        include_run_history=True)
     old_profile = str(config.get("builtin_profile") or "").strip()
     replaced = str(replace_profile or old_profile or "").strip()
     changed = False
@@ -488,7 +500,7 @@ def set_project_profile(path, profile_name, replace_profile=None):
             subflow_tab_profile=subflow_tab_profile,
             subflow_resolution=subflow_resolution,
             local_subflows=local_subflows, extension=extension,
-            browser_session=browser_session):
+            browser_session=browser_session, run_history=run_history):
         raise ValueError("The project's profile selection could not be saved.")
     return True
 

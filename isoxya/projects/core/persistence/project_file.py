@@ -24,6 +24,7 @@ from isoxya.browser.session_state import (
 from isoxya.projects.core.archive import (
     read_archive, read_project_json, write_archive,
 )
+from isoxya.projects.core.run_archive import normalize_run_history
 from isoxya.utils.files import (
     timestamp_tag as _timestamp,
     unique_path as _unique_path,
@@ -83,7 +84,7 @@ def save_app_state(state_file_path, actions, variables, webdriver_config, locked
                    subflow_resolution=None,
                    local_subflows=None, extension=None,
                    view_state=None, variable_meta=None,
-                   browser_session=None):
+                   browser_session=None, run_history=None):
     """Write the project archive atomically.  Returns ``True`` on success.
 
     Serialization happens *before* the destination is touched, so a variable
@@ -115,7 +116,10 @@ def save_app_state(state_file_path, actions, variables, webdriver_config, locked
     that makes the file an extension (see :mod:`isoxya.extensions`); a
     project that is being edited as one keeps it.  ``browser_session`` holds
     the URLs of the project's open browser tabs and the selected index, so
-    opening the project restores that workspace.
+    opening the project restores that workspace.  ``run_history`` holds the
+    last execution journal snapshot and run report in ``run.json``; ``None``
+    preserves whatever the existing file already stores, while an empty dict
+    removes it.
     """
     if not state_file_path:
         print("Error saving app state: no project file path is set")
@@ -166,6 +170,9 @@ def save_app_state(state_file_path, actions, variables, webdriver_config, locked
     browser_session = normalize_browser_session(browser_session)
     if browser_session["tabs"]:
         state_data["browser_session"] = browser_session
+    if run_history is not None:
+        state_data["run_history"] = normalize_run_history(
+            redact_value(run_history))
     # Transient values are implementation details: they must not leak into
     # run inputs/outputs or subflow boundaries.  Names with no registry entry
     # keep the old behaviour so a hand-written project input survives.
@@ -320,7 +327,7 @@ def load_app_state(state_file_path, default_variables, default_webdriver_config,
                    include_subflow_resolution=False,
                    include_local_subflows=False,
                    include_extension=False, include_view_state=False,
-                   include_browser_session=False):
+                   include_browser_session=False, include_run_history=False):
     """Read a project file.
 
     Raises :class:`StateLoadError` when the file exists but cannot be decoded.
@@ -342,6 +349,8 @@ def load_app_state(state_file_path, default_variables, default_webdriver_config,
     appends the file's ``extension`` section, or ``None``.
     ``include_browser_session`` appends the project's saved browser tabs and
     selected tab, or an empty session when it has none.
+    ``include_run_history`` appends the last execution journal snapshot and
+    run report stored in the project, ``{}`` when it has none.
     """
     if not state_file_path or not os.path.exists(state_file_path):
         variables = variable_module.as_variable_lists(
@@ -373,6 +382,8 @@ def load_app_state(state_file_path, default_variables, default_webdriver_config,
             result += (view_state_module.empty_document(), [])
         if include_browser_session:
             result += (empty_browser_session(),)
+        if include_run_history:
+            result += ({},)
         return result
 
     try:
@@ -507,4 +518,6 @@ def load_app_state(state_file_path, default_variables, default_webdriver_config,
         result += (view_state, registry)
     if include_browser_session:
         result += (normalize_browser_session(data.get("browser_session")),)
+    if include_run_history:
+        result += (normalize_run_history(data.get("run_history")),)
     return result

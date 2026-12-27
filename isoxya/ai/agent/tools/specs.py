@@ -12,6 +12,37 @@ from isoxya.ai.agent.tools.specs_browser import browser_tool_specs
 _TOOL_SPEC_CACHE = {}
 
 
+def _plan_step_schema(depth=0):
+    """A granular plan step; children represent nesting under a block."""
+    properties = {
+        "text": {
+            "type": "string",
+            "description": "Short step name.",
+        },
+        "logic": {
+            "type": "string",
+            "description": (
+                "Exact action, setting, selector, variable, or condition."
+            ),
+        },
+        "status": {
+            "type": "string",
+            "enum": ["pending", "in_progress", "done", "blocked"],
+        },
+    }
+    if depth < 1:
+        properties["children"] = {
+            "type": "array",
+            "description": "Child steps inside this block.",
+            "items": _plan_step_schema(depth + 1),
+        }
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": ["text", "status"],
+    }
+
+
 def _read_specs():
     return [
         {
@@ -253,16 +284,27 @@ def _control_specs():
             "function": {
                 "name": "update_plan",
                 "description": (
-                    "Record or update the build plan. Pass one flat JSON "
-                    "object with goal at the top level; do not send a JSON "
-                    "string and do not wrap the fields under a plan key. "
-                    "Shape: {\"goal\": \"...\", \"steps\": [{\"text\": "
-                    "\"...\", \"status\": \"in_progress\"}], \"next_step\": "
-                    "\"...\", \"decisions\": [\"...\"], \"context\": "
-                    "[\"...\"]}. Keep the goal, steps, next step, decisions, "
-                    "and probed selectors or URLs here so the work survives "
-                    "a long conversation or compaction. It changes nothing "
-                    "in the project."
+                    "Record or update the build plan before building. Pass "
+                    "one flat JSON object with goal at the top level; do not "
+                    "send a JSON string and do not wrap the fields under a "
+                    "plan key. Shape: {\"goal\": \"...\", \"logic\": "
+                    "\"...\", \"steps\": [{\"text\": \"...\", \"logic\": "
+                    "\"...\", \"status\": \"in_progress\", \"children\": "
+                    "[...]}], \"next_step\": \"...\", \"decisions\": "
+                    "[\"...\"], \"context\": [\"...\"]}. Put the "
+                    "automation's intended flow in logic before building: "
+                    "ordered steps, loops with their update and exit or "
+                    "break condition, branches, where groups sit in the "
+                    "tree, variables, data collection, and output. Make "
+                    "steps granular; each step's logic names exact actions, "
+                    "settings, selectors, variables, or conditions, and "
+                    "children nest under their loop, condition, or group. "
+                    "Keep next_step immediate. Update the plan when a probe "
+                    "or build hits a wall (mark blocked, revise logic and "
+                    "steps, record why in decisions) or the user changes "
+                    "the goal or flow. Keep the goal, logic, steps, next "
+                    "step, decisions, and probed context here for "
+                    "compaction. It changes nothing in the project."
                 ),
                 "parameters": {
                     "type": "object",
@@ -274,22 +316,20 @@ def _control_specs():
                                 "level of the arguments object."
                             ),
                         },
+                        "logic": {
+                            "type": "string",
+                            "description": (
+                                "The automation's intended flow before "
+                                "building: ordered steps, loops with update "
+                                "and exit conditions, branches, groups, "
+                                "variables, data collection, and output. "
+                                "Update it when blocked or when the user "
+                                "changes requirements."
+                            ),
+                        },
                         "steps": {
                             "type": "array",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "text": {"type": "string"},
-                                    "status": {
-                                        "type": "string",
-                                        "enum": [
-                                            "pending", "in_progress",
-                                            "done", "blocked",
-                                        ],
-                                    },
-                                },
-                                "required": ["text", "status"],
-                            },
+                            "items": _plan_step_schema(),
                         },
                         "next_step": {"type": "string"},
                         "decisions": {
@@ -301,7 +341,7 @@ def _control_specs():
                             "items": {"type": "string"},
                         },
                     },
-                    "required": ["goal"],
+                    "required": ["goal", "logic", "steps"],
                 },
             },
         },

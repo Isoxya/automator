@@ -24,8 +24,9 @@ SINGLE_ELEMENT_ACTIONS = [
     "Check_Box", "Upload_File", "Scroll_to_Element", "Get_Element_Text",
     "Get_Element_Attribute", "Get_Elements", "Wait_for_Element_Visible",
     "Wait_for_Element_Clickable", "Wait_for_Element_Invisible",
-    "Wait_for_Element_Stale", "Press_Key", "Save_Element",
-    "Extract_Table_Data", "Assert_Element_Exists",
+    "Wait_for_Element_Stale", "Hide_Element", "Show_Element",
+    "Press_Key", "Save_Element", "Extract_Table_Data",
+    "Assert_Element_Exists",
 ]
 
 # Category order in the action chooser.  Actions are listed in ORDER below,
@@ -88,7 +89,7 @@ ORDER = (
     "Type_Text", "Press_Key", "Press_Element", "Double_Click_Element",
     "Right_Click_Element", "Hover_Over_Element", "Drag_and_Drop_Element",
     "Select_Dropdown_Option", "Check_Box", "Upload_File",
-    "Scroll_to_Element",
+    "Scroll_to_Element", "Hide_Element", "Show_Element",
     # Browser - hard actions
     "Click_Coordinates", "Hover_Coordinates", "Press_Keys",
     "Drag_and_Drop_Coordinates", "Scroll_by_Pixels",
@@ -151,6 +152,8 @@ _MODULES = (
     "isoxya.actions.web.interactions.check_box",
     "isoxya.actions.web.interactions.upload_file",
     "isoxya.actions.web.interactions.scroll_to_element",
+    "isoxya.actions.web.interactions.hide_element",
+    "isoxya.actions.web.interactions.show_element",
     "isoxya.actions.web.interactions.click_coordinates",
     "isoxya.actions.web.interactions.hover_coordinates",
     "isoxya.actions.web.interactions.press_keys",

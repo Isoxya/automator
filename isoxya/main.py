@@ -749,10 +749,36 @@ class IsoxyaApp(Adw.Application):
         return False
 
     def _open_startup_files(self, paths):
-        """Load the first file from a desktop launch once startup settles."""
+        """Open or import the first file from a desktop launch."""
+        if not paths:
+            return False
+        from isoxya.ui.projects.import_project import open_or_import_project
+
         editor = self.ensure_main_window()
-        editor.request_open_project(
-            paths[0], on_loaded=self._show_main_window)
+        manager = getattr(self, "_project_manager_window", None)
+        if manager is not None:
+            dialog_parent = manager
+            on_open = manager.on_edit_project
+            on_error = manager._show_error
+        else:
+            dialog_parent = editor
+
+            def on_open(path):
+                editor.request_open_project(
+                    path, on_loaded=self._show_main_window)
+
+            def on_error(heading, body, transient_for=None):
+                report = getattr(editor, "_show_error_dialog", None)
+                if callable(report):
+                    report(
+                        heading, body,
+                        transient_for=transient_for or dialog_parent)
+                else:
+                    print(f"{heading}: {body}")
+
+        open_or_import_project(
+            editor, dialog_parent, paths[0],
+            on_open=on_open, on_error=on_error)
         return False
 
     def do_activate(self):

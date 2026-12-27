@@ -3,8 +3,9 @@
 
 A report is a small JSON document written after a run finishes.  It records
 per-action timings, retry attempts, structured errors, and redacted variable
-snapshots.  Reports live outside the project file and are pruned to a bounded
-history, so a project archive never grows because of observability data.
+snapshots.  Durable reports are pruned to a bounded application-wide
+history; a copy of the last report can also travel inside the project archive
+as optional observability data.
 
 The interpreter updates one report directly; the window only reads it.  This
 module has no GTK imports and can be used by the future headless CLI.
@@ -124,7 +125,7 @@ def load_report(path):
     except Exception as exc:
         print(f"Could not read the run report: {exc}")
         return None
-    return _report_from_data(path, data)
+    return report_from_data(data, path=path)
 
 
 def load_latest_report(project_path=None):
@@ -141,22 +142,41 @@ def load_latest_report(project_path=None):
     return None
 
 
-def _report_from_data(path, data):
+def report_from_data(data, path=None, durable=True):
+    """Rebuild a :class:`RunReport` from saved JSON data.
+
+    ``durable=False`` keeps a report restored from a project archive in memory
+    without rewriting the application-wide report file.
+    """
     if not isinstance(data, dict):
         return None
     if data.get("version") != REPORT_VERSION:
         return None
-    report = RunReport(
-        data.get("project_path", ""),
-        data.get("project_name", ""),
-        data.get("project_hash", ""),
-        data.get("run_id", ""),
-        data.get("action_count", 0),
-        path=path,
-    )
-    report.data = data
+    if not isinstance(data.get("actions"), list):
+        return None
+    try:
+        action_count = int(data.get("action_count") or 0)
+    except (TypeError, ValueError):
+        action_count = 0
+    try:
+        report = RunReport(
+            data.get("project_path", ""),
+            data.get("project_name", ""),
+            data.get("project_hash", ""),
+            data.get("run_id", ""),
+            action_count,
+            path=path,
+            durable=durable,
+        )
+    except (TypeError, ValueError):
+        return None
+    report.data = copy.deepcopy(data)
     report._reset_action_index_locked()
     return report
+
+
+def _report_from_data(path, data):
+    return report_from_data(data, path=path)
 
 
 def _new_action_entry(index, action, attempt=1, path=None):

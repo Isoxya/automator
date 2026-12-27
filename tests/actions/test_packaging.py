@@ -3,9 +3,12 @@
 
 import re
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+PROJECT_MIME_TYPE = "application/x-isoxya-project"
+MIME_INFO_NS = "http://www.freedesktop.org/standards/shared-mime-info"
 
 
 class PackagingTest(unittest.TestCase):
@@ -20,6 +23,34 @@ class PackagingTest(unittest.TestCase):
         self.assertEqual(
             on_disk - listed, set(),
             "add these packages to package_dirs in meson.build")
+
+    def test_desktop_entries_open_project_files(self):
+        for relative in (
+            "assets/build-assets/io.github.isoxya.automator.desktop",
+            "tools/assets/isoxya.desktop",
+        ):
+            with self.subTest(path=relative):
+                desktop = (ROOT / relative).read_text(encoding="utf-8")
+                self.assertIn("Exec=isoxya %f", desktop)
+                self.assertIn(
+                    f"MimeType={PROJECT_MIME_TYPE};", desktop)
+
+    def test_project_mime_type_is_installed_for_isy_files(self):
+        mime_path = (
+            ROOT / "assets" / "build-assets" /
+            "io.github.isoxya.automator.mime.xml")
+        root = ET.parse(mime_path).getroot()
+        mime_type = root.find(f"{{{MIME_INFO_NS}}}mime-type")
+        self.assertIsNotNone(mime_type)
+        self.assertEqual(mime_type.get("type"), PROJECT_MIME_TYPE)
+        globs = mime_type.findall(f"{{{MIME_INFO_NS}}}glob")
+        self.assertEqual([glob.get("pattern") for glob in globs], ["*.isy"])
+        # The project archive starts with the ZIP magic, so this extension
+        # rule must outrank the generic ZIP detector.
+        self.assertGreaterEqual(int(globs[0].get("weight", "50")), 80)
+        meson = (ROOT / "meson.build").read_text(encoding="utf-8")
+        self.assertIn("io.github.isoxya.automator.mime.xml", meson)
+        self.assertIn("'mime', 'packages'", meson)
 
 
 if __name__ == "__main__":

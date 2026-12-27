@@ -166,6 +166,47 @@ def parse_eyedropper_payload(raw, default_method=DEFAULT_SELECTOR):
     )
 
 
+def parse_hidden_element_payload(raw):
+    """Return ``(tag, frame_path)`` from an element hider message.
+
+    ``None`` means the payload was not a hide-element report.
+    """
+    data = decode_json_object(raw)
+    if data is None or str(data.get("type") or "") != "hidden":
+        return None
+    tag = str(data.get("tag") or "").strip().lower()
+    return tag, normalize_frame_path(data.get("frame_path"))
+
+
+def parse_hidden_element_list_payload(raw):
+    """Return ``(request_id, entries)`` from a hidden-elements report.
+
+    Every entry is ``(id, label, frame_path)``.  ``None`` means the payload
+    was not a hidden-elements report.
+    """
+    data = decode_json_object(raw)
+    if data is None or str(data.get("type") or "") != "hidden-list":
+        return None
+    request_id = str(data.get("request_id") or "")
+    raw_entries = data.get("entries")
+    if not isinstance(raw_entries, list):
+        raw_entries = []
+    entries = []
+    for item in raw_entries:
+        if not isinstance(item, dict):
+            continue
+        element_id = str(item.get("id") or "").strip()[:240]
+        if not element_id:
+            continue
+        label = str(item.get("label") or "").strip() or "Hidden element"
+        entries.append((
+            element_id,
+            label[:160],
+            normalize_frame_path(item.get("frame_path")),
+        ))
+    return request_id, entries
+
+
 def _coordinate_axis(value, default_axis="X"):
     axis = str(value or default_axis or "X").strip().upper()
     return axis if axis in ("X", "Y") else "X"

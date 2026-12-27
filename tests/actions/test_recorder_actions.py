@@ -20,6 +20,8 @@ from isoxya.ui.browser.recorder_actions import (
     parse_coordinate_move_payload,
     parse_coordinate_pick_payload,
     parse_eyedropper_payload,
+    parse_hidden_element_list_payload,
+    parse_hidden_element_payload,
     parse_recorded_event,
     wrap_action_with_frame,
 )
@@ -217,6 +219,86 @@ class RecorderActionsTest(unittest.TestCase):
         self.assertEqual(method, "CSS Selector")
         self.assertEqual(path, [])
 
+    def test_recorded_hide_and_show_events_become_visibility_actions(self):
+        from isoxya.ui.browser.recorder_event import (
+            recorded_action_for_event,
+        )
+        hide, hide_message, _drag = recorded_action_for_event({
+            "type": "hide", "by": "CSS Selector",
+            "selector": "#banner", "frame_path": [],
+        }, False)
+        self.assertEqual(hide["name"], "Hide_Element")
+        self.assertEqual(hide["locator_strategy"], "CSS Selector")
+        self.assertEqual(hide["locator_value"], "#banner")
+        self.assertEqual(hide_message, "Recorded hiding #banner")
+
+        show, show_message, _drag = recorded_action_for_event({
+            "type": "show", "by": "XPath", "selector": "//*[@id='banner']",
+        }, True)
+        self.assertEqual(show["name"], "Show_Element")
+        self.assertEqual(show["locator_strategy"], "XPath")
+        self.assertEqual(show["locator_value"], "//*[@id='banner']")
+        self.assertEqual(show_message, "Recorded showing //*[@id='banner']")
+
+        missing, _message, _drag = recorded_action_for_event({
+            "type": "hide", "by": "XPath", "selector": "",
+        }, False)
+        self.assertIsNone(missing)
+
+    def test_parse_hidden_element_payload(self):
+        raw = json.dumps({
+            "type": "hidden",
+            "tag": "DIV",
+            "frame_path": [{"index": 0, "name": "checkout"}],
+        })
+        self.assertEqual(
+            parse_hidden_element_payload(raw),
+            ("div", [{"index": 0, "name": "checkout"}]))
+        self.assertEqual(
+            parse_hidden_element_payload(json.dumps({"type": "hidden"})),
+            ("", []))
+        self.assertIsNone(parse_hidden_element_payload(
+            json.dumps({"type": "click", "tag": "div"})))
+        self.assertIsNone(parse_hidden_element_payload("not json"))
+
+    def test_parse_hidden_element_list_payload(self):
+        raw = json.dumps({
+            "type": "hidden-list",
+            "request_id": "hidden-list-3",
+            "entries": [
+                {
+                    "id": "hidden-1",
+                    "label": "div#cookie-banner — Accept all",
+                    "frame_path": [{"index": 0, "name": "promo"}],
+                },
+                {"id": "", "label": "ignored"},
+                {"label": "ignored too"},
+                "not an entry",
+            ],
+        })
+        self.assertEqual(
+            parse_hidden_element_list_payload(raw),
+            ("hidden-list-3", [(
+                "hidden-1",
+                "div#cookie-banner — Accept all",
+                [{"index": 0, "name": "promo"}],
+            )]))
+        self.assertEqual(
+            parse_hidden_element_list_payload(json.dumps({
+                "type": "hidden-list", "request_id": "r2",
+                "entries": "invalid",
+            })),
+            ("r2", []))
+        self.assertEqual(
+            parse_hidden_element_list_payload(json.dumps({
+                "type": "hidden-list",
+                "entries": [{"id": "hidden-2"}],
+            })),
+            ("", [("hidden-2", "Hidden element", [])]))
+        self.assertIsNone(parse_hidden_element_list_payload(
+            json.dumps({"type": "hidden", "tag": "div"})))
+        self.assertIsNone(parse_hidden_element_list_payload("not json"))
+
     def test_parse_coordinate_pick_payload(self):
         raw = json.dumps({
             "axis": "y",
@@ -375,11 +457,48 @@ class RecorderActionsTest(unittest.TestCase):
             "recorderHandler",
             "xpathHandler",
             "coordinateHandler",
+            "hideHandler",
             "flush: true",
             "__isoxyaRecorderDiscardPending",
             "__isoxyaEnsureEyedropperStyle",
         ):
             self.assertIn(marker, frame_scripts.FRAME_SCRIPT)
+
+    def test_hide_element_mode_hides_the_clicked_element(self):
+        script = frame_scripts.FRAME_SCRIPT
+        for marker in (
+            "__isoxyaHideElementInjected",
+            "__hideElementEnabled",
+            "__isoxya_hide_style",
+            "isoxya-hiding-element",
+            "__isoxyaEnsureHideElementStyle",
+            "__isoxyaHideElementSetActive",
+            "hiddenElements",
+            "hiddenElementLabel",
+            "__isoxyaCollectHidden",
+            "__isoxyaRestoreHidden",
+            "__isoxyaHiddenListRequest",
+            "__isoxyaHiddenListReply",
+            "__isoxyaHiddenRestore",
+            "type: 'hidden-list'",
+            "previousDisplay",
+            "previousPriority",
+            "removeProperty('display')",
+            "element.style.setProperty(",
+            "'display', 'none', 'important'",
+            "e.preventDefault()",
+            "e.stopPropagation()",
+            "postNative('hideHandler'",
+            "type: 'hidden'",
+            "tag: String(element.tagName || '').toLowerCase()",
+            "frame_path: getFramePath()",
+        ):
+            self.assertIn(marker, script)
+        enabled = frame_scripts.apply_mode_js(
+            False, False, hide_element=True)
+        self.assertIn("hide_element: true", enabled)
+        disabled = frame_scripts.apply_mode_js(False, False)
+        self.assertIn("hide_element: false", disabled)
 
     def test_frame_script_restores_eyedropper_highlight_at_pointer(self):
         script = frame_scripts.FRAME_SCRIPT
@@ -427,6 +546,22 @@ class RecorderActionsTest(unittest.TestCase):
             "type: 'fileinput'",
         ):
             self.assertIn(marker, frame_scripts.FRAME_SCRIPT)
+
+    def test_frame_script_records_visibility_changes(self):
+        script = frame_scripts.FRAME_SCRIPT
+        for marker in (
+            "MutationObserver",
+            "__isoxyaRecorderSetActive",
+            "handleVisibilityMutations",
+            "elementVisibleToRecorder",
+            "rememberSubtreeVisibility",
+            "new WeakMap()",
+            "attributeFilter",
+            "'style', 'class', 'hidden', 'aria-hidden', 'open'",
+            "type: visible ? 'show' : 'hide'",
+            "window.__isoxyaRecorderSetActive(currentMode.recorder)",
+        ):
+            self.assertIn(marker, script)
 
     def test_frame_script_records_file_input(self):
         self.assertIn("target.tagName === 'INPUT' && target.type === 'file'",
@@ -525,11 +660,14 @@ class RecorderActionsTest(unittest.TestCase):
         self.assertIn('"Double_Click_Element"', source)
         self.assertIn('"Right_Click_Element"', source)
         self.assertIn('"Hover_Over_Element"', source)
+        self.assertIn('"Hide_Element"', source)
+        self.assertIn('"Show_Element"', source)
         self.assertIn('"Drag_and_Drop_Element"', source)
         self.assertIn('"Upload_File"', source)
         self.assertIn("ev_type == \"dblclick\"", source)
         self.assertIn("ev_type == \"contextmenu\"", source)
         self.assertIn("ev_type == \"hover\"", source)
+        self.assertIn("ev_type in (\"hide\", \"show\")", source)
         self.assertIn("ev_type == \"dragstart\"", source)
         self.assertIn("ev_type == \"drop\"", source)
         self.assertIn('"select", "check", "fileinput"', source)

@@ -11,6 +11,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from isoxya.ai.config import (
+    sampling_controlled_by_reasoning, tool_calls_require_signatures,
+)
 from isoxya.ai.providers.base import (
     _http_error_message, _iter_sse_json, _request_headers, _response_error,
     _timeout, build_options, normalize_tool_calls, provider_endpoint_url,
@@ -45,7 +48,8 @@ def _openai_arguments(arguments):
     return json.dumps(arguments, ensure_ascii=False, separators=(",", ":"))
 
 
-def _openai_messages(messages, system_role="system"):
+def _openai_messages(messages, system_role="system",
+                     include_extra_content=False):
     """Translate the provider-neutral conversation to OpenAI's wire shape.
 
     Internally tool arguments are dictionaries and tool results carry an
@@ -99,11 +103,14 @@ def _openai_messages(messages, system_role="system"):
                 if call_id:
                     converted_call["id"] = call_id
                 # Provider-specific tool-call metadata must survive the
-                # round trip.  Gemini 3 puts its required thought signature
-                # here, and drops the request without it.
-                extra_content = call.get("extra_content")
-                if isinstance(extra_content, dict) and extra_content:
-                    converted_call["extra_content"] = extra_content
+                # round trip only on endpoints that understand it.  Gemini
+                # puts its required thought signature in ``extra_content``;
+                # strict OpenAI-compatible services such as Mistral reject
+                # that unknown field with HTTP 422.
+                if include_extra_content:
+                    extra_content = call.get("extra_content")
+                    if isinstance(extra_content, dict) and extra_content:
+                        converted_call["extra_content"] = extra_content
                 converted.append(converted_call)
             if converted:
                 item["tool_calls"] = converted
@@ -114,11 +121,18 @@ def _openai_messages(messages, system_role="system"):
 def _openai_options(cfg):
     """Map the shared request options onto OpenAI-compatible field names."""
     options = build_options(cfg)
+    controlled_sampling = sampling_controlled_by_reasoning(cfg)
     mapped = {}
     for source, target in (("temperature", "temperature"),
                            ("top_p", "top_p"),
                            ("num_predict", "max_tokens")):
         if source not in options:
+            continue
+        # Reasoning models such as Mistral 5 reject non-1.0 temperature and
+        # top_p with HTTP 400 because reasoning effort controls sampling.
+        # Omitting both is accepted and lets the model apply its own default,
+        # including internal summary requests that override saved options.
+        if source in ("temperature", "top_p") and controlled_sampling:
             continue
         value = options[source]
         if source == "num_predict" and int(value) <= 0:
@@ -137,7 +151,8 @@ def openai_chat_request(cfg, info, messages, tools=None, stream=False,
     payload = {
         "model": model,
         "messages": _openai_messages(
-            messages, info.get("system_role") or "system"),
+            messages, info.get("system_role") or "system",
+            include_extra_content=tool_calls_require_signatures(cfg)),
         "stream": bool(stream),
     }
     if tools:

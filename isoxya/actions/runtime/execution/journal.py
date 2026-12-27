@@ -3,9 +3,9 @@
 
 A journal is written after every completed top-level action, so a run that
 stops unexpectedly can be resumed without repeating the actions that already
-finished.  Journals are opt-in application-wide through Preferences and live
-outside the project file: the ``.isy`` archive stays a pure project
-document.
+finished.  Live recovery journals are opt-in application-wide through
+Preferences and stay outside the project file; the last journal view is
+archived in the project's optional ``run.json`` member for inspection.
 
 The journal is deliberately headless.  The runner owns the run lifecycle, the
 interpreter reports completed actions, and this module only reads and writes

@@ -486,11 +486,11 @@ def browser_gate_accepted(gate_payload, answer):
     """True when the user's answer lets the gated tool continue."""
     return _browser_module().gate_accepted(gate_payload, answer)
 
-def resolve_browser_gate(window, gate_payload):
-    """Open the browser or switch back, as the user chose."""
+def resolve_browser_gate(window, gate_payload, answer=None):
+    """Apply the user's gate choice and return the resulting tab anchor."""
     ai_tools = _browser_module()
     try:
-        ai_tools.resolve_gate(window, gate_payload)
+        return ai_tools.resolve_gate(window, gate_payload, answer)
     except ai_tools.BrowserToolError as exc:
         raise ToolError(str(exc))
 

@@ -24,6 +24,8 @@ OPEN_BROWSER_CHOICE = "Open the browser"
 
 SWITCH_BACK_CHOICE = "Switch back"
 
+CONTINUE_CURRENT_CHOICE = "Continue on current tab"
+
 ABORT_CHOICE = "Abort"
 
 MAX_PAGE_TEXT = 10000

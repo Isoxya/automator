@@ -212,6 +212,12 @@ data and make open/save expensive.
   index, not the file bytes.
 - Saving reuses unchanged archive members without reading or recompressing
   them.  Removed blobs may remain until an optional compaction pass.
+- Exporting rewrites a clean archive once: shadowed metadata, excluded extras
+  and unreferenced file blobs are omitted, and live file members are copied
+  without recompression.
+- The last execution journal view and run report live in an optional
+  `run.json` member.  Portable project export can include or omit it without
+  touching `project.json` or the workflow.
 - Only `Load_from_Disk` and `Save_to_Disk` cross the real filesystem boundary.
   Browser and SQLite code may stage a private temporary file when an API
   requires a real path, but no temporary path becomes a variable value.

@@ -171,11 +171,11 @@ or a verified selector.
 
 The newest `update_plan` result is explicitly carried into the summarizer
 transcript even when it sits in the middle of a long tool history.
-`update_plan` stores the goal, ordered steps, next step, decisions, and
-probed context as a normal tool result, so it survives compaction and is
-visible in the saved conversation. The first user message is also pinned
-verbatim through repeated compactions, so the original goal and constraints
-stay in context.
+`update_plan` stores the goal, the automation's logic and intended flow,
+granular nested steps with their own logic, next step, decisions, and probed
+context as a normal tool result, so it survives compaction and is visible in
+the saved conversation. The first user message is also pinned verbatim through
+repeated compactions, so the original goal and constraints stay in context.
 
 ### 8. Prompt and tool documentation could disagree about backslashes
 
@@ -294,25 +294,26 @@ surface will use:
   on every result. Production runs save guard progress into the project's
   unfinished `ai_run` entry, so a resumed run keeps its repeat, selector,
   pre-write and thought counters instead of reopening the probe budget.
-- Guard notices are injected as synthetic, first-person `thought` calls after
-  the tool results, never appended to the tool output. The model sees them as
-  its own reasoning instead of as an outside prompt. A tool set without
-  `thought` falls back to a user message. A guard note has an interval rather
-  than a hard one-shot limit: the plan and pre-write probe reminders appear
-  when the condition starts and then again only after
-  `PRE_WRITE_REPEAT_CALLS` (10) new reads in the same stuck phase. The
-  transient budget note re-arms after `NUDGE_REPEAT_CALLS` (3) more one-off
-  executions, and thought reminders use `THOUGHT_NUDGE_INTERVAL` (10): the
-  silent run reminder waits for ten calls, and the write reminder re-arms
-  after ten more thoughtless writes. Saving a plan stops
-  the plan reminder; writing, answering, or a successful thought starts a
-  fresh interval for the other notes. This keeps the model from being
+- Guard notices are delivered as user-role harness nudge messages after the
+  tool results, never appended to the tool output and never injected as
+  synthetic `thought` tool calls. A nudge is a nudge, not a model thought:
+  treating it as one let models echo the note as their own reasoning and reset
+  the thought gates, which made reminders repeat. The model's own `thought`
+  calls remain tool calls. A guard note has an interval rather than a hard
+  one-shot limit: the plan and pre-write probe reminders appear when the
+  condition starts and then again only after `PRE_WRITE_REPEAT_CALLS` (10) new
+  reads in the same stuck phase. The transient budget note re-arms after
+  `NUDGE_REPEAT_CALLS` (3) more one-off executions, and thought reminders use
+  `THOUGHT_NUDGE_INTERVAL` (10): the silent run reminder waits for ten calls,
+  and the write reminder re-arms after ten more thoughtless writes. Saving a
+  plan stops the plan reminder; writing, answering, or a successful thought
+  starts a fresh interval for the other notes. This keeps the model from being
   interrupted on every call without leaving an ignored note unenforced. After
-  the user answers `ask_user`, the loop does not stack a synthetic recovery
-  thought on top of that answer and leaves the next round quiet, so the model
-  responds to the answer in its own voice. A failed thought in a batch adds a
-  reminder but does not drop the write; the write still runs. The pre-write
-  and thought guards never remove tools or drop calls.
+  the user answers `ask_user`, the loop does not stack a harness nudge on top
+  of that answer and leaves the next round quiet, so the model responds to the
+  answer in its own voice. A failed thought in a batch adds a reminder but does
+  not drop the write; the write still runs. The pre-write and thought guards
+  never remove tools or drop calls.
 - A transient `retryable=True` failure of a read-only tool retries with a small
   exponential backoff. Writes, browser writes, plans and saved runs never
   retry automatically. Each retry is recorded as a `retry` trace event with the
@@ -382,21 +383,30 @@ only state-changing tool.
   name: an action name in `id` is explained with both the execute and add
   lines instead of failing. Unknown action names return up to three near
   matches and a `help query=` hint.
-- `update_plan` takes one flat object, not a JSON string:
-  `{"goal": "...", "steps": [{"text": "...", "status": "in_progress"}],
-  "next_step": "...", "decisions": ["..."], "context": ["..."]}`. Do not
-  wrap the fields under `plan`. Missing or malformed arguments return that
-  shape in the error; a nested `plan` object or JSON string is accepted as a
-  recovery path.
+- `update_plan` takes one flat object, not a JSON string. The plan includes
+  the automation's intended flow in `logic` and granular nested `steps`:
+  `{"goal": "...", "logic": "1. Open ...; 2. Loop while ...: press X, type Y,
+  refresh, increment attempts, if attempts == target break; inside the loop
+  an action group collects data into a JSON variable; after the loop save
+  JSON to disk.", "steps": [{"text": "...", "logic": "Exact action, setting,
+  selector, variable, or condition", "status": "in_progress", "children":
+  [{"text": "...", "logic": "...", "status": "pending"}]}], "next_step":
+  "...", "decisions": ["..."], "context": ["..."]}`. Do not wrap the fields
+  under `plan`. Steps can nest under the loop, condition, or action group
+  they belong to. The model is told to write the flow before building and to
+  revise `logic` and `steps` when a probe or build hits a wall (marking the
+  affected step `blocked`) or when the user changes the goal or flow. Missing
+  or malformed arguments return that shape in the error; a nested `plan`
+  object or JSON string is accepted as a recovery path, and `flow` is accepted
+  as an alias for `logic` (or for `steps` when it is a list of step objects).
 - `project op=search` searches saved project entries only, not the action
   library. An empty result says so and points to `help query=`.
-- A repeated successful read with an unchanged result becomes a synthetic
-  first-person thought. Changing the selector or query does not hide the
-  repeat: each read-only tool compares its result. After three unchanged
-  results the model gets a no-progress nudge; after four it gets a synthetic
-  `ask_user` question asking what to target instead, so it asks for help
-  rather than probing forever. It is guidance, not a hard stop; all tools
-  remain available.
+- A repeated successful read with an unchanged result becomes a harness nudge.
+  Changing the selector or query does not hide the repeat: each read-only tool
+  compares its result. After three unchanged results the model gets a
+  no-progress nudge; after four it gets a synthetic `ask_user` question asking
+  what to target instead, so it asks for help rather than probing forever. It
+  is guidance, not a hard stop; all tools remain available.
 - A message sent while the model is working is delivered on its next request
   with a highest-priority marker, including while an AI test run owns the
   browser. The final tool step leaves it queued for a fresh turn instead of

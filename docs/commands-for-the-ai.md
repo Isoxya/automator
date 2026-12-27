@@ -170,6 +170,8 @@ Use `actions\execute` for transient browser work.  Add the same action with
 | Type text | `Type_Text` | `actions\execute\Type_Text\by=id\selector=email\text=me@example.com` |
 | Select an option | `Select_Dropdown_Option` | `actions\execute\Select_Dropdown_Option\by=id\selector=country\option=Canada` |
 | Hover | `Hover_Over_Element` | `actions\execute\Hover_Over_Element\by=css\selector=.menu` |
+| Hide an element | `Hide_Element` | `actions\execute\Hide_Element\by=css\selector=.banner` |
+| Show an element | `Show_Element` | `actions\execute\Show_Element\by=css\selector=.banner` |
 | Double-click | `Double_Click_Element` | `actions\execute\Double_Click_Element\by=css\selector=.row` |
 | Right-click | `Right_Click_Element` | `actions\execute\Right_Click_Element\by=css\selector=.row` |
 | Press a key | `Press_Key` | `actions\execute\Press_Key\by=css\selector=#search\key=ENTER` |

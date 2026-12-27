@@ -497,6 +497,10 @@ class BrowserTabsMixin:
                 content_manager.connect(
                     "script-message-received::recorderHandler",
                     self.on_recorded_event_received)
+                content_manager.register_script_message_handler("hideHandler")
+                content_manager.connect(
+                    "script-message-received::hideHandler",
+                    self.on_hide_element_received)
             except Exception as exc:
                 print(f"Could not register browser script handlers: {exc}")
             if content_manager is not None:
@@ -559,6 +563,10 @@ class BrowserTabsMixin:
                 child.set_script_message_handler(
                     "coordinateHandler",
                     lambda payload: self.on_coordinate_received(None, payload))
+                child.set_script_message_handler(
+                    "hideHandler",
+                    lambda payload: self.on_hide_element_received(
+                        None, payload))
             except Exception as exc:
                 print(f"Could not register {handler_label} script handlers: {exc}")
         else:
@@ -669,6 +677,10 @@ class BrowserTabsMixin:
     def on_browser_tab_selected(self, tab_view, pspec):
         old_view = getattr(self, "web_view", None)
         self.sync_browser_active_view()
+        invalidate_hidden = getattr(
+            self, "_invalidate_hidden_element_list", None)
+        if callable(invalidate_hidden):
+            invalidate_hidden(popdown=True)
         if old_view is not None and old_view is not self.web_view:
             # A background tab must never keep recording or highlighting.
             # Do not flush here: its pending type event would arrive after the
@@ -686,7 +698,8 @@ class BrowserTabsMixin:
         self._remember_browser_session()
         if (getattr(self, "is_recording", False)
                 or getattr(self, "eyedropper_active", False)
-                or getattr(self, "coordinate_picker_active", False)):
+                or getattr(self, "coordinate_picker_active", False)
+                or getattr(self, "hide_element_active", False)):
             self._apply_browser_capture_mode()
 
     def on_browser_tab_close_page(self, tab_view, page):

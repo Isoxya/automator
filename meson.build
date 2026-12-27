@@ -74,6 +74,14 @@ install_data(
   join_paths(
     'assets',
     'build-assets',
+    'io.github.isoxya.automator.mime.xml',
+  ),
+  install_dir: join_paths(get_option('datadir'), 'mime', 'packages'),
+)
+install_data(
+  join_paths(
+    'assets',
+    'build-assets',
     'io.github.isoxya.automator.svg',
   ),
   install_dir: join_paths(

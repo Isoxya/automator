@@ -32,6 +32,7 @@ __all__ = [
     "PROVIDER_OLLAMA",
     "normalize_config",
     "provider_ids",
+    "sampling_controlled_by_reasoning",
     "tool_calls_require_signatures",
     "provider_info",
     "provider_label",
@@ -308,6 +309,22 @@ def normalize_config(config):
             clean_metadata[key] = record
     merged["model_metadata"] = clean_metadata
     return merged
+
+
+def sampling_controlled_by_reasoning(config):
+    """Whether the selected model controls sampling via reasoning effort.
+
+    Mistral 5 Flash, Nano and their versioned aliases reject any explicit
+    ``temperature`` or ``top_p`` other than 1.0.  Omitting both fields lets
+    the provider apply the model's own reasoning setting on every request,
+    including internal summary requests that override the saved options.
+    """
+    cfg = normalize_config(config)
+    model = str(cfg.get("model") or "").strip().lower().rstrip("/")
+    if "/" in model:
+        model = model.rsplit("/", 1)[-1]
+    return model == "mistral-5" or model.startswith(
+        ("mistral-5-", "mistral-5.", "mistral-5_"))
 
 
 def tool_calls_require_signatures(config):

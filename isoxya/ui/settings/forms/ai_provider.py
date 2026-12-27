@@ -621,6 +621,18 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
         self.url_row.set_title(str(info.get("url_label") or "Server URL"))
         self.url_row.set_tooltip_text(str(
             info.get("url_tooltip") or "The address of the AI server"))
+        self._sync_model_option_widgets()
+
+    def _sync_model_option_widgets(self):
+        """Hide request options the selected model rejects."""
+        from isoxya.ai.config import sampling_controlled_by_reasoning
+
+        controlled = sampling_controlled_by_reasoning({
+            "provider": self._current_provider(),
+            "model": self._selected_model(),
+        })
+        self.temperature_row.set_visible(not controlled)
+        self.top_p_row.set_visible(not controlled)
 
     def _clear_model_choices(self):
         was_loading = self._loading
@@ -636,6 +648,7 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
             self.model_row.set_selected(0)
         finally:
             self._loading = was_loading
+        self._sync_model_option_widgets()
 
     def _on_provider_changed(self, *_args):
         if getattr(self, "_loading", False):
@@ -697,6 +710,7 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
                 self.model_row.set_selected(0)
         finally:
             self._loading = was_loading
+        self._sync_model_option_widgets()
         # Rebuilding the list silences the dropdown's own notification, so the
         # new choice is stored here instead.
         if not was_loading:
@@ -760,6 +774,7 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
         """Apply the selected model's own request limits."""
         if getattr(self, "_loading", False):
             return
+        self._sync_model_option_widgets()
         model = self._selected_model()
         metadata = self._model_metadata.get(model)
         if metadata:

@@ -38,9 +38,10 @@ The user's objective, limits, preferences, and any instruction that still \
 applies.
 
 ## Plan and progress
-The latest plan, completed steps, the step in progress, and anything blocked. \
-The newest `update_plan` result is authoritative; do not replace it with an \
-older plan.
+The latest plan, including its logic/flow (loops, conditions, variable \
+updates, groups, data collection, and output), completed steps, the step in \
+progress, and anything blocked or revised. The newest `update_plan` result is \
+authoritative; do not replace it with an older plan.
 
 ## Next step
 The next concrete action, including the action ID and setting to change.

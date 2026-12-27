@@ -15,7 +15,7 @@ from isoxya.ai.agent.tools.commands import (
 )
 from isoxya.ai.agent.tools.interaction import _prepare_ask_user
 from isoxya.ai.agent.tools.plan import (
-    _execute_update_plan, _prepare_update_plan,
+    PLAN_SHAPE, _execute_update_plan, _prepare_update_plan,
 )
 
 
@@ -48,10 +48,9 @@ def prepare_tool(window, name, arguments, browser_anchor=None):
             raise ToolError(
                 "update_plan arguments were sent as a string, not a JSON "
                 "object. Pass a flat object with goal at the top level: "
-                '{"goal": "...", "steps": [{"text": "...", "status": '
-                '"in_progress"}], "next_step": "...", "decisions": ["..."], '
-                '"context": ["..."]}. Do not wrap the fields under a "plan" '
-                "key and do not stringify the object.")
+                + PLAN_SHAPE
+                + '. Do not wrap the fields under a "plan" key and do not '
+                "stringify the object.")
         raise ToolError(
             "The arguments for %s were sent as a string, not a JSON object. "
             "Call the tool again with the parameter names at the top level, "

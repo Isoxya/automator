@@ -38,6 +38,7 @@ class ProjectExportDialog(Adw.Window):
         self.on_exported = on_exported
         self.profile_switch = None
         self.chat_switch = None
+        self.run_history_switch = None
         self.export_button = None
         self._exporting = False
 
@@ -105,6 +106,14 @@ class ProjectExportDialog(Adw.Window):
             Icon.BROWSER))
         self.tabs_switch.set_active(True)
         group.add(self.tabs_switch)
+
+        self.run_history_switch = Adw.SwitchRow(
+            title="Run history",
+            subtitle="Include the last execution journal and run report")
+        self.run_history_switch.add_prefix(Gtk.Image.new_from_icon_name(
+            Icon.JOURNAL))
+        self.run_history_switch.set_active(True)
+        group.add(self.run_history_switch)
 
         profile_name = self._profile_name()
         ephemeral_profile = bool(profile_name and is_incognito(profile_name))
@@ -215,12 +224,14 @@ class ProjectExportDialog(Adw.Window):
                    if self.profile_switch.get_active() else None)
         include_chat = self.chat_switch.get_active()
         include_browser_session = self.tabs_switch.get_active()
+        include_run_history = self.run_history_switch.get_active()
         self._start_export_progress()
         _run_bg(
             lambda: export_bundle(
                 self.filepath, path, profile,
                 include_chat=include_chat,
-                include_browser_session=include_browser_session),
+                include_browser_session=include_browser_session,
+                include_run_history=include_run_history),
             lambda _result: self._export_finished(path),
             self._export_failed)
 

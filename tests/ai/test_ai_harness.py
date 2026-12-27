@@ -11,6 +11,7 @@ from isoxya.ai.agent.default_prompts import (
 )
 from isoxya.ai.agent.loop import run_agent
 from isoxya.ai.agent.prompts import MID_RUN_USER_PREFIX, build_system_prompt
+from isoxya.ai.agent.self_nudges import HARNESS_NUDGE_PREFIX
 from isoxya.ai.agent.tools.actions import _action_catalog
 from isoxya.ai.agent.tools.common import (
     AGENT_COMMAND_IDS, ToolError, _public_command_id,
@@ -54,6 +55,18 @@ def _thought_texts(messages):
             arguments = function.get("arguments") or {}
             if isinstance(arguments, dict):
                 texts.append(str(arguments.get("text") or ""))
+    return texts
+
+
+def _nudge_texts(messages):
+    """The text of every harness nudge delivered as a user reminder."""
+    texts = []
+    for message in messages:
+        if message.get("role") != "user":
+            continue
+        content = str(message.get("content") or "")
+        if content.startswith(HARNESS_NUDGE_PREFIX):
+            texts.append(content[len(HARNESS_NUDGE_PREFIX):])
     return texts
 
 
@@ -293,7 +306,7 @@ class RepeatedReadResultGuardTest(unittest.TestCase):
 
 
 class NoProgressLoopTest(unittest.TestCase):
-    def test_a_repeated_successful_read_becomes_a_self_thought(self):
+    def test_a_repeated_successful_read_becomes_a_harness_nudge(self):
         turns = [
             {"content": "", "tool_calls": [{
                 "id": "c1", "name": "help",
@@ -306,6 +319,7 @@ class NoProgressLoopTest(unittest.TestCase):
             {"content": "done", "tool_calls": []},
         ]
         requests = []
+        run_calls = []
 
         def call_model(messages, tools, on_chunk, should_stop):
             requests.append([
@@ -313,17 +327,25 @@ class NoProgressLoopTest(unittest.TestCase):
             ])
             return turns.pop(0)
 
+        def run_tool(call):
+            run_calls.append(call.get("name"))
+            return {"ok": True, "content": "Action catalog: click"}
+
         run_agent(
             [], [
                 {"type": "function", "function": {"name": "help"}},
                 {"type": "function", "function": {"name": "thought"}},
             ],
             call_model,
-            lambda _call: {"ok": True, "content": "Action catalog: click"},
+            run_tool,
             lambda _message, _text: None,
             max_steps=3,
         )
-        self.assertIn(NO_PROGRESS_NOTE, _thought_texts(requests[-1]))
+        self.assertIn(NO_PROGRESS_NOTE, _nudge_texts(requests[-1]))
+        self.assertNotIn("thought", run_calls)
+        self.assertFalse(any(
+            NO_PROGRESS_NOTE in text
+            for text in _thought_texts(requests[-1])))
 
     def test_a_tool_set_without_thought_gets_a_user_nudge(self):
         turns = [
@@ -399,7 +421,7 @@ class RepeatedReadLoopTest(unittest.TestCase):
         self.assertEqual(result["content"], "done")
         self.assertEqual(len(asked), 1)
         self.assertIn("same result", asked[0])
-        self.assertIn(REPEATED_READ_NOTE, _thought_texts(requests[-1]))
+        self.assertIn(REPEATED_READ_NOTE, _nudge_texts(requests[-1]))
 
 
 class PreWriteProbeTest(unittest.TestCase):
@@ -545,11 +567,11 @@ class PreWriteProbeTest(unittest.TestCase):
         self.assertIn("run_command", run_calls)
         self.assertIn("browser_read", run_calls)
         self.assertIn("project", run_calls)
-        thoughts = _thought_texts(messages)
+        nudges = _nudge_texts(messages)
         self.assertTrue(any(
-            "I saved the plan" in text for text in thoughts))
+            "I saved the plan" in text for text in nudges))
         self.assertTrue(any(
-            "I have used enough probes" in text for text in thoughts))
+            "I have used enough probes" in text for text in nudges))
         self.assertFalse(any(
             "Only one action schema" in message.get("content", "")
             for message in messages))
@@ -603,7 +625,7 @@ class PreWriteProbeTest(unittest.TestCase):
         # and once more after the ten-read cooldown, not on every help call.
         self.assertEqual(
             sum("I have used enough probes" in text
-                for text in _thought_texts(messages)),
+                for text in _nudge_texts(messages)),
             2,
         )
 
@@ -643,7 +665,7 @@ class PreWriteProbeTest(unittest.TestCase):
             lambda _message, _text: None, max_steps=5,
         )
         self.assertEqual(result["content"], "done")
-        self.assertEqual(_thought_texts(messages), [])
+        self.assertEqual(_nudge_texts(messages), [])
         self.assertTrue(any(
             message.get("role") == "tool"
             and message.get("content") == "#bubble"
@@ -789,9 +811,55 @@ class ThoughtRequirementTest(unittest.TestCase):
         self.assertEqual(result["content"], "done")
         self.assertEqual(
             run_calls,
-            ["update_plan", "run_command", "thought", "thought",
-             "run_command"])
-        self.assertIn(THOUGHT_REQUIRED_NOTE, _thought_texts(messages))
+            ["update_plan", "run_command", "thought", "run_command"])
+        self.assertIn(THOUGHT_REQUIRED_NOTE, _nudge_texts(messages))
+
+    def test_a_nudge_does_not_reset_the_write_thought_interval(self):
+        names = ("run_command", "update_plan", "thought")
+        tools = [
+            {"type": "function", "function": {"name": name}}
+            for name in names
+        ]
+        turns = [
+            {"content": "", "tool_calls": [
+                {"id": "p1", "name": "update_plan", "arguments": {
+                    "goal": "Build one action",
+                    "steps": [{"text": "Build it", "status": "in_progress"}],
+                }},
+            ]},
+        ] + [
+            {"content": "", "tool_calls": [
+                {"id": f"w{index}", "name": "run_command",
+                 "arguments": {"commands": ["actions\\add\\Open_URL"]}},
+            ]}
+            for index in range(1, 4)
+        ] + [{"content": "done", "tool_calls": []}]
+        index = {"value": 0}
+        run_calls = []
+
+        def call_model(messages, offered, on_chunk, should_stop):
+            turn = turns[min(index["value"], len(turns) - 1)]
+            index["value"] += 1
+            return json.loads(json.dumps(turn))
+
+        def run_tool(call):
+            run_calls.append(call.get("name"))
+            return {"ok": True, "content": "ok"}
+
+        messages = []
+        result = run_agent(
+            messages, tools, call_model, run_tool,
+            lambda _message, _text: None, max_steps=5,
+        )
+        self.assertEqual(result["content"], "done")
+        self.assertEqual(
+            run_calls, ["update_plan", "run_command", "run_command",
+                        "run_command"])
+        self.assertEqual(
+            sum(THOUGHT_REQUIRED_NOTE in text
+                for text in _nudge_texts(messages)),
+            1,
+        )
 
     def test_a_failed_thought_in_the_same_batch_notes_the_write(self):
         tools = [
@@ -843,14 +911,13 @@ class ThoughtRequirementTest(unittest.TestCase):
         self.assertEqual(result["content"], "done")
         self.assertEqual(
             run_calls,
-            ["update_plan", "run_command", "thought", "thought",
-             "run_command"])
+            ["update_plan", "run_command", "thought", "run_command"])
         self.assertFalse(any(
             message.get("role") == "tool"
             and message.get("content") == (
                 "The write was denied before it ran.")
             for message in messages))
-        self.assertIn(THOUGHT_REQUIRED_NOTE, _thought_texts(messages))
+        self.assertIn(THOUGHT_REQUIRED_NOTE, _nudge_texts(messages))
 
 
 class ToolRetryTest(unittest.TestCase):
@@ -945,16 +1012,12 @@ class HarnessReplayTest(unittest.TestCase):
             "repeated_tool_failure.json")
         self.assertTrue(result.get("repeated_failure"))
         self.assertEqual(result["content"], REPEATED_FAILURE_STOP)
-        model_calls = [
-            call for call in calls
-            if not str(call.get("id") or "").startswith("self-nudge-")
-        ]
         self.assertEqual(
-            len(model_calls), fixture["expected"]["tool_call_count"])
+            len(calls), fixture["expected"]["tool_call_count"])
         # The fixture allows six rounds; the guard ends the run after three.
         self.assertEqual(len(requests), 3)
         notes = [
-            text for text in _thought_texts(messages)
+            text for text in _nudge_texts(messages)
             if "already tried this exact call" in text
         ]
         self.assertEqual(len(notes), 1)
@@ -1088,6 +1151,138 @@ class PlanToolTest(unittest.TestCase):
         self.assertIn("Goal: Add a login flow", result["content"])
         self.assertIn("[>] Build the type action", result["content"])
         self.assertIn("email input: #email", result["content"])
+
+    def test_plan_renders_logic_and_nested_steps(self):
+        prepared = prepare_tool(_window(), "update_plan", {
+            "goal": "Collect rows in a loop",
+            "logic": (
+                "1. Open the website.\n"
+                "2. Loop until attempts reaches target: press X, type Y, "
+                "refresh, increment attempts, if attempts == target break; "
+                "an action group inside the loop saves data to JSON; after "
+                "the loop save JSON to disk."
+            ),
+            "steps": [
+                {
+                    "text": "Open the website",
+                    "logic": "Open_URL url=https://example.test",
+                    "status": "done",
+                },
+                {
+                    "text": "Loop until attempts reaches target",
+                    "logic": "While_Loop condition=@attempts < @target",
+                    "status": "in_progress",
+                    "children": [
+                        {
+                            "text": "Press element X",
+                            "logic": "Press_Element selector=#x",
+                            "status": "pending",
+                        },
+                        {
+                            "text": "Save collected data",
+                            "logic": "Save_as_JSON path=@rows",
+                            "status": "pending",
+                        },
+                    ],
+                },
+            ],
+            "next_step": "Press element X",
+        })
+        arguments = prepared["arguments"]
+        self.assertIn("Open the website", arguments["logic"])
+        self.assertEqual(
+            arguments["steps"][1]["children"][0]["text"],
+            "Press element X")
+        result = execute_tool(_window(), prepared)
+        self.assertTrue(result["ok"])
+        self.assertIn("Logic:\n  1. Open the website.", result["content"])
+        self.assertIn("Logic: Press_Element selector=#x", result["content"])
+        self.assertIn("  - [ ] Press element X", result["content"])
+
+    def test_plan_accepts_flow_alias_and_step_aliases(self):
+        prepared = prepare_tool(_window(), "update_plan", {
+            "goal": "Flow alias",
+            "flow": ["1. Open the page", "2. Loop until done"],
+            "steps": [{
+                "step": "Open",
+                "detail": "Open_URL url=https://example.test",
+                "status": "pending",
+                "substeps": [{
+                    "title": "Wait",
+                    "how": "Wait seconds=1",
+                    "status": "pending",
+                }],
+            }],
+        })
+        arguments = prepared["arguments"]
+        self.assertEqual(
+            arguments["logic"], "1. Open the page\n2. Loop until done")
+        self.assertEqual(arguments["steps"][0]["text"], "Open")
+        self.assertEqual(
+            arguments["steps"][0]["logic"],
+            "Open_URL url=https://example.test")
+        self.assertEqual(
+            arguments["steps"][0]["children"][0]["text"], "Wait")
+        self.assertEqual(
+            arguments["steps"][0]["children"][0]["logic"], "Wait seconds=1")
+
+    def test_plan_accepts_flow_as_step_objects(self):
+        prepared = prepare_tool(_window(), "update_plan", {
+            "goal": "Flow steps",
+            "flow": [
+                {"text": "Open", "logic": "Open_URL", "status": "pending"},
+                {"text": "Loop", "logic": "While_Loop", "status": "pending"},
+            ],
+        })
+        arguments = prepared["arguments"]
+        self.assertEqual(arguments["logic"], "")
+        self.assertEqual(
+            [step["text"] for step in arguments["steps"]],
+            ["Open", "Loop"])
+        self.assertEqual(arguments["steps"][0]["logic"], "Open_URL")
+
+    def test_plan_rejects_bad_nested_steps(self):
+        with self.assertRaises(ToolError):
+            prepare_tool(_window(), "update_plan", {
+                "goal": "Bad children",
+                "steps": [{
+                    "text": "Loop", "status": "pending",
+                    "children": "not a list",
+                }],
+            })
+        nested = {"text": "Leaf", "status": "pending"}
+        for index in range(6):
+            nested = {
+                "text": f"Level {index}", "status": "pending",
+                "children": [nested],
+            }
+        with self.assertRaises(ToolError):
+            prepare_tool(_window(), "update_plan", {
+                "goal": "Too deep",
+                "steps": [nested],
+            })
+
+    def test_plan_spec_teaches_logic_flow_and_nesting(self):
+        specs = {spec["function"]["name"]: spec
+                 for spec in tool_specs("build")}
+        function = specs["update_plan"]["function"]
+        description = function["description"]
+        for phrase in (
+            "automation's intended flow",
+            "exit or break condition",
+            "children",
+            "hits a wall",
+            "user changes",
+        ):
+            self.assertIn(phrase, description)
+        properties = function["parameters"]["properties"]
+        self.assertIn("logic", properties)
+        step = properties["steps"]["items"]
+        self.assertIn("logic", step["properties"])
+        self.assertIn("children", step["properties"])
+        child = step["properties"]["children"]["items"]
+        self.assertIn("logic", child["properties"])
+        self.assertIn("logic", function["parameters"]["required"])
 
     def test_plan_rejects_unknown_step_state(self):
         with self.assertRaises(ToolError):

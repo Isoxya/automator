@@ -483,6 +483,112 @@ class DeferredWaitTest(unittest.TestCase):
         self.assertTrue(host.stopped)
 
 
+class AssistantDocumentRunTest(unittest.TestCase):
+    """The assistant's whole-document run owns the run it starts."""
+
+    def _host(self):
+        try:
+            from isoxya.ui.shell.runner import WindowRunnerMixin
+        except Exception as exc:  # GTK is not available in a headless run
+            self.skipTest(f"GTK UI unavailable: {exc}")
+
+        class Host(WindowRunnerMixin):
+            def __init__(self):
+                self.actions = [{"id": "a1", "name": "Comment",
+                                 "text": "first"}]
+                self.variables = {}
+                self.is_running = False
+                self.webdriver_config = None
+                self.run_id = ""
+                self.status_label = SimpleNamespace(
+                    set_text=lambda _text: None)
+                self.status_bar_box = None
+                self.stop_requested = False
+                self.is_paused = False
+                self.active_process = None
+                self.current_running_action = None
+                self.hidden = []
+                self.stopped = []
+
+            def _set_recovery_buttons(self, shown):
+                pass
+
+            def _hide_debug_controls(self):
+                pass
+
+            def _compute_run_deadline(self):
+                return None
+
+            def _sync_status_bar_mode(self):
+                pass
+
+            def clear_journal_view(self, clear_snapshot=True):
+                pass
+
+            def _new_journal(self, *args, **kwargs):
+                return None
+
+            def _new_run_report(self):
+                return None
+
+            def refresh_journal_view(self):
+                pass
+
+            def _debug_options_enabled(self):
+                return False
+
+            def _force_stop_active_work(self, cancel_ai=True):
+                self.stopped.append(cancel_ai)
+
+        return Host()
+
+    def _begin(self, host, on_finish=None):
+        with mock.patch(
+                "isoxya.ui.shell.runner.show_run_in_progress"), mock.patch(
+                "isoxya.ui.shell.runner.start_daemon_thread") as start:
+            host._begin_new_run(
+                discard_existing=False, test_scope=host.actions,
+                on_finish=on_finish)
+        return start
+
+    def test_an_assistant_document_run_does_not_cancel_itself(self):
+        host = self._host()
+        self._begin(host, on_finish=lambda _event: None)
+        self.assertEqual(host.stopped, [False])
+
+    def test_a_user_document_run_still_takes_the_browser_from_the_ai(self):
+        host = self._host()
+        self._begin(host)
+        self.assertEqual(host.stopped, [True])
+
+    def test_force_stop_can_keep_the_assistant_run_alive(self):
+        try:
+            from isoxya.ui.shell.runner import WindowRunnerMixin
+        except Exception as exc:  # GTK is not available in a headless run
+            self.skipTest(f"GTK UI unavailable: {exc}")
+
+        cancelled = []
+
+        class Host:
+            active_process = None
+            active_driver = None
+
+            def _ai_cancel_active_run(self, reason=""):
+                cancelled.append(reason)
+
+        host = Host()
+        WindowRunnerMixin._force_stop_active_work(host, cancel_ai=False)
+        self.assertEqual(cancelled, [])
+        WindowRunnerMixin._force_stop_active_work(host)
+        self.assertEqual(len(cancelled), 1)
+
+    def test_document_start_identifies_an_assistant_owned_run(self):
+        source = (REPO_ROOT / "isoxya/ui/shell/runner.py").read_text(
+            encoding="utf-8")
+        self.assertIn(
+            "_force_stop_active_work(cancel_ai=on_finish is None)", source)
+
+
 class RunnerScopeTest(unittest.TestCase):
     def _host(self):
         import queue

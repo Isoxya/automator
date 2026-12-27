@@ -203,6 +203,80 @@ class OpenAIStreamTest(unittest.TestCase):
             "google": {"thought_signature": "signed-thought"},
         })
 
+    def test_tool_call_extra_content_is_omitted_for_strict_compatible_providers(
+            self):
+        config = normalize_config({
+            "provider": "mistral",
+            "url": "https://api.mistral.ai/v1",
+            "model": "mistral-5-flash",
+            "api_key": "test-key",
+        })
+        _cfg, _url, request = openai_chat_request(
+            config, provider_info("mistral"), [{
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [{
+                    "id": "call_1",
+                    "extra_content": {
+                        "google": {"thought_signature": "signed-thought"},
+                    },
+                    "function": {
+                        "name": "thought",
+                        "arguments": {"text": "look"},
+                    },
+                }],
+            }, {
+                "role": "tool",
+                "id": "call_1",
+                "content": "noted",
+            }], None, False)
+
+        payload = json.loads(request.data.decode("utf-8"))
+        tool_call = payload["messages"][0]["tool_calls"][0]
+        self.assertNotIn("extra_content", tool_call)
+        self.assertEqual(tool_call["id"], "call_1")
+        self.assertEqual(tool_call["function"]["name"], "thought")
+
+    def test_mistral_5_reasoning_models_omit_sampling_options(self):
+        for model in ("mistral-5-flash", "mistral-5-nano",
+                      "mistral-5-0-flash", "mistral-5-0-nano",
+                      "mistralai/mistral-5-flash"):
+            with self.subTest(model=model):
+                config = normalize_config({
+                    "provider": "mistral",
+                    "url": "https://api.mistral.ai/v1",
+                    "model": model,
+                    "api_key": "test-key",
+                    "temperature": 0.3,
+                    "top_p": 0.9,
+                    "num_predict": 512,
+                })
+                _cfg, _url, request = openai_chat_request(
+                    config, provider_info("mistral"),
+                    [{"role": "user", "content": "hello"}], None, False)
+
+                payload = json.loads(request.data.decode("utf-8"))
+                self.assertNotIn("temperature", payload)
+                self.assertNotIn("top_p", payload)
+                self.assertEqual(payload["max_tokens"], 512)
+
+    def test_other_mistral_models_keep_sampling_options(self):
+        config = normalize_config({
+            "provider": "mistral",
+            "url": "https://api.mistral.ai/v1",
+            "model": "mistral-large-latest",
+            "api_key": "test-key",
+            "temperature": 0.3,
+            "top_p": 0.9,
+        })
+        _cfg, _url, request = openai_chat_request(
+            config, provider_info("mistral"),
+            [{"role": "user", "content": "hello"}], None, False)
+
+        payload = json.loads(request.data.decode("utf-8"))
+        self.assertEqual(payload["temperature"], 0.3)
+        self.assertEqual(payload["top_p"], 0.9)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -8,6 +8,7 @@ calls for: retry the failed action, resume an unfinished run, and open the
 project folder.
 """
 
+import copy
 import os
 
 import gi
@@ -20,7 +21,10 @@ from gi.repository import Adw, Gio, Gtk, Pango
 from isoxya.ui.key_handling import close_on_escape
 from isoxya.actions.runtime.execution.journal import load_journal
 from isoxya.actions.runtime.execution.report import (
-    RunReport, format_duration, load_latest_report,
+    RunReport, format_duration, load_latest_report, report_from_data,
+)
+from isoxya.projects.core.run_archive import (
+    compose_run_history, normalize_run_history,
 )
 from isoxya.actions.runtime.support import snapshot_vars
 from isoxya.settings.execution import execution_config
@@ -177,6 +181,77 @@ class WindowReportMixin:
             print(f"Could not create the run report: {exc}")
             return None
 
+    def _restore_run_history(self, run_history):
+        """Restore the journal view and report stored in a project file."""
+        history = normalize_run_history(run_history)
+        self._saved_run_history = copy.deepcopy(history)
+        journal = history.get("journal") or {}
+        current = getattr(self, "_journal_view_snapshot", None) or {}
+        if journal and not current.get("status"):
+            self.run_journal = None
+            self._journal_view_snapshot = copy.deepcopy(journal)
+            clear = getattr(self, "clear_journal_view", None)
+            if callable(clear):
+                clear()
+            refresh = getattr(self, "refresh_journal_view", None)
+            if callable(refresh):
+                refresh()
+        report_data = history.get("report") or {}
+        report = (report_from_data(report_data, durable=False)
+                  if report_data else None)
+        if report is not None:
+            self.run_report = report
+
+    def _run_report_from_history(self):
+        baseline = normalize_run_history(
+            getattr(self, "_saved_run_history", None) or {})
+        data = baseline.get("report") or {}
+        return report_from_data(data, durable=False) if data else None
+
+    def _run_history_for_save(self):
+        """The last execution journal view and report to archive with the file."""
+        baseline = getattr(self, "_saved_run_history", None) or {}
+        if getattr(self, "_run_scoped", False):
+            return compose_run_history(baseline=baseline, scoped=True)
+        get_view = getattr(self, "_journal_view_data", None)
+        journal = get_view() if callable(get_view) else {}
+        report_data = {}
+        report = getattr(self, "run_report", None)
+        if report is not None:
+            try:
+                snapshot = report.view_snapshot()
+                snapshot.pop("action_total", None)
+                report_data = snapshot
+            except Exception as exc:
+                print(f"Could not snapshot the run report: {exc}")
+        history = compose_run_history(
+            journal=journal, report=report_data, baseline=baseline)
+        self._saved_run_history = copy.deepcopy(history)
+        return history
+
+    def _persist_run_history(self):
+        """Write a terminal run's journal and report into the project file."""
+        if getattr(self, "_run_scoped", False):
+            return False
+        if getattr(self, "stop_requested", False):
+            return False
+        if not getattr(self, "state_file_path", None):
+            return False
+        history = self._run_history_for_save()
+        journal = history.get("journal") or {}
+        if journal.get("status") not in ("success", "failed", "stopped"):
+            return False
+        if getattr(self, "has_unsaved_changes", False):
+            return False
+        save = getattr(self, "request_save", None)
+        if not callable(save):
+            return False
+        try:
+            return bool(save("run", force=True))
+        except Exception as exc:
+            print(f"Could not save the run history: {exc}")
+            return False
+
     def _close_run_report(self):
         """Close the report dialog when the project changes."""
         dialog = getattr(self, "_report_dialog", None)
@@ -218,6 +293,8 @@ class WindowReportMixin:
         if not self._debug_options_enabled():
             return
         report = getattr(self, "run_report", None)
+        if report is None or not report.actions:
+            report = self._run_report_from_history()
         if report is None or not report.actions:
             report = load_latest_report(getattr(self, "state_file_path", None))
         if report is None:

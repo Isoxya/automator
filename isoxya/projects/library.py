@@ -17,6 +17,7 @@ from isoxya.projects.core.bundle import (
 from isoxya.projects.core.chat_archive import rewrite_project_chat
 from isoxya.projects.core.naming import is_safe_project_name, strip_project_extension
 from isoxya.projects.core.persistence import load_app_state, save_app_state
+from isoxya.projects.core.run_archive import rewrite_project_run
 from isoxya.settings.defaults import DEFAULT_PROJECT_CONFIG, DEFAULT_VARIABLES
 from isoxya.utils.files import atomic_copy_file
 
@@ -100,13 +101,15 @@ def export_project(source, destination):
 
 def import_project(source, destination, install_profile=True,
                    profile_name=None, profile_token=None,
-                   include_chat=True):
+                   include_chat=True, include_run_history=True):
     """Copy an external project into the library at ``destination``.
 
     A bundle's browser profile is installed as well, so the imported project
     keeps working.  When ``install_profile`` is false, ``profile_name``
     replaces the bundle's profile reference instead.  ``include_chat``
     controls whether the project's saved AI conversation is kept.
+    ``include_run_history`` controls whether the last execution journal and
+    run report embedded in the project are kept.
     """
     if not str(source or "").lower().endswith(PROJECT_EXTENSION):
         raise ValueError("Not a Isoxya project file.")
@@ -121,6 +124,8 @@ def import_project(source, destination, install_profile=True,
                 destination, profile_name,
                 replace_profile=profile.get("name"))
     rewrite_project_chat(destination, include_chat=include_chat)
+    rewrite_project_run(
+        destination, include_run_history=include_run_history)
     return destination
 
 

@@ -161,6 +161,7 @@ class WindowSessionMixin:
         # While a local subflow is open, the project's own workflow waits in
         # a stash and is what gets written beside the subflows.
         main = self.main_document()
+        history_save = getattr(self, "_run_history_for_save", None)
         return {
             "state_file_path": self.state_file_path,
             "actions": clone_data(main["actions"]),
@@ -190,6 +191,7 @@ class WindowSessionMixin:
             "view_state": copy.deepcopy(getattr(self, "view_state", None)),
             "browser_session": copy.deepcopy(
                 getattr(self, "browser_session", None)),
+            "run_history": history_save() if callable(history_save) else None,
             "variable_meta": [
                 item.to_storage() if hasattr(item, "to_storage") else copy.deepcopy(item)
                 for item in (getattr(self, "variable_meta", []) or [])
@@ -651,7 +653,7 @@ class WindowSessionMixin:
                        subflow_resolution=None,
                        local_subflows=None, extension=None,
                        view_state=None, variable_meta=None,
-                       browser_session=None):
+                       browser_session=None, run_history=None):
         """Switch the whole editor over to a project that has already loaded."""
         # The project being left must keep its tabs even when the switch comes
         # before the debounced browser save had a chance to run.
@@ -758,6 +760,8 @@ class WindowSessionMixin:
             restore_history(plan.restore_document)
         elif callable(reset_history):
             reset_history()
+        if callable(getattr(self, "_restore_run_history", None)):
+            self._restore_run_history(run_history)
         self.clipboard_action = None
         self._save_error_path = None
 
@@ -859,7 +863,7 @@ class WindowSessionMixin:
                 include_local_subflows=True,
                 include_extension=True,
                 include_view_state=True,
-                include_browser_session=True,
+                include_browser_session=True, include_run_history=True,
             )
 
         def done(value):
@@ -915,12 +919,11 @@ class WindowSessionMixin:
             return False
 
         try:
-            (actions, variables, webdriver_config, locked, chat,
-             ai_run, ai_mode, project_inputs,
-             project_outputs, subflow_inputs, subflow_description,
-             subflow_input_descriptions, subflow_tab_mode,
-             subflow_tab_profile, subflow_resolution, local_subflows,
-             extension, view_state, variable_meta, browser_session) = loaded
+            (actions, variables, webdriver_config, locked, chat, ai_run,
+             ai_mode, project_inputs, project_outputs, subflow_inputs,
+             subflow_description, subflow_input_descriptions, subflow_tab_mode,
+             subflow_tab_profile, subflow_resolution, local_subflows, extension,
+             view_state, variable_meta, browser_session, run_history) = loaded
 
             if profile_name:
                 self._apply_profile_choice(
@@ -939,9 +942,9 @@ class WindowSessionMixin:
                                 subflow_resolution=subflow_resolution,
                                 local_subflows=local_subflows,
                                 extension=extension,
-                                view_state=view_state,
-                                variable_meta=variable_meta,
-                                browser_session=browser_session)
+                                view_state=view_state, variable_meta=variable_meta,
+                                browser_session=browser_session,
+                                run_history=run_history)
         finally:
             self.hide_loading()
         return True

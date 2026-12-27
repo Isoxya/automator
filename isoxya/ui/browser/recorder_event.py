@@ -219,6 +219,20 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
             }
             message = f"Recorded hover over {selector}"
 
+    elif ev_type in ("hide", "show"):
+        if not selector:
+            return None, None, drag_source
+        hiding = ev_type == "hide"
+        action_obj = {
+            "name": "Hide_Element" if hiding else "Show_Element",
+            "locator_strategy": by_method,
+            "locator_value": selector,
+            "children": None,
+            "collapsed": False
+        }
+        verb = "hiding" if hiding else "showing"
+        message = f"Recorded {verb} {selector}"
+
     elif ev_type == "dragstart":
         # Remember the drag source; the matching ``drop`` event completes
         # the drag-and-drop action.
