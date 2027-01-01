@@ -16,10 +16,12 @@ are actually read.
 
 from dataclasses import dataclass, field
 
+from isoxya.actions.localization import action_title, param_label
 from isoxya.actions.registry import get_spec
 from isoxya.actions.tree import is_out_of_tree, iter_actions
 from isoxya.graph import ports as ports_module
 from isoxya.graph.refs import path_label
+from isoxya.i18n import _
 
 IN = "in"
 OUT = "out"
@@ -383,7 +385,7 @@ class _Builder:
         if source is None:
             source = Node(
                 id="@variables", action={}, name="Project_Variables",
-                title="Project variables", kind="source")
+                title=_("Project variables"), kind="source")
             self.graph.source = source
             self.graph.nodes[source.id] = source
         return source
@@ -670,8 +672,8 @@ class _Builder:
 
 
 def _readable(name):
-    """``Open_URL`` as ``Open URL``."""
-    return " ".join(str(name or "").replace("_", " ").split())
+    """``Open_URL`` as the localized title ``Open URL``."""
+    return action_title(name)
 
 
 def _subtitle(action, spec):
@@ -690,7 +692,8 @@ def _subtitle(action, spec):
             continue
         value = " ".join(value.split())
         if param.type in (ParamType.INTEGER, ParamType.NUMBER):
-            return f"{param.label}: {value}"
+            return _("{label}: {value}").format(
+                label=param_label(param), value=value)
         return value
     return ""
 

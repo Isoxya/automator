@@ -13,12 +13,14 @@ import logging
 import math
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gdk, GLib, Gtk
 
+from isoxya.actions.localization import param_label
 from isoxya.actions.registry import get_spec
 from isoxya.command_engine.language import CommandError
 from isoxya.graph import edit
@@ -157,7 +159,7 @@ class GraphInput(GraphGestures):
             self._toast(exc)
         except Exception as exc:
             logging.exception("Graph edit failed")
-            self._toast(f"The change could not be made: {exc}")
+            self._toast(_('The change could not be made: {exc}').format(exc=(exc)))
         return None
 
     # -- the pointer ------------------------------------------------------------ #
@@ -408,7 +410,7 @@ class GraphInput(GraphGestures):
         if callable(promote):
             promote(token.root)
         else:
-            self._toast("Use variables\\promote to make this value reusable.")
+            self._toast(_("Use variables\\promote to make this value reusable."))
 
     # -- wiring --------------------------------------------------------------------- #
     def _source_point(self):
@@ -599,8 +601,8 @@ class GraphInput(GraphGestures):
                         out_port.owner, out_port, in_port.owner, in_port,
                         producer_type=out_port.kind)
                 else:
-                    self._toast("Give that result a variable first, or drop "
-                                "it on a variable of the project.")
+                    self._toast(_("Give that result a variable first, or drop "
+                                "it on a variable of the project."))
                 return
             if in_port.stub:
                 if out_port.owner:
@@ -643,7 +645,7 @@ class GraphInput(GraphGestures):
         if len(params) == 1:
             self._fill(card, params[0], port)
             return
-        self._popup([(f"Use as {param.label}",
+        self._popup([(_('Use as {label}').format(label=param_label(param)),
                       lambda p=param: self._fill(card, p, port))
                      for param in params], x, y)
 
@@ -651,7 +653,8 @@ class GraphInput(GraphGestures):
         from isoxya.graph.model import IN, Port
         target_port = Port(IN, port.root, tuple(port.path),
                            params=[param.key], owner=card.id,
-                           field=param.key, title=param.label, stub=True)
+                           field=param.key, title=param_label(param),
+                           stub=True)
         if port.owner:
             # Dropping an action result on a card is the same gesture as
             # dropping it on one of the card's input rows: a direct wire makes
@@ -762,7 +765,7 @@ class GraphInput(GraphGestures):
     def _remove_variable_card(self, card_id):
         """Delete an unconnected variable-card instance; keep the variable."""
         if self._variable_card_connected(card_id):
-            self._toast("Disconnect this card's wires before removing it.")
+            self._toast(_("Disconnect this card's wires before removing it."))
             return
         self.state.selected = ""
         self._try(edit.delete_variable_card, card_id,
@@ -814,7 +817,7 @@ class GraphInput(GraphGestures):
             return
         count = self._try(edit.clear_all_positions)
         if count == 0:
-            self._toast("The graph is already arranged automatically.")
+            self._toast(_("The graph is already arranged automatically."))
         else:
             self.refresh()
 
@@ -884,18 +887,18 @@ class GraphInput(GraphGestures):
         if card.editable and card.action is not None:
             items.append(("Edit…", lambda: self.edit_card(card.id)))
         if card.openable:
-            items.append(("Open", lambda: self.open_card(card.id)))
+            items.append((_("Open"), lambda: self.open_card(card.id)))
         if card.kind == "branch" and not card.out_of_tree:
             roles = [member.role for member in card.members]
             items.append((None, None))
-            items.append(("Add Else If", lambda: self._add_branch(
+            items.append((_("Add Else If"), lambda: self._add_branch(
                 card.id, "else_if")))
             if "else" not in roles:
-                items.append(("Add Else", lambda: self._add_branch(
+                items.append((_("Add Else"), lambda: self._add_branch(
                     card.id, "else")))
         if card.flows and not card.out_of_tree:
             items.append((None, None))
-            items.append(("Add Action After…",
+            items.append((_("Add Action After…"),
                           lambda: self._add_after_pin(
                               card.id, NEXT, position)))
         if card.kind in ("action", "block", "branch") \
@@ -903,7 +906,7 @@ class GraphInput(GraphGestures):
             items.append((None, None))
             # Keep the card itself, not just its id: a scene rebuild may
             # replace ``self.level`` while the menu is open.
-            items.append(("Pop Out of Execution Order",
+            items.append((_("Pop Out of Execution Order"),
                           lambda: self._pop_out(card)))
         extra = self.call_menu_items(card) + self.extract_menu_items(card)
         if extra:
@@ -912,7 +915,7 @@ class GraphInput(GraphGestures):
         if card.kind not in ("variable", "source", "inputs", "outputs") \
                 and card.deletable:
             items.append((None, None))
-            items.append(("Delete", self.delete_selected))
+            items.append((_("Delete"), self.delete_selected))
         return _tidy(items)
 
     def _add_branch(self, card_id, role):
@@ -920,7 +923,7 @@ class GraphInput(GraphGestures):
         if made is None:
             return
         if role == "else":
-            self._toast("Added an Else")
+            self._toast(_("Added an Else"))
         else:
             # An Else If needs its condition.
             GLib.idle_add(lambda: self.host.open_edit_dialog(made) and False)

@@ -5,20 +5,21 @@ from isoxya.actions.spec import (
     ActionSpec, LOCATOR,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
     "Wait_for_Element_Stale", "Browser - Extraction & Waits",
-    "Wait until a previously present element is detached or replaced in the "
+    N_("Wait until a previously present element is detached or replaced in the "
     "DOM. If no matching element appears within 2 seconds, the action returns "
-    "without error.",
+    "without error."),
     LOCATOR,
-    catalog_summary="Wait for an element to become stale",
-    notes="First waits up to 2 seconds for the element to be present; if it "
+    catalog_summary=N_("Wait for an element to become stale"),
+    notes=N_("First waits up to 2 seconds for the element to be present; if it "
           "never appears, the action succeeds immediately. Otherwise it waits "
           "up to the project wait timeout for the element to become stale and "
           "raises TimeoutException if it stays attached. Use "
           "Wait_for_Element_Invisible when hidden-but-present also counts. "
-          "No result is stored.",
+          "No result is stored."),
 )
 
 from isoxya.actions.runtime.browser import (

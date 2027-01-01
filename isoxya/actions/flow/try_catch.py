@@ -10,6 +10,7 @@ from isoxya.actions.runtime.execution.errors import (
     as_action_error, matches_error_filter,
 )
 from isoxya.actions.spec import ActionSpec, Param, ParamType, save_to
+from isoxya.i18n import N_
 
 # A Finally block may have to release resources after Stop.  It ignores the
 # stop flag for this long, then gives up so a broken cleanup cannot hang the
@@ -20,32 +21,32 @@ CLEANUP_BUDGET_SECONDS = 5.0
 SPECS = (
     ActionSpec(
         "Try_Catch", "Logic & Control Flow",
-        "Run child actions and capture any failure so the following Catch and "
+        N_("Run child actions and capture any failure so the following Catch and "
         "Finally siblings can handle it. The action itself has no condition "
-        "and produces no result when its body succeeds.",
+        "and produces no result when its body succeeds."),
         (
-            save_to("Save Error Message Variable", accepts=(str,),
+            save_to(N_("Save Error Message Variable"), accepts=(str,),
                      default="error_message"),
-            Param("save_error_code", "Save Error Code Variable",
+            Param("save_error_code", N_("Save Error Code Variable"),
                   ParamType.VARIABLE, required=False, accepts=(str,),
                   default="", placeholder="error_code",
-                  help="Optional variable that receives the stable error code, "
+                  help=N_("Optional variable that receives the stable error code, "
                        "such as index_out_of_range or timeout. The name is "
                        "stored without @. Leave empty to skip saving the "
                        "code; the other error variables are saved "
-                       "independently."),
-            Param("save_error_details", "Save Error Details Variable",
+                       "independently.")),
+            Param("save_error_details", N_("Save Error Details Variable"),
                   ParamType.VARIABLE, required=False, accepts=(dict,),
                   default="", placeholder="error_details",
-                  help="Optional variable that receives a dictionary with the "
+                  help=N_("Optional variable that receives a dictionary with the "
                        "failing action's name, action_id, and index, plus any "
                        "extra details the failing action reported. The name "
                        "is stored without @. Leave empty to skip saving the "
-                       "details."),
+                       "details.")),
         ),
         kind="block", block_role="try",
-        catalog_summary="Run actions and capture errors for Catch",
-        notes="Save Error Message Variable receives the error text, and "
+        catalog_summary=N_("Run actions and capture errors for Catch"),
+        notes=N_("Save Error Message Variable receives the error text, and "
               "defaults to error_message; the optional code and details "
               "variables receive a stable code and a dictionary with action, "
               "action_id, and index. A following Catch Block can filter and "
@@ -54,35 +55,35 @@ SPECS = (
               "Finally. Place Catch and Finally as siblings after this "
               "block; organization actions may sit between the parts, but "
               "any other action ends the group. The saved variables are "
-              "overwritten on each caught error.",
+              "overwritten on each caught error."),
     ),
     ActionSpec(
         "Catch_Block", "Logic & Control Flow",
-        "Handle a failure from the preceding Try Catch when its error code "
-        "and message match the optional filters.",
+        N_("Handle a failure from the preceding Try Catch when its error code "
+        "and message match the optional filters."),
         (
-            Param("error_code", "Error Codes (optional)", ParamType.TEXT,
+            Param("error_code", N_("Error Codes (optional)"), ParamType.TEXT,
                   required=False, default="",
                   placeholder="index_out_of_range, timeout",
-                  help="Comma-separated stable error codes, for example "
+                  help=N_("Comma-separated stable error codes, for example "
                        "index_out_of_range, timeout, or http_*. Codes are "
                        "matched case-sensitively as glob patterns, where * "
                        "matches any text and ? matches one character. Leave "
                        "empty to catch every code. An @variable holding the "
-                       "comma-separated codes is also accepted."),
-            Param("message_pattern", "Message Pattern (optional)",
+                       "comma-separated codes is also accepted.")),
+            Param("message_pattern", N_("Message Pattern (optional)"),
                   ParamType.TEXT, required=False, default="",
                   placeholder="out of range",
-                  help="Regular expression searched in the error message, for "
+                  help=N_("Regular expression searched in the error message, for "
                        "example timeout or out of range.*index. Matching is "
                        "case-sensitive and does not have to cover the whole "
                        "message. Leave empty to ignore the message. An "
                        "@variable holding a pattern is also accepted; an "
-                       "invalid pattern fails the action."),
+                       "invalid pattern fails the action.")),
         ),
         kind="block", block_role="catch",
-        catalog_summary="Handle a caught error that matches filters",
-        notes="It runs only when the Try Catch sibling failed and both "
+        catalog_summary=N_("Handle a caught error that matches filters"),
+        notes=N_("It runs only when the Try Catch sibling failed and both "
               "filters match; otherwise the error stays pending and is raised "
               "after Finally. Error Codes is a comma-separated list of exact "
               "codes or glob patterns, and Message Pattern is a regular "
@@ -90,22 +91,22 @@ SPECS = (
               "Rethrow raises the same error again, and nested blocks inherit "
               "it. A Try group supports one Catch; place it as a sibling "
               "after Try Catch and before Finally. If the Catch body fails, "
-              "its new error replaces the original.",
+              "its new error replaces the original."),
     ),
     ActionSpec(
         "Finally_Block", "Logic & Control Flow",
-        "Run cleanup child actions after the preceding Try Catch group on "
-        "every exit path.",
+        N_("Run cleanup child actions after the preceding Try Catch group on "
+        "every exit path."),
         (), kind="block", block_role="finally",
-        catalog_summary="Run cleanup after a Try group",
-        notes="Place it as a sibling after Try Catch and after Catch, if one "
+        catalog_summary=N_("Run cleanup after a Try group"),
+        notes=N_("Place it as a sibling after Try Catch and after Catch, if one "
               "is present; only organization actions may sit between the "
               "blocks. It runs after success, handled or unhandled failure, "
               "and Break, Continue, Return, or Stop. It has no condition or "
               "output. Stop unwinding gets a bounded cleanup window of about "
               "5 seconds, so it should not run long work. An error in "
               "Finally replaces the pending error, and a Break, Continue, "
-              "Return, or Stop in Finally replaces the pending flow result.",
+              "Return, or Stop in Finally replaces the pending flow result."),
     ),
 )
 

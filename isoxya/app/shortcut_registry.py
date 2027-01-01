@@ -15,6 +15,7 @@ default of the current release.  An empty list means "no key".
 from dataclasses import dataclass
 
 from isoxya.settings.storage import read_app_settings, write_app_settings
+from isoxya.i18n import _
 
 SECTION = "shortcuts"
 
@@ -24,7 +25,7 @@ SECTION = "shortcuts"
 GLOBAL = "global"
 EDITOR = "editor"
 
-GROUPS = ("General", "Editing", "Running", "View")
+GROUPS = (_("General"), _("Editing"), _("Running"), _("View"))
 
 _MODIFIERS = {
     "control": "<Control>", "ctrl": "<Control>", "primary": "<Control>",
@@ -56,12 +57,12 @@ _MODIFIER_KEYS = frozenset((
 RESERVED_KEYS = frozenset(("Escape",))
 
 _KEY_LABELS = {
-    "Return": "Enter", "KP_Enter": "Enter", "comma": ",", "period": ".",
+    "Return": _("Enter"), "KP_Enter": _("Enter"), "comma": ",", "period": ".",
     "slash": "/", "backslash": "\\", "minus": "-", "plus": "+",
     "equal": "=", "semicolon": ";", "apostrophe": "'", "grave": "`",
-    "bracketleft": "[", "bracketright": "]", "space": "Space",
-    "BackSpace": "Backspace", "Prior": "Page Up", "Next": "Page Down",
-    "ISO_Left_Tab": "Tab", "question": "?", "Delete": "Delete",
+    "bracketleft": "[", "bracketright": "]", "space": _("Space"),
+    "BackSpace": _("Backspace"), "Prior": _("Page Up"), "Next": _("Page Down"),
+    "ISO_Left_Tab": _("Tab"), "question": "?", "Delete": _("Delete"),
 }
 
 
@@ -85,53 +86,53 @@ def _s(shortcut_id, title, group, accels, scope=EDITOR, description=""):
 
 
 SHORTCUTS = (
-    _s("command_palette", "Command palette", "General", "<Control>k", GLOBAL,
-       "Search every command, action and setting by name"),
-    _s("open_settings", "Open or close Settings", "General",
+    _s("command_palette", _("Command palette"), _("General"), "<Control>k", GLOBAL,
+       _("Search every command, action and setting by name")),
+    _s("open_settings", _("Open or close Settings"), _("General"),
        "<Control>comma", GLOBAL),
-    _s("show_shortcuts", "Show keyboard shortcuts", "General", "F1", GLOBAL,
-       "Open the Settings page where shortcuts can be changed"),
-    _s("open_projects", "Open the project manager", "General",
+    _s("show_shortcuts", _("Show keyboard shortcuts"), _("General"), "F1", GLOBAL,
+       _("Open the Settings page where shortcuts can be changed")),
+    _s("open_projects", _("Open the project manager"), _("General"),
        "<Control>o", GLOBAL),
-    _s("save", "Save the project", "General", "<Control>s", GLOBAL),
-    _s("quit", "Quit Isoxya completely", "General", "<Control>q", GLOBAL,
+    _s("save", _("Save the project"), _("General"), "<Control>s", GLOBAL),
+    _s("quit", _("Quit Isoxya completely"), _("General"), "<Control>q", GLOBAL,
        "Close every window and end the application, even when it is set to "
        "keep running in the background"),
 
-    _s("undo", "Undo", "Editing", "<Control>z"),
-    _s("redo", "Redo", "Editing", ("<Control>y", "<Control><Shift>z")),
-    _s("copy_action", "Copy the focused action", "Editing", "<Control>c"),
-    _s("paste_action", "Paste into the active workflow", "Editing",
+    _s("undo", _("Undo"), _("Editing"), "<Control>z"),
+    _s("redo", _("Redo"), _("Editing"), ("<Control>y", "<Control><Shift>z")),
+    _s("copy_action", _("Copy the focused action"), _("Editing"), "<Control>c"),
+    _s("paste_action", _("Paste into the active workflow"), _("Editing"),
        "<Control>v"),
-    _s("add_action", "Add an action", "Editing", "<Control>n"),
+    _s("add_action", _("Add an action"), _("Editing"), "<Control>n"),
     _s("delete_action", "Delete the focused action", "Editing", "Delete"),
-    _s("toggle_breakpoint", "Toggle a breakpoint on the focused action",
-       "Editing", "F9"),
+    _s("toggle_breakpoint", _("Toggle a breakpoint on the focused action"),
+       _("Editing"), "F9"),
 
-    _s("run", "Run the automation (or continue when paused)", "Running",
+    _s("run", _("Run the automation (or continue when paused)"), _("Running"),
        "F5", GLOBAL),
-    _s("stop", "Stop the automation", "Running", "<Shift>F5", GLOBAL),
-    _s("debug_over", "Step over (when paused)", "Running", "F10", GLOBAL),
-    _s("debug_into", "Step into (when paused)", "Running", "F11", GLOBAL),
-    _s("debug_out", "Step out (when paused)", "Running", "<Shift>F11",
+    _s("stop", _("Stop the automation"), _("Running"), "<Shift>F5", GLOBAL),
+    _s("debug_over", _("Step over (when paused)"), _("Running"), "F10", GLOBAL),
+    _s("debug_into", _("Step into (when paused)"), _("Running"), "F11", GLOBAL),
+    _s("debug_out", _("Step out (when paused)"), _("Running"), "<Shift>F11",
        GLOBAL),
-    _s("record", "Start or stop recording", "Running", "<Control><Shift>r",
+    _s("record", _("Start or stop recording"), _("Running"), "<Control><Shift>r",
        GLOBAL),
-    _s("toggle_journal", "Show or hide the run journal", "Running",
+    _s("toggle_journal", _("Show or hide the run journal"), _("Running"),
        "<Control>j", GLOBAL),
-    _s("toggle_history", "Show or hide the command history", "Running",
+    _s("toggle_history", _("Show or hide the command history"), _("Running"),
        "<Control>h", GLOBAL),
 
-    _s("view_configure", "Configure view", "View", "<Alt>1", GLOBAL),
-    _s("view_edit", "Edit view", "View", "<Alt>2", GLOBAL),
-    _s("view_prompt", "Prompt view", "View", "<Alt>3", GLOBAL),
-    _s("view_graph", "Graph view", "View", "<Alt>4", GLOBAL),
-    _s("view_library", "Library view", "View", "<Alt>5", GLOBAL),
-    _s("view_subflows", "Subflows view", "View", "<Alt>6", GLOBAL),
-    _s("focus_prompt", "Go to the AI prompt", "View", "<Control>l", GLOBAL),
-    _s("toggle_library", "Show or hide the Project Library", "View",
+    _s("view_configure", _("Configure view"), _("View"), "<Alt>1", GLOBAL),
+    _s("view_edit", _("Edit view"), _("View"), "<Alt>2", GLOBAL),
+    _s("view_prompt", _("Prompt view"), _("View"), "<Alt>3", GLOBAL),
+    _s("view_graph", _("Graph view"), _("View"), "<Alt>4", GLOBAL),
+    _s("view_library", _("Library view"), _("View"), "<Alt>5", GLOBAL),
+    _s("view_subflows", _("Subflows view"), _("View"), "<Alt>6", GLOBAL),
+    _s("focus_prompt", _("Go to the AI prompt"), _("View"), "<Control>l", GLOBAL),
+    _s("toggle_library", _("Show or hide the Project Library"), _("View"),
        "<Control>b", GLOBAL),
-    _s("toggle_browser", "Show or hide the embedded browser", "View",
+    _s("toggle_browser", _("Show or hide the embedded browser"), _("View"),
        "<Control><Shift>b", GLOBAL),
 )
 
@@ -191,17 +192,17 @@ def accel_problem(accel):
     """Why ``accel`` cannot be a shortcut, or ``None`` when it can."""
     parsed = parse_accel(accel)
     if parsed is None:
-        return "That is not a key combination."
+        return _("That is not a key combination.")
     modifiers, key = parsed
     if key in RESERVED_KEYS:
-        return "Esc always closes the dialog or popup, so it cannot be used."
+        return _("Esc always closes the dialog or popup, so it cannot be used.")
     if key in _MODIFIER_KEYS:
-        return "Press a key together with the modifier."
+        return _("Press a key together with the modifier.")
     printable = len(key) == 1 or key in _PRINTABLE_NAMES
     held = [m for m in modifiers if m != "<Shift>"]
     if printable and not held:
-        return ("A letter, digit or symbol needs Ctrl, Alt or Super, or it "
-                "would be typed into text fields instead.")
+        return (_("A letter, digit or symbol needs Ctrl, Alt or Super, or it "
+                "would be typed into text fields instead."))
     return None
 
 
@@ -211,8 +212,8 @@ def accel_label(accel):
     if parsed is None:
         return ""
     modifiers, key = parsed
-    names = {"<Control>": "Ctrl", "<Alt>": "Alt", "<Shift>": "Shift",
-             "<Super>": "Super"}
+    names = {"<Control>": _("Ctrl"), "<Alt>": _("Alt"), "<Shift>": _("Shift"),
+             "<Super>": _("Super")}
     parts = [names[token] for token in modifiers]
     label = _KEY_LABELS.get(key)
     if label is None:
@@ -224,7 +225,7 @@ def accel_label(accel):
 def accels_label(accels):
     """All accelerators of a shortcut, or ``Not set``."""
     labels = [accel_label(accel) for accel in accels if accel_label(accel)]
-    return "  ·  ".join(labels) if labels else "Not set"
+    return "  ·  ".join(labels) if labels else _("Not set")
 
 
 # -- the user's choices ----------------------------------------------------- #
@@ -353,12 +354,12 @@ def assign(shortcut_id, accels, replace_conflicts=False):
     the other shortcut loses it.  Returns whether the setting was saved.
     """
     if shortcut_id not in BY_ID:
-        raise ShortcutError(f"Unknown shortcut: {shortcut_id}")
+        raise ShortcutError(_('Unknown shortcut: {shortcut_id}').format(shortcut_id=(shortcut_id)))
     cleaned = []
     for accel in accels:
         normal = normalize_accel(accel)
         problem = accel_problem(normal) if normal else \
-            "That is not a key combination."
+            _("That is not a key combination.")
         if problem:
             raise ShortcutError(problem)
         if normal not in cleaned:
@@ -370,7 +371,7 @@ def assign(shortcut_id, accels, replace_conflicts=False):
             taken.setdefault(other, []).append(accel)
     if taken and not replace_conflicts:
         names = ", ".join(BY_ID[other].title for other in taken)
-        raise ShortcutError(f"Already used by: {names}")
+        raise ShortcutError(_('Already used by: {names}').format(names=(names)))
     for other, lost in taken.items():
         current[other] = tuple(a for a in current[other] if a not in lost)
     current[shortcut_id] = tuple(cleaned)

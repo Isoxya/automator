@@ -14,6 +14,7 @@ from isoxya.settings.project_resolution import (
     DEFAULT_PROJECT_HEIGHT, DEFAULT_PROJECT_WIDTH, parse_project_resolution,
     project_resolution, resolution_label,
 )
+from isoxya.i18n import _
 
 
 class BrowserViewportMixin:
@@ -138,13 +139,12 @@ class BrowserViewportMixin:
             width, height = self._browser_viewport_resolution()
             if (width, height) == (
                     DEFAULT_PROJECT_WIDTH, DEFAULT_PROJECT_HEIGHT):
-                message = "Browser viewport: 1024 × 720, scaled to fit"
+                message = _("Browser viewport: 1024 × 720, scaled to fit")
             else:
                 message = (
-                    f"Browser viewport: {resolution_label(width, height)}, "
-                    "scaled to fit")
+                    _('Browser viewport: {resolution_label}, scaled to fit').format(resolution_label=(resolution_label(width, height))))
             if reason:
-                message = f"{message} ({reason})"
+                message = _('{message} ({reason})').format(message=(message), reason=(reason))
             log(message)
         return True
 
@@ -355,47 +355,37 @@ class BrowserViewportMixin:
                 if self._browser_viewport_recorder_locked():
                     if default:
                         button.set_tooltip_text(
-                            "Browser Viewport: 1024 × 720, required by "
+                            _("Browser Viewport: 1024 × 720, required by "
                             "Coordinates mode\nSwitch the recorder to Normal "
-                            "mode to use the panel's available resolution")
+                            "mode to use the panel's available resolution"))
                     else:
                         button.set_tooltip_text(
-                            f"Browser Viewport: {resolution_label(width, height)}"
-                            ", required by Coordinates mode\nSwitch the "
-                            "recorder to Normal mode to use the panel's "
-                            "available resolution")
+                            _("Browser Viewport: {resolution_label}, required by Coordinates mode\nSwitch the recorder to Normal mode to use the panel's available resolution").format(resolution_label=(resolution_label(width, height))))
                 else:
                     if default:
                         button.set_tooltip_text(
-                            "Browser Viewport: 1024 × 720, required by the "
+                            _("Browser Viewport: 1024 × 720, required by the "
                             "coordinate picker\nTurn off the coordinate picker "
-                            "to use the panel's available resolution")
+                            "to use the panel's available resolution"))
                     else:
                         button.set_tooltip_text(
-                            f"Browser Viewport: {resolution_label(width, height)}"
-                            ", required by the coordinate picker\nTurn off the "
-                            "coordinate picker to use the panel's available "
-                            "resolution")
+                            _("Browser Viewport: {resolution_label}, required by the coordinate picker\nTurn off the coordinate picker to use the panel's available resolution").format(resolution_label=(resolution_label(width, height))))
             else:
                 if default:
                     button.set_tooltip_text(
-                        "Browser Viewport: 1024 × 720, scaled to fit\n"
-                        "Click to use the panel's available resolution")
+                        _("Browser Viewport: 1024 × 720, scaled to fit\n"
+                        "Click to use the panel's available resolution"))
                 else:
                     button.set_tooltip_text(
-                        f"Browser Viewport: {resolution_label(width, height)}"
-                        ", scaled to fit\nClick to use the panel's available "
-                        "resolution")
+                        _("Browser Viewport: {resolution_label}, scaled to fit\nClick to use the panel's available resolution").format(resolution_label=(resolution_label(width, height))))
         else:
             if default:
                 button.set_tooltip_text(
-                    "Browser Viewport: fit the browser panel\n"
-                    "Click to force a 1024 × 720 viewport")
+                    _("Browser Viewport: fit the browser panel\n"
+                    "Click to force a 1024 × 720 viewport"))
             else:
                 button.set_tooltip_text(
-                    "Browser Viewport: fit the browser panel\n"
-                    f"Click to force a {resolution_label(width, height)} "
-                    "viewport")
+                    _('Browser Viewport: fit the browser panel\nClick to force a {resolution_label} viewport').format(resolution_label=(resolution_label(width, height))))
 
     def on_browser_viewport_btn_toggled(self, button):
         if getattr(self, "_syncing_browser_viewport_button", False):

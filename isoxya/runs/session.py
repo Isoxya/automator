@@ -15,15 +15,19 @@ import copy
 import time
 import uuid
 
+from isoxya.actions.localization import action_title
 from isoxya.actions.runtime.browser import start_driver
 from isoxya.actions.runtime.errors import ControlFlow
+from isoxya.actions.runtime.execution.journal import RunJournal
+from isoxya.actions.runtime.execution.snapshots import record_final_snapshot
 from isoxya.actions.runtime.interpreter import (
-    execute_actions, execute_skipped_action,
+    execute_actions, execute_skipped_action, next_index_after_skip,
 )
+from isoxya.actions.runtime.support import snapshot_vars
 from isoxya.actions.runtime.vfs import cleanup_run
 from isoxya.app.events import (
     ActionFailed, ActionFinished, ActionStarted, RunFailed, RunFinished,
-    RunStarted, StatusUpdate, UserPrompt,
+    RunStarted, StatusUpdate, UserPrompt, VariablesUpdated,
 )
 from isoxya.app.run_outcome import (
     RUNNING, outcome_for_failed_event, outcome_for_finished,
@@ -37,6 +41,7 @@ from isoxya.settings.failure import (
     FAILURE_ASK, FAILURE_END, FAILURE_RETRY, FAILURE_SKIP, failure_behavior,
     failure_wait,
 )
+from isoxya.i18n import _, ngettext
 
 # What the run is doing, for lists and notifications.
 PHASE_STARTING = "starting"
@@ -66,7 +71,7 @@ class RunSession:
                  headless_factory=None, run_id=None,
                  execution_settings=None):
         self.project_path = project_path
-        self.project_name = str(project_name or "Project")
+        self.project_name = str(project_name or _("Project"))
         # What started the run when the user did not ("a schedule"); empty for
         # a run started by hand.
         self.trigger = ""
@@ -108,14 +113,20 @@ class RunSession:
         # Other runs that were using this run's browser profile when it began.
         self.shared_profile_with = []
 
-        self.status_text = "Starting automation…"
-        self.journal_status = ("running", "Running")
+        self.status_text = _("Starting automation…")
+        self.journal_status = ("running", _("Running"))
         self.entries = []
+        # The run's observable journal (action outputs, final snapshots).  It
+        # is always in-memory: project-manager runs never write a recovery
+        # journal to disk.
+        self.run_journal = None
+        self.runtime_snapshot = copy.deepcopy(self.variables)
         self.on_event = None
         # Whether the user asked this run to stop.
         self.stop_asked = False
         # The action being executed now, for a one-line status.
         self.current_action = ""
+        self.current_action_index = None
         # A question the run is waiting to have answered, if any.
         self.pending_prompt = None
 
@@ -204,6 +215,11 @@ class RunSession:
         headless.subflows = self.subflows
         self.headless = headless
         self.in_progress = True
+        self.run_journal = RunJournal(
+            self.project_path or "", "", self.run_id, len(self.actions),
+            durable=False)
+        self.run_journal.start(snapshot_vars(self.variables))
+        self.runtime_snapshot = snapshot_vars(self.variables)
         headless.start()
         return headless
 
@@ -222,13 +238,15 @@ class RunSession:
         run_id = self.run_id
         driver = (getattr(headless, "active_driver", None)
                   if reuse_driver else None)
+        journal = self.run_journal
+        initial_variables = copy.deepcopy(self.variables)
         error = None
         failed = False
         stopped = False
         failed_index = None
         failed_snapshot = None
         failed_action = None
-        message = "Automation workflow executed successfully!"
+        message = _("Automation workflow executed successfully!")
 
         if start_index == 0 and skip_index is None:
             self.started_at = time.monotonic()
@@ -241,22 +259,26 @@ class RunSession:
                 driver, start_index = execute_skipped_action(
                     headless, actions, skip_index, runtime_vars, driver,
                     skip_error, run_id=run_id)
+                if journal is not None:
+                    journal.record_variables(
+                        snapshot_vars(runtime_vars))
             driver, flow = execute_actions(
                 headless, actions, runtime_vars, driver=driver,
                 start_index=start_index, run_id=run_id, cleanup=True,
-                track_recovery=True, run_deadline=self.deadline)
+                track_recovery=True, run_deadline=self.deadline,
+                journal=journal)
             # An action that notices Stop unwinds quietly, so the run comes
             # back as if it had finished; it did not.
             if ((flow is not None and flow.kind is ControlFlow.STOP)
                     or self.stop_asked):
                 stopped = True
-                message = "Automation stopped."
+                message = _("Automation stopped.")
         except Exception as exc:  # noqa: BLE001 - surfaced in the status bar
             if getattr(headless, "stop_requested", False):
                 # A browser operation interrupted by Stop raises here; it is
                 # a requested stop, not a workflow failure.
                 stopped = True
-                message = "Automation stopped."
+                message = _("Automation stopped.")
             else:
                 error = exc
                 failed = True
@@ -265,12 +287,53 @@ class RunSession:
                 if (failed_index is not None
                         and 0 <= failed_index < len(actions)):
                     failed_action = actions[failed_index]
-                message = f"Execution failed: {exc}"
+                message = _('Execution failed: {exc}').format(exc=(exc))
         finally:
             # ``is_running`` is cleared last, after the closing event is
             # queued: whoever sees it cleared can then be sure every event of
             # this worker is already waiting to be read.
             try:
+                try:
+                    if journal is not None and self.outcome is None:
+                        driver = driver or getattr(
+                            headless, "active_driver", None)
+                        if failed:
+                            index = (failed_index if failed_index is not None
+                                     else (skip_index if skip_index is not None
+                                           else 0))
+                            snapshot = (failed_snapshot
+                                        if failed_snapshot is not None
+                                        else initial_variables)
+                            action = getattr(error, "failed_action", None)
+                            if action is None and 0 <= index < len(actions):
+                                action = actions[index]
+                            path = (getattr(error, "failed_path", "")
+                                    or str(index))
+                            already = (
+                                journal.failed_index == index
+                                and str(journal.data.get("failed_path") or "")
+                                == path)
+                            if not already:
+                                journal.record_failure(
+                                    index, action, error, snapshot,
+                                    snapshot_vars(runtime_vars),
+                                    attempt=getattr(error, "attempt", 1),
+                                    path=path, depth=path.count("."))
+                            record_final_snapshot(
+                                journal, snapshot_vars(runtime_vars), driver,
+                                "failed")
+                        elif stopped:
+                            record_final_snapshot(
+                                journal, snapshot_vars(runtime_vars), driver,
+                                "stopped")
+                            journal.finish("stopped")
+                        else:
+                            record_final_snapshot(
+                                journal, snapshot_vars(runtime_vars), driver,
+                                "success")
+                            journal.finish("success")
+                except Exception as journal_exc:
+                    print(f"Could not record the end of the run: {journal_exc}")
                 # Recovery needs the browser and the run folder to stay alive.
                 recoverable = (failed and failed_index is not None
                                and failed_snapshot is not None)
@@ -324,30 +387,45 @@ class RunSession:
     def apply(self, event):
         """Fold one run event into the status and the journal."""
         if isinstance(event, RunStarted):
-            self.status_text = "Running automation…"
+            self.status_text = _("Running automation…")
             self.display_outcome = RUNNING
-            self.journal_status = ("running", "Running")
+            self.journal_status = ("running", _("Running"))
             count = event.action_count
-            self.note(
-                f"Run started · {count} action{'' if count == 1 else 's'}")
+            self.note(ngettext(
+                "Run started · {count} action",
+                "Run started · {count} actions", count).format(count=count))
         elif isinstance(event, ActionStarted):
-            name = (event.action or {}).get("name", "action")
-            self.current_action = name
-            self.status_text = f"Running: {name}"
-            self.journal_status = ("running", f"Running · {name}")
+            raw_name = (event.action or {}).get("name") or ""
+            name = action_title(raw_name) if raw_name else _("action")
+            self.current_action = raw_name
+            self.current_action_index = getattr(event, "index", None)
+            self.status_text = _('Running: {name}').format(name=(name))
+            self.journal_status = ("running", _("Running · {name}").format(name=name))
         elif isinstance(event, ActionFinished):
-            name = (event.action or {}).get("name", "action")
-            self.status_text = f"{name} — {event.status}"
-            self.note(f"{name} — {event.status}", "success")
-        elif isinstance(event, ActionFailed):
-            name = (event.action or {}).get("name", "action")
-            message = str(event.error or "failed")
-            self.status_text = f"{name} failed: {message}"
-            self.note(f"{name} failed: {message}", "failed")
-            self.journal_status = ("failed", "Failed")
-        elif isinstance(event, RunFailed):
-            message = str(event.message or "Execution failed")
+            raw_name = (event.action or {}).get("name") or ""
+            name = action_title(raw_name) if raw_name else _("action")
+            raw_status = str(event.status)
+            status = {
+                "success": _("success"),
+                "stopped": _("stopped"),
+            }.get(raw_status, raw_status)
             self.current_action = ""
+            self.current_action_index = None
+            self.status_text = _('{name} — {status}').format(name=(name), status=(status))
+            self.note(_("{name} — {status}").format(name=name, status=status), "success")
+        elif isinstance(event, ActionFailed):
+            raw_name = (event.action or {}).get("name") or ""
+            name = action_title(raw_name) if raw_name else _("action")
+            message = str(event.error or _("failed"))
+            self.current_action = ""
+            self.current_action_index = None
+            self.status_text = _('{name} failed: {message}').format(name=(name), message=(message))
+            self.note(_("{name} failed: {message}").format(name=name, message=message), "failed")
+            self.journal_status = ("failed", _("Failed"))
+        elif isinstance(event, RunFailed):
+            message = str(event.message or _("Execution failed"))
+            self.current_action = ""
+            self.current_action_index = None
             self.display_outcome = outcome_for_failed_event(error=event.error)
             self.failed_pending = bool(
                 event.failed_index is not None
@@ -362,14 +440,15 @@ class RunSession:
             self.auto_retry_pending = self._automatic_retry_planned()
             self.status_text = message
             self.note(message, "failed")
-            self.journal_status = ("failed", "Failed")
+            self.journal_status = ("failed", _("Failed"))
         elif isinstance(event, RunFinished):
-            message = str(event.message or "Run finished")
+            message = str(event.message or _("Run finished"))
             outcome = outcome_for_finished(
                 stopped=event.stopped, error=event.error,
                 status=event.status)
             self.display_outcome = outcome
             self.current_action = ""
+            self.current_action_index = None
             self.status_text = message
             self.failed_pending = False
             self.failed_index = None
@@ -379,7 +458,9 @@ class RunSession:
             self.finished_at = time.monotonic()
             self.finished_at_wall = time.time()
             self.note(message, outcome)
-            self.journal_status = (outcome, outcome.capitalize())
+            self.journal_status = (outcome, {
+                "success": _("Success"), "failed": _("Failed"),
+                "stopped": _("Stopped")}.get(outcome, outcome.capitalize()))
         elif isinstance(event, StatusUpdate):
             first_line = event.text.splitlines()[0] if event.text else ""
             if first_line:
@@ -388,6 +469,10 @@ class RunSession:
             # Only a window can ask the user, so the question waits here until
             # whoever is watching answers it.
             self.pending_prompt = event
+        elif isinstance(event, VariablesUpdated):
+            # The headless UI does not display them, but final snapshots and
+            # a forced stop still need the latest runtime variables.
+            self.runtime_snapshot = event.snapshot
         # Variables are not shown for a headless run.
         callback = self.on_event
         if callable(callback):
@@ -458,10 +543,21 @@ class RunSession:
         with headless.pause_cond:
             headless.is_paused = False
             headless.pause_cond.notify_all()
-        self.status_text = "Resuming automation…"
-        self.journal_status = ("running", "Running")
-        self.note("Retrying the failed action" if retry
-                   else "Skipping the failed action")
+        self.status_text = _("Resuming automation…")
+        self.journal_status = ("running", _("Running"))
+        self.runtime_snapshot = snapshot_vars(snapshot)
+        self.note(_("Retrying the failed action") if retry
+                   else _("Skipping the failed action"))
+        journal = self.run_journal
+        if journal is not None:
+            if retry:
+                journal.prepare_retry(index, snapshot, snapshot)
+            else:
+                action = (self.actions[index]
+                          if 0 <= index < len(self.actions) else {})
+                journal.prepare_skip(
+                    index, action, snapshot, snapshot,
+                    next_index=next_index_after_skip(self.actions, index))
         start_daemon_thread(
             self._worker, self.actions, copy.deepcopy(snapshot),
             index if retry else index + 1, True,
@@ -494,15 +590,16 @@ class RunSession:
         self.finished_at = None
         self.finished_at_wall = None
         self.current_action = ""
-        self.status_text = "Restarting automation…"
-        self.journal_status = ("running", "Running")
+        self.current_action_index = None
+        self.status_text = _("Restarting automation…")
+        self.journal_status = ("running", _("Running"))
         execution = self.execution_settings or {}
         try:
             timeout = int(execution.get("run_timeout", 0) or 0)
         except (TypeError, ValueError):
             timeout = 0
         self.deadline = time.monotonic() + timeout if timeout > 0 else None
-        self.note("Restarting the run from the beginning.")
+        self.note(_("Restarting the run from the beginning."))
         self.prepare()
         self.launch()
         return True
@@ -532,7 +629,7 @@ class RunSession:
         with headless.pause_cond:
             headless.is_paused = False
             headless.pause_cond.notify_all()
-        self.status_text = "Stopping automation…"
+        self.status_text = _("Stopping automation…")
         return True
 
     def toggle_pause(self):
@@ -547,11 +644,11 @@ class RunSession:
                 headless.pause_cond.notify_all()
             paused = headless.is_paused
         if paused:
-            self.status_text = "Paused"
-            self.journal_status = ("running", "Paused")
+            self.status_text = _("Paused")
+            self.journal_status = ("running", _("Paused"))
         else:
-            self.status_text = "Resumed"
-            self.journal_status = ("running", "Running")
+            self.status_text = _("Resumed")
+            self.journal_status = ("running", _("Running"))
         return paused
 
     # -- ending ----------------------------------------------------------- #
@@ -567,11 +664,31 @@ class RunSession:
         self.display_outcome = outcome
         self.waiting_since = None
         self.current_action = ""
+        self.current_action_index = None
         self.status_text = str(message or "")
         self.note(self.status_text, outcome)
         self.journal_status = (outcome, outcome.capitalize())
         self.finished_at = time.monotonic()
         self.finished_at_wall = time.time()
+        journal = self.run_journal
+        if journal is not None:
+            # A forced stop may have arrived while the worker is still in an
+            # action.  Capture before teardown closes the browser; the
+            # worker will skip its own snapshot once outcome is set.
+            if (self.headless is not None
+                    and ("final_variables" not in journal.data
+                         or outcome == "stopped")):
+                driver = getattr(self.headless, "active_driver", None)
+                variables = self.runtime_snapshot
+                if self.failed_pending and journal.variables:
+                    variables = journal.variables
+                try:
+                    record_final_snapshot(
+                        journal, snapshot_vars(variables),
+                        driver, outcome)
+                except Exception as exc:
+                    print(f"Could not record the final run snapshot: {exc}")
+            journal.finish(outcome)
         self.teardown()
         callback = self.on_event
         if callable(callback):

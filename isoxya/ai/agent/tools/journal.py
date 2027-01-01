@@ -9,11 +9,35 @@ from isoxya.ai.agent.tools.common import ToolError
 _JOURNAL_ENTRY_LIMIT = 100
 _JOURNAL_ENTRY_MAX = 1000
 _JOURNAL_ENTRY_BYTES = 7000
+_JOURNAL_VARIABLE_LIMIT = 25
+_JOURNAL_VARIABLE_MAX = 100
+_JOURNAL_SECTIONS = ("timeline", "variables", "browser")
 _JOURNAL_TERMINAL_STATUSES = ("success", "failed", "stopped")
 
 
+def _manager_journal(window):
+    """A finished Project Manager run for the window's project, if any."""
+    path = getattr(window, "state_file_path", None)
+    if not path:
+        return None
+    try:
+        from isoxya.runs.registry import RunRegistry
+        registry = getattr(RunRegistry, "_shared", None)
+        if registry is None:
+            return None
+        session = registry.last_result(path)
+        journal = getattr(session, "run_journal", None)
+        if journal is None:
+            return None
+        data = journal.view_snapshot()
+    except Exception:
+        return None
+    return data if isinstance(data, dict) and data.get("status") else None
+
+
 def _journal_snapshot(window):
-    """The last run's compact journal, whether live or restored."""
+    """The most recent compact journal, live, restored or from Manager."""
+    candidates = []
     journal = getattr(window, "run_journal", None)
     if journal is not None:
         try:
@@ -21,9 +45,23 @@ def _journal_snapshot(window):
         except Exception:
             data = None
         if isinstance(data, dict) and data.get("status"):
-            return data
+            candidates.append(data)
     snapshot = getattr(window, "_journal_view_snapshot", None)
-    return snapshot if isinstance(snapshot, dict) else {}
+    if isinstance(snapshot, dict) and snapshot.get("status"):
+        candidates.append(snapshot)
+    manager = _manager_journal(window)
+    if manager is not None:
+        candidates.append(manager)
+    if not candidates:
+        return {}
+
+    def updated_at(data):
+        try:
+            return float(data.get("updated_at") or 0)
+        except (TypeError, ValueError):
+            return 0.0
+
+    return max(candidates, key=updated_at)
 
 
 def _journal_int(value, default=0, minimum=None):
@@ -72,8 +110,89 @@ def _journal_limit(value, default, maximum):
     return max(1, min(maximum, number))
 
 
+def _journal_final_state_summary(data):
+    variables = data.get("final_variables")
+    browser = data.get("browser_state")
+    summary = {}
+    if isinstance(variables, dict):
+        items = variables.get("items")
+        items = items if isinstance(items, dict) else {}
+        summary["variables"] = {
+            "recorded": True,
+            "total": _journal_int(variables.get("total"), len(items), 0),
+            "stored": len(items),
+            "truncated": bool(variables.get("truncated", False)),
+        }
+    else:
+        summary["variables"] = {"recorded": False}
+    if isinstance(browser, dict):
+        summary["browser"] = {
+            "recorded": True,
+            "available": bool(browser.get("available", False)),
+            "window_count": _journal_int(browser.get("window_count"), 0, 0),
+            "current_url": str(browser.get("current_url") or ""),
+            "title": str(browser.get("title") or ""),
+            "has_dom_excerpt": bool(browser.get("dom_excerpt")),
+        }
+    else:
+        summary["browser"] = {"recorded": False}
+    return summary
+
+
+def _journal_variables_section(data, status, arguments):
+    variables = data.get("final_variables")
+    if not isinstance(variables, dict):
+        raise ToolError(
+            "This run did not record a final variable snapshot.")
+    try:
+        offset = max(0, int(arguments.get("offset") or 0))
+    except (TypeError, ValueError):
+        offset = 0
+    limit = _journal_limit(
+        arguments.get("limit"), _JOURNAL_VARIABLE_LIMIT,
+        _JOURNAL_VARIABLE_MAX)
+    items = variables.get("items")
+    items = items if isinstance(items, dict) else {}
+    ordered = list(items.items())
+    page = ordered[offset:offset + limit]
+    next_offset = offset + len(page)
+    stored = len(ordered)
+    result = {
+        "run_id": str(data.get("run_id") or ""),
+        "status": status,
+        "section": "variables",
+        "captured_at": _journal_time_text(variables.get("captured_at")),
+        "total_variables": _journal_int(
+            variables.get("total"), stored, 0),
+        "stored_variables": stored,
+        "offset": offset,
+        "returned_variables": len(page),
+        "variables": {str(name): value for name, value in page},
+        "truncated": (
+            next_offset < stored or bool(variables.get("truncated", False))),
+        "snapshot_truncated": bool(variables.get("truncated", False)),
+    }
+    if next_offset < stored:
+        result["next_offset"] = next_offset
+    return result
+
+
+def _journal_browser_section(data, status):
+    browser = data.get("browser_state")
+    if not isinstance(browser, dict):
+        raise ToolError(
+            "This run did not record a final browser snapshot.")
+    return {
+        "run_id": str(data.get("run_id") or ""),
+        "status": status,
+        "section": "browser",
+        "captured_at": _journal_time_text(browser.get("captured_at")),
+        "browser": browser,
+    }
+
+
 def _execution_journal(window, arguments):
-    """The timeline of the most recent finished run."""
+    """The timeline of the most recent finished run, plus final snapshots."""
     data = _journal_snapshot(window)
     status = str(data.get("status") or "").strip().lower()
     if not data or not status:
@@ -86,6 +205,14 @@ def _execution_journal(window, arguments):
                 "after the run finishes.")
         raise ToolError(
             f"The last execution journal has an unknown status: {status}.")
+    section = str(arguments.get("section") or "timeline").strip().lower()
+    if section not in _JOURNAL_SECTIONS:
+        raise ToolError(
+            "Unknown run_log section. Use timeline, variables, or browser.")
+    if section == "variables":
+        return _journal_variables_section(data, status, arguments)
+    if section == "browser":
+        return _journal_browser_section(data, status)
 
     try:
         offset = max(0, int(arguments.get("offset") or 0))
@@ -109,7 +236,7 @@ def _execution_journal(window, arguments):
             index = int(entry.get("index"))
         except (TypeError, ValueError):
             index = None
-        entries.append({
+        item = {
             "index": index,
             "path": path,
             "depth": _journal_entry_depth(entry, path),
@@ -117,7 +244,15 @@ def _execution_journal(window, arguments):
             "name": str(entry.get("name") or ""),
             "state": "skipped" if entry.get("skipped") else "completed",
             "attempt": _journal_int(entry.get("attempt"), 1, 1),
-        })
+        }
+        outputs = entry.get("outputs")
+        if isinstance(outputs, dict) and outputs:
+            item["outputs"] = outputs
+            if entry.get("outputs_truncated"):
+                item["outputs_truncated"] = True
+                item["outputs_total"] = _journal_int(
+                    entry.get("outputs_total"), len(outputs), len(outputs))
+        entries.append(item)
 
     failed_index = data.get("failed_index")
     try:
@@ -205,10 +340,12 @@ def _execution_journal(window, arguments):
         "returned_entries": len(packed),
         "total_entries": total_entries,
         "truncated": next_offset < total_entries,
+        "final_state": _journal_final_state_summary(data),
         "hint": (
             "Dotted paths such as 0.1 are nested actions. Read failure "
             "first for a failed run, then use project and inspect to read "
-            "the current project."
+            "the current project. Use section='variables' (paged with "
+            "offset/limit) or section='browser' for the final snapshots."
         ),
     }
     try:

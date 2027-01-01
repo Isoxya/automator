@@ -143,6 +143,67 @@ class JournalRegressionTest(unittest.TestCase):
         self.assertEqual(row.get_margin_start(), 16)
         self.assertIn("journal-row-nested", row.get_css_classes())
 
+    @require_gtk
+    def test_journal_rows_show_outputs_and_final_state(self):
+        from isoxya.ui.shell.journal_view import (
+            JournalActionRow, JournalFinalStateRow,
+        )
+
+        row = JournalActionRow()
+        row.update({
+            "index": 0, "path": "0", "depth": 0,
+            "name": "API_Call", "state": "completed",
+            "outputs": {
+                "api_response": {"status": 200, "title": "A" * 300},
+                "password": "should never show",
+            },
+            "outputs_truncated": True,
+            "outputs_total": 4,
+        })
+        self.assertTrue(row.outputs_label.get_visible())
+        output_text = row.outputs_label.get_text()
+        self.assertIn("api_response = ", output_text)
+        self.assertIn("password = ***", output_text)
+        self.assertNotIn("should never show", output_text)
+        self.assertIn("+2 more", output_text)
+
+        row.update({
+            "index": 0, "path": "0", "depth": 0,
+            "name": "API_Call", "state": "completed",
+            "outputs": {},
+        })
+        self.assertFalse(row.outputs_label.get_visible())
+
+        final = JournalFinalStateRow()
+        final.update(
+            {
+                "total": 8,
+                "returned": 2,
+                "truncated": True,
+                "items": {
+                    "answer": 42,
+                    "password": "should never show",
+                },
+            },
+            {
+                "available": True,
+                "window_count": 1,
+                "current_url": "https://example.test/?q=ok",
+                "title": "Demo",
+                "dom_excerpt": "<html></html>",
+            },
+        )
+        self.assertIn("Variables (8)", final.variables_label.get_text())
+        self.assertIn("answer = 42", final.variables_label.get_text())
+        self.assertIn("password = ***", final.variables_label.get_text())
+        self.assertNotIn("should never show", final.variables_label.get_text())
+        self.assertIn("+6 more", final.variables_label.get_text())
+        self.assertIn("Browser: 1 tab", final.browser_label.get_text())
+        self.assertIn("https://example.test/?q=ok",
+                      final.browser_label.get_text())
+        self.assertIn("failure DOM excerpt captured",
+                      final.browser_label.get_text())
+
 
 if __name__ == "__main__":
     unittest.main()

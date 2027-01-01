@@ -11,6 +11,7 @@ from isoxya.browser.profiles.paths import (
     _LOCK, _SESSIONS, profile_dirs,
 )
 from isoxya.browser.profiles.sync import mark_dirty
+from isoxya.i18n import _
 
 
 def session_paths(name):
@@ -25,7 +26,7 @@ def session_paths(name):
         _data_dir, cache_dir = profile_dirs(name)
     except Exception as exc:
         raise ProfileSessionError(
-            f"Could not prepare the built-in profile '{name}': {exc}") from exc
+            _("Could not prepare the built-in profile '{name}': {exc}").format(name=(name), exc=(exc))) from exc
     return data_dir, cache_dir, os.path.join(data_dir, "cookies.sqlite")
 
 
@@ -50,7 +51,7 @@ def network_session(name):
         os.makedirs(cache_dir, exist_ok=True)
     except Exception as exc:
         raise ProfileSessionError(
-            f"Could not prepare the built-in profile '{name}': {exc}") from exc
+            _("Could not prepare the built-in profile '{name}': {exc}").format(name=(name), exc=(exc))) from exc
     mark_dirty(name, BUILTIN_TOKEN)
     key = (name, data_dir)
     with _LOCK:
@@ -60,13 +61,13 @@ def network_session(name):
         try:
             session = WebKit.NetworkSession.new(data_dir, cache_dir)
             if session is None:
-                raise RuntimeError("WebKit did not create a network session.")
+                raise RuntimeError(_("WebKit did not create a network session."))
             session.get_cookie_manager().set_persistent_storage(
                 cookie_db,
                 WebKit.CookiePersistentStorage.SQLITE,
             )
         except Exception as exc:
             raise ProfileSessionError(
-                f"Could not open the built-in profile '{name}': {exc}") from exc
+                _("Could not open the built-in profile '{name}': {exc}").format(name=(name), exc=(exc))) from exc
         _SESSIONS[key] = session
         return session

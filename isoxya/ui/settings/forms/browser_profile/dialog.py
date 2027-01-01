@@ -22,6 +22,7 @@ from isoxya.ui.settings.forms.browser_profile.profiles import (
 from isoxya.ui.settings.forms.browser_profile.subflow_call import (
     SubflowCallMixin,
 )
+from isoxya.i18n import _
 
 
 class WebDriverConfigDialog(
@@ -31,8 +32,8 @@ class WebDriverConfigDialog(
     # Sentinel entries in the profile dropdown: they open a flow instead of
     # selecting a profile.  The selector itself only lists imported .wsp
     # profiles from the profile library.
-    NEW_PROFILE_ITEM = "New Profile…"
-    IMPORT_FILE_ITEM = "Import from File…"
+    NEW_PROFILE_ITEM = _("New Profile…")
+    IMPORT_FILE_ITEM = _("Import from File…")
     SENTINEL_ITEMS = (NEW_PROFILE_ITEM, IMPORT_FILE_ITEM)
 
     # In "app" mode it edits application-wide execution and UI preferences;

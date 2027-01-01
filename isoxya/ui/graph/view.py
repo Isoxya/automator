@@ -16,6 +16,7 @@ from collections import OrderedDict
 
 import cairo
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -111,10 +112,10 @@ class GraphView(GraphInput, GraphSubflows, Gtk.Box):
 
         self.empty = Adw.StatusPage()
         self.empty.set_icon_name(Icon.ACTIONS)
-        self.empty.set_title("No Actions Yet")
+        self.empty.set_title(_("No Actions Yet"))
         self.empty.set_description(
-            "Add an action to start building the workflow here.")
-        add = Gtk.Button(label="Add Action")
+            _("Add an action to start building the workflow here."))
+        add = Gtk.Button(label=_("Add Action"))
         add.add_css_class("suggested-action")
         add.add_css_class("pill")
         add.set_halign(Gtk.Align.CENTER)
@@ -240,18 +241,18 @@ class GraphView(GraphInput, GraphSubflows, Gtk.Box):
         chrome.append(self.tool_button)
         chrome.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
         for icon, tooltip, handler in (
-                (Icon.ADD, "Add an Action Here",
+                (Icon.ADD, _("Add an Action Here"),
                  lambda *_a: self.add_here()),
-                (Icon.GRAPH_ARRANGE, "Arrange Cards Automatically",
+                (Icon.GRAPH_ARRANGE, _("Arrange Cards Automatically"),
                  lambda *_a: self.arrange())):
             chrome.append(self._tool(icon, tooltip, handler))
         chrome.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
         for icon, tooltip, handler in (
-                (Icon.ZOOM_OUT, "Zoom Out (-)",
+                (Icon.ZOOM_OUT, _("Zoom Out (-)"),
                  lambda *_a: self.zoom_by(1 / 1.25)),
-                (Icon.ZOOM_FIT, "Fit Everything (0)",
+                (Icon.ZOOM_FIT, _("Fit Everything (0)"),
                  lambda *_a: self.fit()),
-                (Icon.ZOOM_IN, "Zoom In (+)",
+                (Icon.ZOOM_IN, _("Zoom In (+)"),
                  lambda *_a: self.zoom_by(1.25))):
             chrome.append(self._tool(icon, tooltip, handler))
         self.controls = chrome
@@ -282,9 +283,9 @@ class GraphView(GraphInput, GraphSubflows, Gtk.Box):
                 Icon.GRAPH_SELECT if select
                 else Icon.GRAPH_MOVE)
             button.set_tooltip_text(
-                "Select Tool (V): drag a box; Ctrl/Shift-click to add cards"
+                _("Select Tool (V): drag a box; Ctrl/Shift-click to add cards")
                 if select else
-                "Grab Tool (H): drag to move the view")
+                _("Grab Tool (H): drag to move the view"))
         try:
             cursor = Gdk.Cursor.new_from_name(
                 self.area.get_display(), "default" if select else "grab")
@@ -299,7 +300,7 @@ class GraphView(GraphInput, GraphSubflows, Gtk.Box):
         name = getattr(self.host, "active_local_subflow", "")
         if name and crumbs:
             crumbs[0] = ("", name)
-            return [("@back", "Project")] + crumbs
+            return [("@back", _("Project"))] + crumbs
         return crumbs
 
     def _fill_bar(self):
@@ -313,7 +314,7 @@ class GraphView(GraphInput, GraphSubflows, Gtk.Box):
         last = len(crumbs) - 1
         for depth, (crumb_id, title) in enumerate(crumbs):
             if depth:
-                separator = Gtk.Label(label="›")
+                separator = Gtk.Label(label=_("›"))
                 separator.add_css_class("dim-label")
                 self.bar.append(separator)
             if depth == last:
@@ -325,7 +326,7 @@ class GraphView(GraphInput, GraphSubflows, Gtk.Box):
                 continue
             button = Gtk.Button(label=title)
             button.add_css_class("flat")
-            button.set_tooltip_text("Go back to " + title)
+            button.set_tooltip_text(_("Go back to {title}").format(title=title))
             if crumb_id == "@back":
                 button.connect(
                     "clicked", lambda _b: self.host.back_from_subflow())
@@ -409,7 +410,7 @@ class GraphView(GraphInput, GraphSubflows, Gtk.Box):
         self._build_failed_flag = True
         self._dirty = False
         self._cancel_gesture()
-        self._toast(f"The graph could not be built: {error}")
+        self._toast(_('The graph could not be built: {error}').format(error=(error)))
 
     def _apply_scene(self, scene):
         # A rebuilt scene replaces every card, so a menu opened for the old
@@ -426,7 +427,7 @@ class GraphView(GraphInput, GraphSubflows, Gtk.Box):
         self.index = scene.index
         editing = getattr(self.host, "editing_subflow", None)
         if callable(editing) and editing() and "@variables" in self.level.cards:
-            self.level.cards["@variables"].title = "Subflow variables"
+            self.level.cards["@variables"].title = _("Subflow variables")
         self._index_wires()
         if self.state.selected not in self.level.cards:
             self.state.selected = ""
@@ -522,7 +523,7 @@ class GraphView(GraphInput, GraphSubflows, Gtk.Box):
             self.open_container(card_id)
         elif card.calls:
             if not self.host.open_subflow(card.calls):
-                self._toast(f'There is no subflow called "{card.calls}".')
+                self._toast(_('There is no subflow called "{calls}".').format(calls=(card.calls)))
 
     def current_container(self):
         return self.path[-1] if self.path else ""
@@ -782,46 +783,44 @@ class GraphView(GraphInput, GraphSubflows, Gtk.Box):
         if hit is None:
             return ""
         if hit.kind == "wire":
-            return "Double-click to remove this connection."
+            return _("Double-click to remove this connection.")
         card = self.level.cards.get(hit.card)
         if hit.kind == "token":
-            return "A transient value. Click to promote it."
+            return _("A transient value. Click to promote it.")
         if card is None:
             return ""
         if hit.kind == "open":
             if card.calls:
-                return f"Open the subflow {card.calls}"
-            return "Open what is inside " + card.title
+                return _('Open the subflow {calls}').format(calls=(card.calls))
+            return _("Open what is inside {title}").format(title=card.title)
         if hit.kind == "flow_in":
-            return "Runs after the card that is wired here."
+            return _("Runs after the card that is wired here.")
         if hit.kind == "pin":
-            return ("Drag to a card to run it next, or drop on an empty "
-                    "place to add an action here.")
+            return (_("Drag to a card to run it next, or drop on an empty "
+                    "place to add an action here."))
         if hit.kind == "branch":
-            return "Double-click to edit this path."
+            return _("Double-click to edit this path.")
         if hit.kind == "port":
             return self._port_tooltip(card, hit.port)
         if card.kind == "start":
-            return "The first action runs after this."
+            return _("The first action runs after this.")
         if card.kind == "end":
-            return "The workflow ends here."
+            return _("The workflow ends here.")
         if card.editable:
-            return card.title + "\nDouble-click to edit"
+            return _("{title}\nDouble-click to edit").format(title=card.title)
         return card.title
 
     def _port_tooltip(self, card, port):
         if port.stub:
             if port.side == "out":
-                return (f"{port.title}\nNo variable yet. Drag to a "
-                        "variable to save the result there.")
-            return (f"{port.title}\nDrag a variable here to use it for "
-                    "this setting.")
+                return (_('{title}\nNo variable yet. Drag to a variable to save the result there.').format(title=(port.title)))
+            return (_('{title}\nDrag a variable here to use it for this setting.').format(title=(port.title)))
         name = port.root + port.label if port.parent is not None \
             else port.label
         lines = [f"{name} · {KIND_WORDS.get(port.kind, 'value')}"
                  + (f" {port.size}" if port.size else "")]
         if port.unresolved:
-            lines.append("Nothing sets this before the action runs.")
+            lines.append(_("Nothing sets this before the action runs."))
         readers = self._readers.get((card.id, port.key), [])
         if readers:
             names = []
@@ -831,20 +830,22 @@ class GraphView(GraphInput, GraphSubflows, Gtk.Box):
                 if title not in names:
                     names.append(title)
             more = len(names) - 4
-            shown = ", ".join(names[:4]) + (
-                f" and {more} more" if more > 0 else "")
-            lines.append(f"Read by {shown}")
+            shown = ", ".join(names[:4])
+            if more > 0:
+                shown = _("{names} and {more} more").format(
+                    names=shown, more=more)
+            lines.append(_('Read by {shown}').format(shown=(shown)))
         if port.parts or port.expanded:
-            lines.append("Click to hide its parts." if port.expanded
-                         else "Click to show the parts that are used.")
+            lines.append(_("Click to hide its parts.") if port.expanded
+                         else _("Click to show the parts that are used."))
         if port.external and card.kind not in ("source", "inputs", "outputs"):
-            lines.append("A project variable. Its wire shows when this "
-                         "card is selected or pointed at.")
+            lines.append(_("A project variable. Its wire shows when this "
+                         "card is selected or pointed at."))
         if port.side == "in" and port.owner:
-            lines.append("Drag from a variable here to read it instead.")
+            lines.append(_("Drag from a variable here to read it instead."))
         elif port.side == "in" and card.kind in ("source", "outputs"):
-            lines.append("Drag an action's result here to save it into "
-                         "this variable.")
+            lines.append(_("Drag an action's result here to save it into "
+                         "this variable."))
         elif port.side == "out" and port.owner:
-            lines.append("Drag to a variable to save the result there.")
+            lines.append(_("Drag to a variable to save the result there."))
         return "\n".join(lines)

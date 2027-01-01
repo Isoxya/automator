@@ -10,6 +10,7 @@ only decides; the notifier decides whether anyone is looking and sends it.
 import hashlib
 from dataclasses import dataclass
 
+from isoxya.i18n import _
 from isoxya.secrets import redact_text
 from isoxya.runs.status import (
     KIND_ATTENTION, KIND_FAILED, KIND_PROMPT, KIND_STOPPED, KIND_SUCCESS,
@@ -36,12 +37,12 @@ _FROM_STATUS = {
 }
 
 _TITLES = {
-    STARTED: "{name} started",
-    ATTENTION: "{name} needs your attention",
-    PROMPT: "{name} is waiting for your answer",
-    SUCCESS: "{name} finished",
-    FAILED: "{name} failed",
-    STOPPED: "{name} stopped",
+    STARTED: _("{name} started"),
+    ATTENTION: _("{name} needs your attention"),
+    PROMPT: _("{name} is waiting for your answer"),
+    SUCCESS: _("{name} finished"),
+    FAILED: _("{name} failed"),
+    STOPPED: _("{name} stopped"),
 }
 
 _URGENCY = {
@@ -80,7 +81,7 @@ def notice_key(path):
 
 def make_notice(key, name, kind, detail="", path=""):
     """A notice about the project called ``name``."""
-    title = _TITLES[kind].format(name=name or "A flow")
+    title = _TITLES[kind].format(name=name or _("A flow"))
     return Notice(key, kind, title, detail, _URGENCY[kind],
                   _BUTTONS.get(kind, ()) if path else (), path)
 
@@ -96,15 +97,18 @@ def notice_for(session, kind):
     # A notice leaves the application, so a secret a message quotes is cut.
     reason = first_line(redact_text(str(session.status_text or "")))
     if kind == STARTED:
-        detail = f"Started by {session.trigger}."
+        detail = _("Started by {trigger}.").format(trigger=session.trigger)
     elif kind == SUCCESS:
-        detail = f"Finished in {format_elapsed(session.elapsed())}."
+        detail = _("Finished in {duration}.").format(
+            duration=format_elapsed(session.elapsed()))
     elif kind == STOPPED:
-        detail = f"Stopped after {format_elapsed(session.elapsed())}."
+        detail = _("Stopped after {duration}.").format(
+            duration=format_elapsed(session.elapsed()))
     elif kind == FAILED:
-        detail = reason or "It failed."
+        detail = reason or _("It failed.")
     elif kind == ATTENTION:
-        detail = f"{reason or 'An action failed.'} Retry or skip it."
+        detail = _("{reason} Retry or skip it.").format(
+            reason=reason or _("An action failed."))
     else:
         detail = status.text
     return make_notice(notice_key(session.project_path), session.project_name,

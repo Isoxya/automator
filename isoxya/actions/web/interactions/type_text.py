@@ -5,24 +5,25 @@ from isoxya.actions.spec import (
     ActionSpec, LOCATOR, Param, ParamType,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Type_Text", "Browser - Page Interactions",
-        "Type text into the target input or editable element, sending "
-        "keystrokes in order. Existing content is kept unless it is cleared first.",
+        N_("Type text into the target input or editable element, sending "
+        "keystrokes in order. Existing content is kept unless it is cleared first."),
         (*LOCATOR,
-         Param("text", "Text to Type", ParamType.TEXT,
+         Param("text", N_("Text to Type"), ParamType.TEXT,
                placeholder="Hello, or @variable",
-               help="Literal text or an @variable holding text. Every "
+               help=N_("Literal text or an @variable holding text. Every "
                     "character is sent as a key event, so existing text stays "
                     "and new text is inserted at the caret. Use Press_Key for "
-                    "ENTER, TAB, or arrow keys.")),
-        catalog_summary="Type text into an element",
-        notes="Waits up to the project wait timeout for the element to be "
+                    "ENTER, TAB, or arrow keys."))),
+        catalog_summary=N_("Type text into an element"),
+        notes=N_("Waits up to the project wait timeout for the element to be "
               "clickable. It does not clear the field first, so type into an "
               "empty field or clear it beforehand. The target must be an "
               "editable input, textarea, or contenteditable element. "
-              "No result is stored.",
+              "No result is stored."),
     )
 
 from isoxya.actions.runtime.browser import EC, wait_for

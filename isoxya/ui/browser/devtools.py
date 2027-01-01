@@ -2,6 +2,7 @@
 """Docking and controlling the embedded browser's developer tools."""
 
 from gi.repository import Adw, GLib
+from isoxya.i18n import _
 
 
 class BrowserDevtoolsMixin:
@@ -218,8 +219,8 @@ class BrowserDevtoolsMixin:
         except Exception:
             pass
         button.set_tooltip_text(
-            "Close Developer Tools (Web Inspector)" if opened
-            else "Open Developer Tools (Web Inspector)")
+            _("Close Developer Tools (Web Inspector)") if opened
+            else _("Open Developer Tools (Web Inspector)"))
 
     def _open_browser_devtools(self, inspector):
         self._track_browser_inspector(inspector)
@@ -263,7 +264,7 @@ class BrowserDevtoolsMixin:
             except Exception:
                 pass
             toast = Adw.Toast.new(
-                "Developer Tools are only available in the embedded browser.")
+                _("Developer Tools are only available in the embedded browser."))
             self.toast_overlay.add_toast(toast)
             return
         try:

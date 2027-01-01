@@ -5,6 +5,7 @@ import copy
 import weakref
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -100,13 +101,13 @@ class BrowserProfileConfigMixin:
             row.set_text(old_label)
             report_status_error(
                 self, PROJECT_RESOLUTION_ERROR,
-                heading="Invalid Project Resolution")
+                heading=_("Invalid Project Resolution"))
             dialog = Adw.MessageDialog(
                 transient_for=getattr(self, "parent_window", None) or self,
-                heading="Invalid Project Resolution",
+                heading=_("Invalid Project Resolution"),
                 body=PROJECT_RESOLUTION_ERROR,
             )
-            dialog.add_response("ok", "OK")
+            dialog.add_response("ok", _("OK"))
             dialog.set_default_response("ok")
             dialog.set_close_response("ok")
             dialog.present()
@@ -317,9 +318,11 @@ class BrowserProfileConfigMixin:
                 self.project_name = str(name_getter() or "")
                 self._set_name_text(self.project_name)
                 self.set_title(
-                    f"Configure — Subflow: {self.project_name}"
+                    _("Configure — Subflow: {name}").format(
+                        name=self.project_name)
                     if getattr(self, "is_subflow", False)
-                    else f"Configure — {self.project_name}")
+                    else _("Configure — {name}").format(
+                        name=self.project_name))
                 self.project_path = str(
                     getattr(parent, "state_file_path", "") or "")
             locked_getter = getattr(parent, "edits_locked", None)
@@ -475,13 +478,13 @@ class BrowserProfileConfigMixin:
     def on_reset_settings_clicked(self, button):
         confirm_dialog = Adw.MessageDialog(
             transient_for=self,
-            heading="Restore Default Settings?",
-            body="This resets AI, execution, recorder, and interface settings "
+            heading=_("Restore Default Settings?"),
+            body=_("This resets AI, execution, recorder, and interface settings "
                  "and removes saved AI API keys. Projects, browser profiles, "
-                 "recent projects, and custom provider files are kept."
+                 "recent projects, and custom provider files are kept.")
         )
-        confirm_dialog.add_response("cancel", "Cancel")
-        confirm_dialog.add_response("restore", "Restore Settings")
+        confirm_dialog.add_response("cancel", _("Cancel"))
+        confirm_dialog.add_response("restore", _("Restore Settings"))
         confirm_dialog.set_response_appearance(
             "restore", Adw.ResponseAppearance.DESTRUCTIVE)
 
@@ -496,14 +499,14 @@ class BrowserProfileConfigMixin:
     def on_reset_clicked(self, button):
         confirm_dialog = Adw.MessageDialog(
             transient_for=self,
-            heading="Reset Application?",
-            body="This permanently deletes all Isoxya data: imported "
+            heading=_("Reset Application?"),
+            body=_("This permanently deletes all Isoxya data: imported "
                  "projects and their subflows, browser profiles, settings, "
                  "and saved secrets. A backup of your Isoxya data is saved "
-                 "to Downloads first."
+                 "to Downloads first.")
         )
-        confirm_dialog.add_response("cancel", "Cancel")
-        confirm_dialog.add_response("reset", "Reset Everything")
+        confirm_dialog.add_response("cancel", _("Cancel"))
+        confirm_dialog.add_response("reset", _("Reset Everything"))
         confirm_dialog.set_response_appearance("reset", Adw.ResponseAppearance.DESTRUCTIVE)
 
         def on_response(dialog, response_id):

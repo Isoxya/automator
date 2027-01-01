@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -190,13 +191,13 @@ def create_browser_sidebar_widget(parent_window):
         orientation=Gtk.Orientation.VERTICAL, spacing=0)
     record_group.add_css_class("linked")
     parent_window.record_btn = Gtk.Button(icon_name=Icon.RECORD)
-    parent_window.record_btn.set_tooltip_text("Record Actions")
+    parent_window.record_btn.set_tooltip_text(_("Record Actions"))
     parent_window.record_btn.connect("clicked", parent_window.on_record_clicked)
     record_group.append(parent_window.record_btn)
 
     parent_window.record_mode_btn = Gtk.Button(icon_name=Icon.DOWN)
     parent_window.record_mode_btn.add_css_class("browser-tool-dropdown")
-    parent_window.record_mode_btn.set_tooltip_text("Recorder mode")
+    parent_window.record_mode_btn.set_tooltip_text(_("Recorder mode"))
     record_mode_popover = Gtk.Popover()
     record_mode_popover.set_parent(parent_window.record_mode_btn)
     record_mode_popover.set_position(Gtk.PositionType.BOTTOM)
@@ -229,7 +230,7 @@ def create_browser_sidebar_widget(parent_window):
     eyedropper_group.add_css_class("linked")
     parent_window.eyedropper_btn = Gtk.Button(icon_name=Icon.EYEDROPPER)
     parent_window.eyedropper_btn.set_tooltip_text(
-        "Eyedropper: Click an element to copy its locator")
+        _("Eyedropper: Click an element to copy its locator"))
     parent_window.eyedropper_btn.connect(
         "clicked", parent_window.on_eyedropper_clicked)
     eyedropper_group.append(parent_window.eyedropper_btn)
@@ -238,7 +239,7 @@ def create_browser_sidebar_widget(parent_window):
     parent_window.eyedropper_selector_btn.add_css_class(
         "browser-tool-dropdown")
     parent_window.eyedropper_selector_btn.set_tooltip_text(
-        "Eyedropper selector type")
+        _("Eyedropper selector type"))
     selector_popover = Gtk.Popover()
     selector_popover.set_parent(parent_window.eyedropper_selector_btn)
     selector_popover.set_position(Gtk.PositionType.BOTTOM)
@@ -269,7 +270,7 @@ def create_browser_sidebar_widget(parent_window):
     parent_window.coordinate_picker_btn = Gtk.Button(
         icon_name=Icon.CROSSHAIR)
     parent_window.coordinate_picker_btn.set_tooltip_text(
-        "Pick Coordinate: Click the page to copy X or Y")
+        _("Pick Coordinate: Click the page to copy X or Y"))
     parent_window.coordinate_picker_btn.connect(
         "clicked", parent_window.on_coordinate_picker_clicked)
     coordinate_group.append(parent_window.coordinate_picker_btn)
@@ -279,7 +280,7 @@ def create_browser_sidebar_widget(parent_window):
     parent_window.coordinate_picker_axis_btn.add_css_class(
         "browser-tool-dropdown")
     parent_window.coordinate_picker_axis_btn.set_tooltip_text(
-        "Coordinate picker axis")
+        _("Coordinate picker axis"))
     axis_popover = Gtk.Popover()
     axis_popover.set_parent(parent_window.coordinate_picker_axis_btn)
     axis_popover.set_position(Gtk.PositionType.BOTTOM)
@@ -310,7 +311,7 @@ def create_browser_sidebar_widget(parent_window):
     hide_element_group.add_css_class("linked")
     parent_window.hide_element_btn = Gtk.Button(icon_name=Icon.HIDE)
     parent_window.hide_element_btn.set_tooltip_text(
-        "Hide Element: Click an element to hide it")
+        _("Hide Element: Click an element to hide it"))
     parent_window.hide_element_btn.connect(
         "clicked", parent_window.on_hide_element_clicked)
     hide_element_group.append(parent_window.hide_element_btn)
@@ -319,7 +320,7 @@ def create_browser_sidebar_widget(parent_window):
     parent_window.hide_element_list_btn.add_css_class(
         "browser-tool-dropdown")
     parent_window.hide_element_list_btn.set_tooltip_text(
-        "Hidden elements on this page")
+        _("Hidden elements on this page"))
     hide_element_popover = Gtk.Popover()
     hide_element_popover.set_parent(parent_window.hide_element_list_btn)
     hide_element_popover.set_position(Gtk.PositionType.BOTTOM)
@@ -353,7 +354,7 @@ def create_browser_sidebar_widget(parent_window):
     parent_window.browser_viewport_btn = Gtk.ToggleButton(icon_name=Icon.DISPLAY)
     parent_window.browser_viewport_btn.add_css_class("flat")
     parent_window.browser_viewport_btn.set_tooltip_text(
-        "Browser Viewport: fit the browser panel")
+        _("Browser Viewport: fit the browser panel"))
     parent_window.browser_viewport_btn.connect(
         "toggled", parent_window.on_browser_viewport_btn_toggled)
     browser_status_bar.append(parent_window.browser_viewport_btn)
@@ -362,7 +363,7 @@ def create_browser_sidebar_widget(parent_window):
         icon_name=Icon.CODE)
     parent_window.browser_devtools_btn.add_css_class("flat")
     parent_window.browser_devtools_btn.set_tooltip_text(
-        "Open Developer Tools (Web Inspector)")
+        _("Open Developer Tools (Web Inspector)"))
     parent_window.browser_devtools_btn.connect(
         "clicked", parent_window.on_browser_devtools_clicked)
     browser_status_bar.append(parent_window.browser_devtools_btn)

@@ -5,17 +5,18 @@ from isoxya.actions.spec import (
     ActionSpec,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
     "Delete_All_Cookies", "Browser - Cookies",
-    "Delete all cookies visible to the current browser session. Site data "
-    "such as localStorage, IndexedDB, and cached files is left unchanged.",
+    N_("Delete all cookies visible to the current browser session. Site data "
+    "such as localStorage, IndexedDB, and cached files is left unchanged."),
     (),
-    catalog_summary="Delete all browser cookies",
-    notes="Clears cookies for the browser session, so logged-in sessions end. "
+    catalog_summary=N_("Delete all browser cookies"),
+    notes=N_("Clears cookies for the browser session, so logged-in sessions end. "
           "It does not clear localStorage, IndexedDB, cached files, or HTTP "
           "authentication state. Use Delete_Cookie to remove one named "
-          "cookie. No result is stored.",
+          "cookie. No result is stored."),
 )
 
 from isoxya.actions.runtime.browser import require_driver

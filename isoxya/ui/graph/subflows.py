@@ -8,6 +8,7 @@ gi.require_version("Gtk", "4.0")
 
 from gi.repository import GLib
 
+from isoxya.i18n import _, ngettext
 from isoxya.graph import subflow_ops
 from isoxya.graph.edit import GraphEditError
 from isoxya.projects.core.local_subflows import is_local
@@ -53,8 +54,9 @@ class GraphSubflows:
         except GraphEditError as exc:
             self._toast(exc)
             return
-        self._toast(f"Removed {count} unused subflow"
-                    f"{'s' if count != 1 else ''}.")
+        self._toast(ngettext(
+            "Removed {count} unused subflow.",
+            "Removed {count} unused subflows.", count).format(count=count))
 
     # -- menu entries ------------------------------------------------------------------ #
     def call_menu_items(self, card):
@@ -64,20 +66,22 @@ class GraphSubflows:
             return []
         name = str(subflow.get("name") or "")
         if is_local(subflow):
-            return [("Rename Subflow…", lambda: self.host.rename_subflow(name))]
+            return [(_("Rename Subflow…"),
+                     lambda: self.host.rename_subflow(name))]
         return []
 
     def canvas_subflow_items(self):
         """Entries on empty canvas: this project's subflows."""
         records = list(self.target.local_subflows)
-        items = [("New Subflow…", self.host.new_subflow)]
-        items += [(f"Open Subflow: {record['name']}",
-                  lambda n=record["name"]: self.host.open_local_subflow(n))
-                 for record in records]
+        items = [(_("New Subflow…"), self.host.new_subflow)]
+        items += [(_("Open Subflow: {name}").format(name=record["name"]),
+                   lambda n=record["name"]: self.host.open_local_subflow(n))
+                  for record in records]
         spare = subflow_ops.unused(self.target)
         if spare:
             items.append((
-                f"Delete Unused Subflows ({len(spare)})",
+                _("Delete Unused Subflows ({count})").format(
+                    count=len(spare)),
                 self.delete_unused_subflows))
         return items
 
@@ -86,6 +90,6 @@ class GraphSubflows:
                 and card.kind != "note"):
             return []
         count = len(self.picked_ids(card))
-        label = ("Extract to Subflow…" if count == 1
-                 else f"Extract {count} Cards to Subflow…")
+        label = (_("Extract to Subflow…") if count == 1
+                 else _("Extract {count} Cards to Subflow…").format(count=count))
         return [(label, lambda: self.extract_picked(card))]

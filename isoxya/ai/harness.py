@@ -653,26 +653,25 @@ class ThoughtRequirementGuard:
             self.write_count += 1
 
 
-def capture_guard_state(failures=None, selectors=None, prewrite=None,
-                        thoughts=None, thought_required=None, transient=None,
-                        state=None):
+def capture_guard_state(failures=None, selectors=None, prewrite=None, thoughts=None,
+                        thought_required=None, transient=None, batches=None, state=None):
     """Copy every guard's counters into one serializable state."""
     state = state.copy() if isinstance(state, GuardState) else GuardState()
     for guard in (failures, selectors, prewrite, thoughts,
-                  thought_required, transient):
+                  thought_required, transient, batches):
         save = getattr(guard, "save_state", None)
         if callable(save):
             save(state)
     return state
 
 
-def restore_guard_state(state, failures=None, selectors=None, prewrite=None,
-                        thoughts=None, thought_required=None, transient=None):
+def restore_guard_state(state, failures=None, selectors=None, prewrite=None, thoughts=None,
+                        thought_required=None, transient=None, batches=None):
     """Restore guard counters from a checkpoint-derived state."""
     state = state if isinstance(state, GuardState) else GuardState.from_dict(
         state)
     for guard in (failures, selectors, prewrite, thoughts,
-                  thought_required, transient):
+                  thought_required, transient, batches):
         restore = getattr(guard, "restore_state", None)
         if callable(restore):
             restore(state)

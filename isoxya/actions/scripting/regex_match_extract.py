@@ -7,6 +7,7 @@ from isoxya.actions.registry import action
 from isoxya.actions.spec import (
     ActionSpec, Param, ParamType, save_to,
 )
+from isoxya.i18n import N_
 
 REGEX_OPERATIONS = (
     "Match first",
@@ -24,70 +25,70 @@ GROUP_OPERATIONS = ("Extract group", "Extract all groups")
 
 SPEC = ActionSpec(
     "RegEx", "Variables & Data",
-    "Search, extract, replace, split, test, or count with a Python regular "
+    N_("Search, extract, replace, split, test, or count with a Python regular "
     "expression. Each operation chooses the shape it saves: text, a list, a "
-    "number, or true/false.",
+    "number, or true/false."),
     (
-        Param("operation", "Operation", ParamType.SELECT,
+        Param("operation", N_("Operation"), ParamType.SELECT,
               options=REGEX_OPERATIONS, default="Extract group",
-              help="What to do with the pattern. Match first and Extract "
+              help=N_("What to do with the pattern. Match first and Extract "
                    "group save text; Match all and Extract all groups save "
                    "a list; Split saves a list; Test saves true/false; "
                    "Count saves a number; Replace saves text; Escape turns "
-                   "Input Text into a literal regex pattern."),
-        Param("pattern", "Regular Expression Pattern", ParamType.TEXT,
+                   "Input Text into a literal regex pattern.")),
+        Param("pattern", N_("Regular Expression Pattern"), ParamType.TEXT,
               placeholder=r"Order #(\d+)",
-              help="Python regular expression, for example Order #(\\d+) "
+              help=N_("Python regular expression, for example Order #(\\d+) "
                    "to capture the digits. Use parentheses for capture "
                    "groups, and the whole setting may be an @variable "
-                   "holding the pattern. Ignored by Escape."),
-        Param("text", "Input Text", ParamType.TEXT,
-              placeholder="The text to search, or @variable",
-              help="Text to search, replace, split, or escape, or an "
+                   "holding the pattern. Ignored by Escape.")),
+        Param("text", N_("Input Text"), ParamType.TEXT,
+              placeholder=N_("The text to search, or @variable"),
+              help=N_("Text to search, replace, split, or escape, or an "
                    "@variable that holds it. Numbers and other values are "
-                   "converted to text before matching."),
-        Param("group", "Capture Group Index", ParamType.INTEGER,
+                   "converted to text before matching.")),
+        Param("group", N_("Capture Group Index"), ParamType.INTEGER,
               required=False, default="0", placeholder="0",
-              help="Zero-based capture group number to save: 0 is the whole "
+              help=N_("Zero-based capture group number to save: 0 is the whole "
                    "match, 1 is the first parenthesized group. If the "
                    "pattern has fewer groups than this number, the whole "
-                   "match is saved instead. Used by the Extract operations.",
+                   "match is saved instead. Used by the Extract operations."),
               visible_when=(("operation", GROUP_OPERATIONS),)),
-        Param("replacement", "Replace With", ParamType.TEXT,
+        Param("replacement", N_("Replace With"), ParamType.TEXT,
               required=False, default="",
               placeholder=r"\1",
-              help="Replacement text for Replace. It may use backreferences "
-                   "such as \\1, and an @variable is read before replacing.",
+              help=N_("Replacement text for Replace. It may use backreferences "
+                   "such as \\1, and an @variable is read before replacing."),
               visible_when=(("operation", ("Replace",)),)),
-        Param("count", "Max Replacements or Splits", ParamType.INTEGER,
+        Param("count", N_("Max Replacements or Splits"), ParamType.INTEGER,
               required=False, default=0, placeholder="0",
-              help="For Replace, the maximum number of replacements; 0 "
+              help=N_("For Replace, the maximum number of replacements; 0 "
                    "replaces every match. For Split, the maximum number of "
-                   "splits; 0 splits at every match.",
+                   "splits; 0 splits at every match."),
               visible_when=(("operation", ("Replace", "Split")),)),
-        Param("ignore_case", "Ignore Case", ParamType.BOOLEAN,
+        Param("ignore_case", N_("Ignore Case"), ParamType.BOOLEAN,
               required=False, default=False, advanced=True,
-              help="Match letters without regard to uppercase or lowercase."),
-        Param("multiline", "Multiline (^ and $ per line)", ParamType.BOOLEAN,
+              help=N_("Match letters without regard to uppercase or lowercase.")),
+        Param("multiline", N_("Multiline (^ and $ per line)"), ParamType.BOOLEAN,
               required=False, default=False, advanced=True,
-              help="Let ^ and $ match at the start and end of every line."),
-        Param("dotall", "Dot Matches Newline", ParamType.BOOLEAN,
+              help=N_("Let ^ and $ match at the start and end of every line.")),
+        Param("dotall", N_("Dot Matches Newline"), ParamType.BOOLEAN,
               required=False, default=False, advanced=True,
-              help="Let . match newline characters as well as other text."),
-        Param("verbose", "Verbose Pattern", ParamType.BOOLEAN,
+              help=N_("Let . match newline characters as well as other text.")),
+        Param("verbose", N_("Verbose Pattern"), ParamType.BOOLEAN,
               required=False, default=False, advanced=True,
-              help="Ignore whitespace and # comments in the pattern, so a "
-                   "long expression can be written over several lines."),
-        save_to("Save result into variable name", default="regex_result"),
+              help=N_("Ignore whitespace and # comments in the pattern, so a "
+                   "long expression can be written over several lines.")),
+        save_to(N_("Save result into variable name"), default="regex_result"),
     ),
-    catalog_summary="Search, extract, replace, split, or count with RegEx",
-    notes="The operation chooses the saved value: Match first, Extract "
+    catalog_summary=N_("Search, extract, replace, split, or count with RegEx"),
+    notes=N_("The operation chooses the saved value: Match first, Extract "
           "group, Replace, and Escape save text; Match all, Extract all "
           "groups, and Split save a list; Test saves true/false; Count saves "
           "a number. When an Extract group number is larger than the "
           "pattern's group count, the whole match is saved instead. An "
           "invalid pattern fails the action. The flags apply to every "
-          "operation except Escape.",
+          "operation except Escape."),
 )
 
 

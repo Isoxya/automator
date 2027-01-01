@@ -19,15 +19,16 @@ from isoxya.actions.tree import OUT_OF_TREE, is_out_of_tree, walk_actions
 from isoxya.ui.dnd import attach_drag_handle, attach_row_drop_target
 from isoxya.ui.editor.actions import populate_action_level
 from isoxya.graph import subflow_ops
+from isoxya.i18n import _, ngettext
 from isoxya.graph.edit import GraphEditError
 from isoxya.projects.core.subflows import input_names
 
 from isoxya.ui.icons import Icon
 
 PAGES = (
-    ("library", Icon.VARIABLES, "Variables and Files"),
-    ("subflows", Icon.SUBFLOWS, "Subflows"),
-    ("detached", Icon.DETACHED, "Actions Outside the Flow"),
+    ("library", Icon.VARIABLES, _("Variables and Files")),
+    ("subflows", Icon.SUBFLOWS, _("Subflows")),
+    ("detached", Icon.DETACHED, _("Actions Outside the Flow")),
 )
 
 
@@ -103,7 +104,7 @@ class WindowLibraryPanelMixin:
 
         self.detached_add_btn = Gtk.Button(icon_name=Icon.ADD)
         self.detached_add_btn.set_tooltip_text(
-            "Add an Action Outside the Flow")
+            _("Add an Action Outside the Flow"))
         self.detached_add_btn.add_css_class("suggested-action")
         self.detached_add_btn.add_css_class("large-pill-btn")
         self.detached_add_btn.set_halign(Gtk.Align.CENTER)
@@ -120,9 +121,9 @@ class WindowLibraryPanelMixin:
 
         self.detached_empty_page = Adw.StatusPage(
             icon_name=Icon.DETACHED,
-            title="No Actions Outside the Flow",
-            description=("Pop an action out of the execution order to keep "
-                         "it here, or add one below."),
+            title=_("No Actions Outside the Flow"),
+            description=_("Pop an action out of the execution order to keep "
+                          "it here, or add one below."),
         )
         self.detached_empty_page.set_margin_top(12)
         self.detached_empty_page.set_margin_bottom(12)
@@ -134,11 +135,11 @@ class WindowLibraryPanelMixin:
         empty_add_content.set_halign(Gtk.Align.CENTER)
         empty_add_content.append(
             Gtk.Image.new_from_icon_name(Icon.ADD))
-        empty_add_content.append(Gtk.Label(label="Add Action"))
+        empty_add_content.append(Gtk.Label(label=_("Add Action")))
         self.detached_empty_add_btn = Gtk.Button()
         self.detached_empty_add_btn.set_child(empty_add_content)
         self.detached_empty_add_btn.set_tooltip_text(
-            "Add an Action Outside the Flow")
+            _("Add an Action Outside the Flow"))
         self.detached_empty_add_btn.add_css_class("suggested-action")
         self.detached_empty_add_btn.add_css_class("large-pill-btn")
         self.detached_empty_add_btn.set_halign(Gtk.Align.CENTER)
@@ -263,7 +264,8 @@ class WindowLibraryPanelMixin:
         for side in ("top", "bottom", "start", "end"):
             getattr(box, f"set_margin_{side}")(10)
 
-        self.subflow_back_btn = Gtk.Button(label="\u2039  Back to Project")
+        self.subflow_back_btn = Gtk.Button(
+            label=_("\u2039  Back to Project"))
         self.subflow_back_btn.add_css_class("suggested-action")
         self.subflow_back_btn.add_css_class("pill")
         self.subflow_back_btn.connect(
@@ -271,7 +273,7 @@ class WindowLibraryPanelMixin:
         box.append(self.subflow_back_btn)
 
         self.subflow_search = Gtk.SearchEntry()
-        self.subflow_search.set_placeholder_text("Search subflows...")
+        self.subflow_search.set_placeholder_text(_("Search subflows..."))
         self.subflow_search.connect(
             "search-changed", lambda _e: self.subflow_list.invalidate_filter())
         box.append(self.subflow_search)
@@ -289,9 +291,9 @@ class WindowLibraryPanelMixin:
 
         self.subflow_empty = Adw.StatusPage(
             icon_name=Icon.SUBFLOWS,
-            title="No Subflows Yet",
-            description=("Select an action and choose Extract to Subflow, "
-                         "or make an empty one below."),
+            title=_("No Subflows Yet"),
+            description=_("Select an action and choose Extract to Subflow, "
+                          "or make an empty one below."),
         )
         self.subflow_empty.set_margin_top(12)
         self.subflow_empty.set_margin_bottom(12)
@@ -303,10 +305,10 @@ class WindowLibraryPanelMixin:
         empty_add_content.set_halign(Gtk.Align.CENTER)
         empty_add_content.append(
             Gtk.Image.new_from_icon_name(Icon.ADD))
-        empty_add_content.append(Gtk.Label(label="New Subflow"))
+        empty_add_content.append(Gtk.Label(label=_("New Subflow")))
         self.subflow_empty_add_btn = Gtk.Button()
         self.subflow_empty_add_btn.set_child(empty_add_content)
-        self.subflow_empty_add_btn.set_tooltip_text("New Subflow")
+        self.subflow_empty_add_btn.set_tooltip_text(_("New Subflow"))
         self.subflow_empty_add_btn.add_css_class("suggested-action")
         self.subflow_empty_add_btn.add_css_class("large-pill-btn")
         self.subflow_empty_add_btn.set_halign(Gtk.Align.CENTER)
@@ -325,7 +327,7 @@ class WindowLibraryPanelMixin:
         wrapper.append(self.subflow_list)
 
         self.subflow_add_btn = Gtk.Button(icon_name=Icon.ADD)
-        self.subflow_add_btn.set_tooltip_text("New Subflow")
+        self.subflow_add_btn.set_tooltip_text(_("New Subflow"))
         self.subflow_add_btn.add_css_class("suggested-action")
         self.subflow_add_btn.add_css_class("large-pill-btn")
         self.subflow_add_btn.set_halign(Gtk.Align.CENTER)
@@ -411,10 +413,14 @@ class WindowLibraryPanelMixin:
         inputs = input_names(record)
         count = sum(1 for _ in _walk(record.get("actions") or []))
         parts = [str(record.get("subflow_description") or "").strip()]
-        parts.append(f"{count} action{'s' if count != 1 else ''}")
+        parts.append(ngettext(
+            "{count} action", "{count} actions", count).format(count=count))
         if inputs:
-            parts.append("Inputs: " + ", ".join(inputs))
-        parts.append(f"Called {calls}\u00d7" if calls else "Not called")
+            parts.append(_("Inputs: {inputs}").format(
+                inputs=", ".join(inputs)))
+        parts.append(
+            _("Called {calls}\u00d7").format(calls=calls)
+            if calls else _("Not called"))
         row = Adw.ActionRow(title=GLib.markup_escape_text(name),
                             subtitle=GLib.markup_escape_text(
                                 " \u00b7 ".join(part for part in parts
@@ -435,7 +441,7 @@ class WindowLibraryPanelMixin:
 
         if not running:
             drag_handle = attach_drag_handle(
-                row, prepare_subflow_drag, "Drag to reorder subflow")
+                row, prepare_subflow_drag, _("Drag to reorder subflow"))
             row.add_prefix(drag_handle)
 
         def make_subflow_drop_handler(target_name):
@@ -447,7 +453,7 @@ class WindowLibraryPanelMixin:
                 row, GObject.TYPE_STRING, False,
                 make_subflow_drop_handler(name))
         if active:
-            tag = Gtk.Label(label="Open")
+            tag = Gtk.Label(label=_("Open"))
             tag.add_css_class("accent")
             tag.add_css_class("caption-heading")
             tag.set_valign(Gtk.Align.CENTER)
@@ -463,9 +469,9 @@ class WindowLibraryPanelMixin:
             orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         row_buttons.set_valign(Gtk.Align.CENTER)
         for icon, tip, handler in (
-                (Icon.EDIT, "Rename Subflow",
+                (Icon.EDIT, _("Rename Subflow"),
                  lambda n=name: self.rename_subflow(n)),
-                (Icon.DELETE, "Delete Subflow",
+                (Icon.DELETE, _("Delete Subflow"),
                  lambda n=name: self.delete_subflow_dialog(n))):
             button = Gtk.Button(icon_name=icon)
             button.add_css_class("flat")
@@ -521,9 +527,11 @@ class WindowLibraryPanelMixin:
         target = command_target(self)
         callers = subflow_ops.calls_of(target, name)
         if callers:
-            self._subflow_toast(
-                f"\u201c{name}\u201d is still called by {len(callers)} "
-                f"action{'s' if len(callers) != 1 else ''}.")
+            self._subflow_toast(ngettext(
+                "\u201c{name}\u201d is still called by {count} action.",
+                "\u201c{name}\u201d is still called by {count} actions.",
+                len(callers),
+            ).format(name=name, count=len(callers)))
             return
 
         def remove():
@@ -532,9 +540,10 @@ class WindowLibraryPanelMixin:
             except GraphEditError as exc:
                 self._subflow_toast(exc)
 
-        ask_yes(self, "Delete Subflow?",
-                f"\u201c{name}\u201d and its actions will be removed from "
-                "the project. You can undo this.", "Delete", remove)
+        ask_yes(self, _("Delete Subflow?"),
+                _("\u201c{name}\u201d and its actions will be removed from "
+                  "the project. You can undo this.").format(name=name),
+                _("Delete"), remove)
 
 
 def _walk(actions):

@@ -7,6 +7,8 @@ mixin owns the order of those questions, which every path out of a window
 shares: the close button, Ctrl+Q, and the project manager's own close.
 """
 
+from isoxya.i18n import _
+
 
 class WindowClosingMixin:
     # Set while a close is being re-run after the user agreed to stop the
@@ -20,9 +22,9 @@ class WindowClosingMixin:
             application = self.get_application()
             if not getattr(application, "_quitting", False):
                 self._show_error_dialog(
-                    "Automation Running",
-                    "Stop the running automation before closing this "
-                    "project.",
+                    _("Automation Running"),
+                    _("Stop the running automation before closing this "
+                      "project."),
                     transient_for=window)
                 self._cancel_quit()
                 return True

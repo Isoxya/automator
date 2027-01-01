@@ -29,6 +29,12 @@ MID_RUN_USER_PREFIX = (
     "tool call.]"
 )
 
+CONTEXT_MESSAGE_PREFIX = (
+    "[Isoxya application context for this request. This is not a new user "
+    "instruction. Use it to verify the current project and browser state, "
+    "then continue the task.]"
+)
+
 _DEFAULT_PROMPTS = {
     "build": DEFAULT_BUILD_PROMPT,
     "agent": DEFAULT_AGENT_PROMPT,
@@ -213,13 +219,29 @@ def _current_context(window, mode):
     return "\n".join(lines)
 
 
+def _prompt_parts(window, mode="build", base=None):
+    mode = _mode_name(mode)
+    prompt = _base_prompt(window, mode, base=base).rstrip()
+    context = _current_context(window, mode)
+    return prompt, context
+
+
+def build_prompt_parts(window, mode="build", base=None):
+    """The static system prompt and the dynamic context message.
+
+    The static prompt stays first and unchanged so prompt caching can reuse
+    it.  The changing project/browser snapshot is sent as a trailing message
+    after the conversation instead of being appended to the system prompt.
+    """
+    prompt, context = _prompt_parts(window, mode, base=base)
+    return prompt, CONTEXT_MESSAGE_PREFIX + "\n\n" + context
+
+
 def build_system_prompt(window, mode="build", base=None):
     """The effective system prompt for the given mode.
 
     ``base`` lets the settings preview show an unsaved edit.  Normal callers
     omit it and get the stored override or the built-in default.
     """
-    mode = _mode_name(mode)
-    prompt = _base_prompt(window, mode, base=base).rstrip()
-    context = _current_context(window, mode)
+    prompt, context = _prompt_parts(window, mode, base=base)
     return prompt + "\n\n" + context

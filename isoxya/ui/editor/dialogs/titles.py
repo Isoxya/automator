@@ -7,14 +7,13 @@ dialogs show it the way a sentence would (``Open URL``).
 
 
 def action_title(name):
-    """The readable form of an action identifier.
+    """The readable, localized form of an action identifier.
 
     An action an extension provides has a title of its own.
     """
-    from isoxya.actions.registry import display_title
+    from isoxya.actions.localization import action_title as localized_title
 
-    return display_title(name) or " ".join(
-        str(name or "").replace("_", " ").split())
+    return localized_title(name)
 
 
 def matches(query, *texts):

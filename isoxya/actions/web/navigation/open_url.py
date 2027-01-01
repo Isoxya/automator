@@ -5,24 +5,25 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Open_URL", "Browser - Navigation & Tabs",
-        "Open an absolute URL in the current tab, starting the browser if none is open. "
-        "Waits for the page load to finish and leaves the new page in the active tab.",
+        N_("Open an absolute URL in the current tab, starting the browser if none is open. "
+        "Waits for the page load to finish and leaves the new page in the active tab."),
         (
-            Param("url", "Target URL", ParamType.TEXT,
+            Param("url", N_("Target URL"), ParamType.TEXT,
                   placeholder="https://example.com",
-                  help="An absolute URL including http:// or https://. A "
+                  help=N_("An absolute URL including http:// or https://. A "
                        "literal value or an @variable that holds the URL is "
-                       "accepted. The browser starts automatically when needed."),
+                       "accepted. The browser starts automatically when needed.")),
         ),
-        catalog_summary="Open a URL in the active tab",
-        notes="This is usually the first browser action; it starts the browser "
+        catalog_summary=N_("Open a URL in the active tab"),
+        notes=N_("This is usually the first browser action; it starts the browser "
               "when no session is open. The page load is waited for, so later "
               "actions see the loaded document, but JavaScript content may "
               "still render afterwards. Use Open_New_Tab when the current page "
-              "must stay open. Navigating resets any frame context to the top page.",
+              "must stay open. Navigating resets any frame context to the top page."),
     )
 
 from isoxya.actions.runtime.browser import start_driver

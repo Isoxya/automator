@@ -5,31 +5,32 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType, save_to,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Wait_for_Condition", "Browser - Extraction & Waits",
-        "Poll a JavaScript predicate in the active page or current frame until "
-        "it returns a truthy value, or fail on timeout.",
+        N_("Poll a JavaScript predicate in the active page or current frame until "
+        "it returns a truthy value, or fail on timeout."),
         (
-            Param("condition", "JavaScript Condition", ParamType.CODE,
+            Param("condition", N_("JavaScript Condition"), ParamType.CODE,
                   placeholder="return document.querySelector('#ready') != null;",
-                  help="JavaScript evaluated in the current page or frame. It "
+                  help=N_("JavaScript evaluated in the current page or frame. It "
                        "must return a truthy value to finish. Use return "
-                       "statements directly; no arguments are passed."),
-            Param("interval", "Poll Interval (seconds)", ParamType.NUMBER,
+                       "statements directly; no arguments are passed.")),
+            Param("interval", N_("Poll Interval (seconds)"), ParamType.NUMBER,
                   required=False, default="0.25", placeholder="0.25",
-                  help="Seconds between checks. Must be greater than zero."),
-            Param("timeout", "Timeout (seconds)", ParamType.NUMBER,
+                  help=N_("Seconds between checks. Must be greater than zero.")),
+            Param("timeout", N_("Timeout (seconds)"), ParamType.NUMBER,
                   required=False, default="10", placeholder="10",
-                  help="Seconds to wait for the condition to become true. This "
-                       "value is used instead of the project wait timeout."),
-            save_to("Save result into variable name"),
+                  help=N_("Seconds to wait for the condition to become true. This "
+                       "value is used instead of the project wait timeout.")),
+            save_to(N_("Save result into variable name")),
         ),
-        catalog_summary="Wait for a JavaScript condition",
-        notes="Runs the predicate repeatedly in the current frame. A truthy "
+        catalog_summary=N_("Wait for a JavaScript condition"),
+        notes=N_("Runs the predicate repeatedly in the current frame. A truthy "
               "result finishes the wait and is stored when Save result is set. "
               "A false result keeps polling until the timeout. JavaScript "
-              "errors fail the action immediately. Stop cancels the wait.",
+              "errors fail the action immediately. Stop cancels the wait."),
     )
 
 from isoxya.actions.runtime.browser import (

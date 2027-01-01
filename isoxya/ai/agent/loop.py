@@ -28,6 +28,7 @@ from isoxya.ai.harness import (
     restore_guard_state, selector_probe_signature, tool_result_text,
     tool_retry_allowed,
 )
+from isoxya.ai.runtime.batching import ToolBatchGuard, coalesce_thought_calls, observe_tool_batch
 from isoxya.ai.runtime.guards import GuardState
 from isoxya.ai.runtime.reads import RepeatedReadResultGuard
 from isoxya.ai.runtime.transient import (
@@ -139,7 +140,22 @@ def _usage_record(usage):
         completion = max(0, int(completion or 0))
     except (TypeError, ValueError):
         completion = 0
-    return {"input": prompt, "output": completion, "total": total}
+    record = {"input": prompt, "output": completion, "total": total}
+    for sources, target in (
+            (("cached_tokens", "cache_read_input_tokens",
+              "prompt_cache_hit_tokens"), "cached"),
+            (("cache_write_tokens", "cache_creation_input_tokens"),
+             "cache_write")):
+        for source in sources:
+            value = usage.get(source)
+            if value is None:
+                continue
+            try:
+                record[target] = max(0, int(value))
+            except (TypeError, ValueError):
+                pass
+            break
+    return record
 
 
 def run_agent(provider_messages, tools, call_model, run_tool, on_chunk,
@@ -179,10 +195,14 @@ def run_agent(provider_messages, tools, call_model, run_tool, on_chunk,
     unlimited = steps == 0
     empty_replies = 0
     run_tokens = 0
+    run_usage = {
+        "input": 0, "output": 0, "total": 0, "cached": 0, "cache_write": 0,
+    }
 
     def finish(reason, content="", **extra):
         """Record one run boundary with the tokens used so far."""
         extra.setdefault("guard_state", publish_guard_state().to_dict())
+        extra.setdefault("usage", dict(run_usage))
         _record(
             trace, "run_end", reason=reason, content=content,
             used=run_tokens, **extra)
@@ -192,7 +212,7 @@ def run_agent(provider_messages, tools, call_model, run_tool, on_chunk,
         note_after=failure_limits.repeat_failure_note_after,
         stop_after=failure_limits.repeat_failure_stop_after)
     selectors = SelectorProbeGuard(failure_limits.selector_probe_limit)
-    thoughts = ThoughtNudgeGuard(failure_limits.thought_nudge_steps)
+    thoughts, batches = ThoughtNudgeGuard(failure_limits.thought_nudge_steps), ToolBatchGuard()
     no_progress = RepeatedSuccessHint()
     repeated_reads = RepeatedReadResultGuard()
     thought_required = ThoughtRequirementGuard(
@@ -208,9 +228,9 @@ def run_agent(provider_messages, tools, call_model, run_tool, on_chunk,
     prewrite = PreWriteProbeGuard(
         enabled=build_mode, limit=failure_limits.pre_write_probe_limit)
     state = GuardState.from_dict(guard_state)
-    restore_guard_state(
-        state, failures=failures, selectors=selectors, prewrite=prewrite,
-        thoughts=thoughts, thought_required=thought_required, transient=transient)
+    restore_guard_state(state, failures=failures, selectors=selectors, prewrite=prewrite,
+                        thoughts=thoughts, thought_required=thought_required,
+                        transient=transient, batches=batches)
     if not build_mode:
         prewrite.active = False
         prewrite.enabled = False
@@ -220,9 +240,8 @@ def run_agent(provider_messages, tools, call_model, run_tool, on_chunk,
         """Snapshot guards and tell the caller how to checkpoint them."""
         nonlocal state
         state = capture_guard_state(
-            failures=failures, selectors=selectors, prewrite=prewrite,
-            thoughts=thoughts, thought_required=thought_required,
-            transient=transient, state=state)
+            failures=failures, selectors=selectors, prewrite=prewrite, thoughts=thoughts,
+            thought_required=thought_required, transient=transient, batches=batches, state=state)
         snapshot = state.copy()
         if on_guard_state is not None:
             try:
@@ -237,6 +256,7 @@ def run_agent(provider_messages, tools, call_model, run_tool, on_chunk,
             "content": str(payload or ""),
         }
         payload.setdefault("guard_state", publish_guard_state())
+        payload.setdefault("usage", dict(run_usage))
         return payload
 
     nudges = NudgeInjector(
@@ -342,6 +362,13 @@ def run_agent(provider_messages, tools, call_model, run_tool, on_chunk,
         usage = usage if isinstance(usage, dict) else None
         usage_tokens = _usage_tokens(usage)
         run_tokens += usage_tokens
+        usage_record = _usage_record(usage)
+        if usage_record:
+            for key in run_usage:
+                try:
+                    run_usage[key] += max(0, int(usage_record.get(key) or 0))
+                except (TypeError, ValueError):
+                    pass
         content = str(result.get("content") or "")
         done_reason = str(result.get("done_reason") or "").strip().lower()
         if not content and streamed["value"]:
@@ -351,13 +378,11 @@ def run_agent(provider_messages, tools, call_model, run_tool, on_chunk,
         if content and not streamed["value"]:
             stream(assistant_message, content)
 
-        calls = result.get("tool_calls") or []
-        if not isinstance(calls, list):
-            calls = []
+        calls = coalesce_thought_calls(result.get("tool_calls"))
         _record(
             trace, "model_response", step=step, content=content,
             done_reason=done_reason, tool_calls=calls,
-            usage=_usage_record(usage), used=usage_tokens)
+            usage=usage_record, used=usage_tokens)
 
         if content.strip():
             provider_messages.append({"role": "assistant", "content": content})
@@ -417,8 +442,8 @@ def run_agent(provider_messages, tools, call_model, run_tool, on_chunk,
                 trace, "guard", guard="transient", effect="nudge",
                 reason=transient_note)
             start_note = merge_notes(start_note, transient_note)
-        publish_guard_state()
         if not pending_calls:
+            publish_guard_state()
             provider_messages.append({
                 "role": "user",
                 "content": start_note or (
@@ -426,6 +451,8 @@ def run_agent(provider_messages, tools, call_model, run_tool, on_chunk,
                     "tool again with an arguments object."),
             })
             continue
+
+        batch_note = observe_tool_batch(batches, pending_calls, trace, _record, publish_guard_state)
 
         if on_tool_calls is not None:
             try:
@@ -452,7 +479,7 @@ def run_agent(provider_messages, tools, call_model, run_tool, on_chunk,
 
         batch_thought_failed = False
         asked_user = False
-        self_nudges = []
+        self_nudges = [batch_note] if batch_note else []
         if start_note:
             self_nudges.extend(
                 part.strip() for part in str(start_note).split("\n\n")

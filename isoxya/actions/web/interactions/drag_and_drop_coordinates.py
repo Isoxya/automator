@@ -3,40 +3,41 @@
 
 from isoxya.actions.spec import ActionSpec, Param, ParamType
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 
 SPEC = ActionSpec(
     "Drag_and_Drop_Coordinates", "Browser - hard actions",
-    "Drag from one exact viewport coordinate onto another without finding "
-    "source or target elements first.",
+    N_("Drag from one exact viewport coordinate onto another without finding "
+    "source or target elements first."),
     (
-        Param("source_x", "Source X", ParamType.NUMBER, default=0,
+        Param("source_x", N_("Source X"), ParamType.NUMBER, default=0,
               placeholder="320",
-              help="Horizontal pixel position where the drag starts, measured "
-                   "from the left edge of the current page viewport or frame."),
-        Param("source_y", "Source Y", ParamType.NUMBER, default=0,
+              help=N_("Horizontal pixel position where the drag starts, measured "
+                   "from the left edge of the current page viewport or frame.")),
+        Param("source_y", N_("Source Y"), ParamType.NUMBER, default=0,
               placeholder="240",
-              help="Vertical pixel position where the drag starts, measured "
-                   "from the top edge of the current page viewport or frame."),
-        Param("target_x", "Target X", ParamType.NUMBER, default=0,
+              help=N_("Vertical pixel position where the drag starts, measured "
+                   "from the top edge of the current page viewport or frame.")),
+        Param("target_x", N_("Target X"), ParamType.NUMBER, default=0,
               placeholder="760",
-              help="Horizontal pixel position where the drag ends, measured "
-                   "from the left edge of the current page viewport or frame."),
-        Param("target_y", "Target Y", ParamType.NUMBER, default=0,
+              help=N_("Horizontal pixel position where the drag ends, measured "
+                   "from the left edge of the current page viewport or frame.")),
+        Param("target_y", N_("Target Y"), ParamType.NUMBER, default=0,
               placeholder="420",
-              help="Vertical pixel position where the drag ends, measured "
-                   "from the top edge of the current page viewport or frame."),
-        Param("delay", "Delay (seconds)", ParamType.NUMBER, default=2,
+              help=N_("Vertical pixel position where the drag ends, measured "
+                   "from the top edge of the current page viewport or frame.")),
+        Param("delay", N_("Delay (seconds)"), ParamType.NUMBER, default=2,
               placeholder="2",
-              help="Seconds to wait before starting the drag. Use 0 to drag "
-                   "immediately."),
+              help=N_("Seconds to wait before starting the drag. Use 0 to drag "
+                   "immediately.")),
     ),
-    catalog_summary="Drag between viewport coordinates",
-    notes="The drag uses synthetic mouse, pointer, and HTML5 drag events at "
+    catalog_summary=N_("Drag between viewport coordinates"),
+    notes=N_("The drag uses synthetic mouse, pointer, and HTML5 drag events at "
           "the points; the page is not scrolled. HTML5 pages that require "
           "native drag data may not respond, in which case use "
           "Execute_JavaScript. Use Switch_to_Frame first for iframe content. "
-          "No result is stored.",
+          "No result is stored."),
 )
 
 from isoxya.actions.runtime.browser import (

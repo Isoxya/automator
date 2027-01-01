@@ -8,25 +8,26 @@ from isoxya.actions.constants import (
     KEY_NAMES,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Press_Key", "Browser - Page Interactions",
-        "Send one special key such as ENTER, TAB, or ESCAPE to the target "
-        "element. Use it to submit a field, move focus, or close a menu.",
+        N_("Send one special key such as ENTER, TAB, or ESCAPE to the target "
+        "element. Use it to submit a field, move focus, or close a menu."),
         (*LOCATOR,
-         Param("key", "Key to Send", ParamType.KEY, options=KEY_NAMES,
+         Param("key", N_("Key to Send"), ParamType.KEY, options=KEY_NAMES,
                placeholder="ENTER",
-               help="Choose ENTER, TAB, ESCAPE, an arrow key, BACKSPACE, "
+               help=N_("Choose ENTER, TAB, ESCAPE, an arrow key, BACKSPACE, "
                     "DELETE, HOME, END, PAGE_UP, PAGE_DOWN, SPACE, or F1-F12, "
                     "or use an @variable holding one. ESC, RETURN, and DEL are "
                     "accepted as aliases. The key is sent to the target "
-                    "element, not globally.")),
-        catalog_summary="Send a special key to an element",
-        notes="Waits up to the project wait timeout for the element to be "
+                    "element, not globally."))),
+        catalog_summary=N_("Send a special key to an element"),
+        notes=N_("Waits up to the project wait timeout for the element to be "
               "clickable, then sends the key to that element. ENTER often "
               "submits a form and TAB moves focus; ESCAPE usually closes a "
               "menu or dialog. This sends a special key only; use Type_Text "
-              "for ordinary characters. No result is stored.",
+              "for ordinary characters. No result is stored."),
     )
 
 from isoxya.actions.runtime.browser import EC, resolve_key, wait_for

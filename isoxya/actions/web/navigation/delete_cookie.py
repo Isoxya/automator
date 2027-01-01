@@ -5,21 +5,22 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Delete_Cookie", "Browser - Cookies",
-        "Delete one cookie by name from the active page's domain. Does "
-        "nothing if the cookie is not present.",
+        N_("Delete one cookie by name from the active page's domain. Does "
+        "nothing if the cookie is not present."),
         (
-            Param("cookie", "Cookie Name", ParamType.TEXT,
+            Param("cookie", N_("Cookie Name"), ParamType.TEXT,
                   placeholder="session_id",
-                  help="The exact cookie name, or an @variable holding it. "
-                       "Only the name is used; do not write name=value."),
+                  help=N_("The exact cookie name, or an @variable holding it. "
+                       "Only the name is used; do not write name=value.")),
         ),
-        catalog_summary="Delete one named cookie",
-        notes="Runs against the active tab's domain, so switch to the right "
+        catalog_summary=N_("Delete one named cookie"),
+        notes=N_("Runs against the active tab's domain, so switch to the right "
               "site first. HttpOnly cookies may not be removable this way; "
-              "use Delete_All_Cookies when deletion fails. No result is stored.",
+              "use Delete_All_Cookies when deletion fails. No result is stored."),
     )
 
 from isoxya.actions.runtime.browser import require_driver

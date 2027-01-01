@@ -2,6 +2,7 @@
 import os
 import json
 import gi
+from isoxya.i18n import _, ngettext
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -217,24 +218,24 @@ def add_type_chip(row, val):
     if isinstance(val, variable_module.FileValue):
         ext = os.path.splitext(val.name.lower())[1]
         if ext in IMAGE_EXTS:
-            text = "Image"
+            text = _("Image")
         elif ext in VIDEO_EXTS:
-            text = "Video"
+            text = _("Video")
         elif ext in TEXT_EXTS:
-            text = "Text"
+            text = _("Text")
         else:
-            text = "File"
+            text = _("File")
         kind = "string"
     elif variable_module.is_secret(val):
-        text, kind = "Secret", "variable"
+        text, kind = _("Secret"), "variable"
     elif isinstance(val, bool):
-        text, kind = "Boolean", "bool"
+        text, kind = _("Boolean"), "bool"
     elif isinstance(val, int):
-        text, kind = "Whole number", "number"
+        text, kind = _("Whole number"), "number"
     elif isinstance(val, float):
-        text, kind = "Decimal number", "number"
+        text, kind = _("Decimal number"), "number"
     else:
-        text, kind = "Text", "string"
+        text, kind = _("Text"), "string"
 
     chip = create_chip(text, kind)
     chip.set_tooltip_text(text)
@@ -367,7 +368,7 @@ def _add_show_more_row(window, items, container, list_box, level,
     row = Adw.ActionRow()
     row.set_use_markup(False)
     row.set_title(
-        f"Show {min(remaining, VAR_PAGE_SIZE)} more ({remaining} remaining)")
+        _('Show {min} more ({remaining} remaining)').format(min=(min(remaining, VAR_PAGE_SIZE)), remaining=(remaining)))
     row.set_activatable(True)
     row.add_css_class("var-row")
     row.add_css_class("action-row")
@@ -432,7 +433,7 @@ def _add_transient_row(window, name, full_path, list_box):
     row = Adw.ActionRow()
     row.set_use_markup(False)
     row.set_title(str(name))
-    row.set_subtitle("Transient value")
+    row.set_subtitle(_("Transient value"))
     row.add_css_class("var-row")
     row.add_css_class("action-row")
     entry = variable_entry(card=True)
@@ -451,14 +452,14 @@ def _add_transient_row(window, name, full_path, list_box):
                 window, value, segments, target_place)
 
         transient_drop = on_transient_drop
-    tag = Gtk.Label(label="Transient")
+    tag = Gtk.Label(label=_("Transient"))
     tag.add_css_class("chip-blue")
     tag.set_valign(Gtk.Align.CENTER)
     row.add_suffix(tag)
-    promote = Gtk.Button(label="Promote")
+    promote = Gtk.Button(label=_("Promote"))
     promote.add_css_class("flat")
     promote.set_valign(Gtk.Align.CENTER)
-    promote.set_tooltip_text("Make this value a normal reusable variable")
+    promote.set_tooltip_text(_("Make this value a normal reusable variable"))
     promote.connect(
         "clicked", lambda *_:
         getattr(window, "promote_transient", lambda name: None)(name))
@@ -584,7 +585,7 @@ def populate_var_level(window, var_dict, list_box, level=0, path_prefix="",
                     Adw.StyleManager.get_default().get_dark())
 
             drag_handle = attach_drag_handle(
-                row, prepare_variable_drag, "Drag to reorder or move",
+                row, prepare_variable_drag, _("Drag to reorder or move"),
                 make_variable_icon)
 
         def make_drop_handler(segments):
@@ -598,12 +599,12 @@ def populate_var_level(window, var_dict, list_box, level=0, path_prefix="",
         preview_widget = None
 
         if is_secret_val:
-            subtitle_text = "Stored in the OS keyring"
+            subtitle_text = _("Stored in the OS keyring")
             row.set_activatable(True)
             row.connect("activated", lambda r, k=key, v=val, c=var_dict, s=path_segments: window.open_edit_variable_dialog(k, v, c, s))
 
         elif is_file:
-            _, ext = os.path.splitext(val.name.lower())
+            _stem, ext = os.path.splitext(val.name.lower())
             filename = val.name
             subtitle_text = f"{filename} · {val.size} bytes"
 
@@ -641,8 +642,12 @@ def populate_var_level(window, var_dict, list_box, level=0, path_prefix="",
 
         elif isinstance(val, (dict, list)):
             is_collapsed = full_path_str in window.collapsed_vars
-            count_str = f"{len(val)} keys" if isinstance(val, dict) else f"{len(val)} items"
-            subtitle_text = f"{'Dictionary' if isinstance(val, dict) else 'List'} ({count_str})"
+            if isinstance(val, dict):
+                count_str = ngettext("{count} key", "{count} keys", len(val)).format(count=len(val))
+                subtitle_text = _("Dictionary ({count})").format(count=count_str)
+            else:
+                count_str = ngettext("{count} item", "{count} items", len(val)).format(count=len(val))
+                subtitle_text = _("List ({count})").format(count=count_str)
 
             row.set_activatable(True)
             row.connect("activated", lambda r, k=key, v=val, c=var_dict, s=path_segments: window.open_edit_variable_dialog(k, v, c, s))
@@ -651,7 +656,7 @@ def populate_var_level(window, var_dict, list_box, level=0, path_prefix="",
                 collapse_btn = Gtk.Button(icon_name=Icon.EXPANDED if not is_collapsed else Icon.COLLAPSED)
                 collapse_btn.add_css_class("flat")
                 collapse_btn.set_valign(Gtk.Align.CENTER)
-                collapse_btn.set_tooltip_text("Collapse/Expand section")
+                collapse_btn.set_tooltip_text(_("Collapse/Expand section"))
                 reveal_holder["btn"] = collapse_btn
                 collapse_btn.connect("clicked", lambda b, p=full_path_str, h=reveal_holder: window.toggle_var_collapse(p, h))
                 row.add_suffix(collapse_btn)
@@ -660,7 +665,7 @@ def populate_var_level(window, var_dict, list_box, level=0, path_prefix="",
                 add_child_btn = Gtk.Button(icon_name=Icon.ADD)
                 add_child_btn.add_css_class("flat")
                 add_child_btn.set_valign(Gtk.Align.CENTER)
-                add_child_btn.set_tooltip_text("Add child item")
+                add_child_btn.set_tooltip_text(_("Add child item"))
                 if locked:
                     add_child_btn.set_sensitive(False)
                 add_child_btn.connect("clicked", lambda b, container=val, s=current_segments: window.open_add_child_variable_dialog(container, s))
@@ -699,11 +704,11 @@ def populate_var_level(window, var_dict, list_box, level=0, path_prefix="",
             # hover-only visibility
             del_btn.add_css_class("variable-delete-btn")
             del_btn.set_valign(Gtk.Align.CENTER)
-            del_btn.set_tooltip_text("Delete variable")
+            del_btn.set_tooltip_text(_("Delete variable"))
             if locked:
                 del_btn.set_sensitive(False)
                 del_btn.set_tooltip_text(
-                    "Unlock the project to delete variables")
+                    _("Unlock the project to delete variables"))
             del_btn.connect(
                 "clicked",
                 lambda b, k=key, c=var_dict, s=path_segments:

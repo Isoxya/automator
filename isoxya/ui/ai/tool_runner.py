@@ -10,6 +10,7 @@ from isoxya.ai.agent.tools.browser import (
 from isoxya.ai.agent.tools.common import ToolError
 from isoxya.ai.agent.tools.registry import execute_tool, prepare_tool
 from isoxya.ai.runtime.approvals import ApprovalDecision
+from isoxya.i18n import _
 
 
 
@@ -40,7 +41,7 @@ class AIToolRunnerMixin:
                 self._ai_call_main(self._ai_stop_test_run)
                 self._ai_call_main(
                     lambda: self._ai_set_tool_status(
-                        message, "cancelled", "Test run stopped."))
+                        message, "cancelled", _("Test run stopped.")))
                 raise agent_module.AgentCancelled()
         result = getattr(waiter, "result", None) or {
             "ok": False,
@@ -352,7 +353,7 @@ class AIToolRunnerMixin:
                         self._ai_call_main(
                             lambda: self._ai_set_tool_status(
                                 message, "cancelled",
-                                "The user did not answer."))
+                                _("The user did not answer.")))
                         raise agent_module.AgentCancelled()
                     if not browser_gate_accepted(
                             prepared, answer):
@@ -422,7 +423,7 @@ class AIToolRunnerMixin:
                         self._ai_call_main(
                             lambda: self._ai_set_tool_status(
                                 message, "cancelled",
-                                "The user did not answer."))
+                                _("The user did not answer.")))
                         raise agent_module.AgentCancelled()
                     return {"ok": True, "content": str(answer)}
 
@@ -441,7 +442,7 @@ class AIToolRunnerMixin:
                     if choice == "deny":
                         self._ai_call_main(
                             lambda: self._ai_set_tool_status(
-                                message, "denied", "Denied by user."))
+                                message, "denied", _("Denied by user.")))
                         return {
                             "ok": False, "content": "Denied by user.",
                             "code": "denied", "retryable": False,
@@ -449,7 +450,7 @@ class AIToolRunnerMixin:
                     if choice == "cancel":
                         self._ai_call_main(
                             lambda: self._ai_set_tool_status(
-                                message, "cancelled", "Cancelled."))
+                                message, "cancelled", _("Cancelled.")))
                         raise agent_module.AgentCancelled()
                     if choice == "always" and request is not None:
                         # Scope the session rule to this command/action
@@ -461,7 +462,7 @@ class AIToolRunnerMixin:
                         # tool by accident.
                         self._ai_call_main(
                             lambda: self._ai_set_tool_status(
-                                message, "denied", "Denied by user."))
+                                message, "denied", _("Denied by user.")))
                         return {
                             "ok": False, "content": "Denied by user.",
                             "code": "denied", "retryable": False,
@@ -487,28 +488,28 @@ class AIToolRunnerMixin:
             if kind == "write":
                 batch = prepared.get("commands")
                 running_text = (
-                    "Running the commands…"
+                    _("Running the commands…")
                     if isinstance(batch, list) and len(batch) > 1
-                    else "Running the command…")
+                    else _("Running the command…"))
             elif kind == "plan":
-                running_text = "Updating the plan…"
+                running_text = _("Updating the plan…")
             elif kind == "run":
-                running_text = "Running the automation…"
+                running_text = _("Running the automation…")
             elif kind == "do":
-                running_text = "Running the automation…"
+                running_text = _("Running the automation…")
             elif kind in ("browser_write", "browser_control"):
-                running_text = "Using the built-in browser…"
+                running_text = _("Using the built-in browser…")
             elif kind == "browser_read":
-                running_text = "Reading the built-in browser…"
+                running_text = _("Reading the built-in browser…")
             else:
-                running_text = "Reading the project…"
+                running_text = _("Reading the project…")
             self._ai_call_main(
                 lambda: self._set_ai_status(running_text))
 
             if self._ai_stop_requested(cancel):
                 self._ai_call_main(
                     lambda: self._ai_set_tool_status(
-                        message, "cancelled", "Cancelled."))
+                        message, "cancelled", _("Cancelled.")))
                 raise agent_module.AgentCancelled()
 
             def execute():
@@ -558,7 +559,7 @@ class AIToolRunnerMixin:
                 try:
                     self._ai_call_main(
                         lambda: self._ai_set_tool_status(
-                            message, "error", f"Tool failed: {error}"))
+                            message, "error", _('Tool failed: {error}').format(error=(error))))
                 except Exception:
                     pass
             return {"ok": False, "content": f"Tool failed: {error}"}

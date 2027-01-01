@@ -5,25 +5,26 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Wait_for_Page_to_Load", "Browser - Extraction & Waits",
-        "Wait until the active page reports document.readyState as complete. "
+        N_("Wait until the active page reports document.readyState as complete. "
         "Does not wait for late network requests, images, or JavaScript "
-        "rendering after that point.",
+        "rendering after that point."),
         (
-            Param("timeout", "Timeout (seconds)", ParamType.NUMBER,
+            Param("timeout", N_("Timeout (seconds)"), ParamType.NUMBER,
                   required=False, default="10", placeholder="10",
-                  help="Seconds to wait for readyState to become complete. New "
+                  help=N_("Seconds to wait for readyState to become complete. New "
                        "actions start at 10. Must be a positive number; this "
-                       "value is used instead of the project wait timeout."),
+                       "value is used instead of the project wait timeout.")),
         ),
-        catalog_summary="Wait for the page to finish loading",
-        notes="Checks document.readyState only, so it can return before images, "
+        catalog_summary=N_("Wait for the page to finish loading"),
+        notes=N_("Checks document.readyState only, so it can return before images, "
               "fonts, frames, or JavaScript-rendered content finish. Use "
               "Wait_for_Element_Visible or Wait_for_URL_to_Contain for those "
               "conditions. Raises a timeout error if the state does not reach "
-              "complete in the given seconds. No result is stored.",
+              "complete in the given seconds. No result is stored."),
     )
 
 from isoxya.actions.runtime.browser import (

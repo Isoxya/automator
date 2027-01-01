@@ -22,6 +22,7 @@ from isoxya.ui.key_handling import ShortcutController, close_on_escape
 from isoxya.ui.settings.pages.extensions import ExtensionsPage
 from isoxya.ui.a11y import describe_icon_controls
 
+from isoxya.i18n import _
 from isoxya.ui.icons import Icon
 
 
@@ -56,7 +57,7 @@ class SettingsWindow(Adw.Window):
             except Exception:
                 pass
         self.set_default_size(940, 680)
-        self.set_title("Settings")
+        self.set_title(_("Settings"))
         self._pages = {}
         self._rows = {}
         self._current_dest = initial
@@ -173,7 +174,7 @@ class SettingsWindow(Adw.Window):
     # -- layout ---------------------------------------------------------------- #
     def _build_sidebar(self):
         nav_page = Adw.NavigationPage()
-        nav_page.set_title("Settings")
+        nav_page.set_title(_("Settings"))
 
         toolbar = Adw.ToolbarView()
         self.sidebar_header = Adw.HeaderBar()
@@ -184,7 +185,7 @@ class SettingsWindow(Adw.Window):
         self.sidebar_header.set_show_start_title_buttons(False)
         self.sidebar_header.set_show_end_title_buttons(True)
         self.sidebar_header.set_title_widget(
-            Adw.WindowTitle(title="Settings", subtitle="")
+            Adw.WindowTitle(title=_("Settings"), subtitle="")
         )
         self._sync_sidebar_title_buttons()
         toolbar.add_top_bar(self.sidebar_header)
@@ -193,7 +194,7 @@ class SettingsWindow(Adw.Window):
 
         # A search field, like GNOME Settings, to filter the sidebar entries.
         self.search_entry = Gtk.SearchEntry()
-        self.search_entry.set_placeholder_text("Search")
+        self.search_entry.set_placeholder_text(_("Search"))
         self.search_entry.set_margin_top(6)
         self.search_entry.set_margin_bottom(6)
         self.search_entry.set_margin_start(12)
@@ -243,7 +244,7 @@ class SettingsWindow(Adw.Window):
         # While the sidebar overlays, this is the way back to the destination
         # list.  Hidden side by side, where the list is always on screen.
         self.back_btn = Gtk.Button(icon_name=Icon.BACK)
-        self.back_btn.set_tooltip_text("Back to Settings")
+        self.back_btn.set_tooltip_text(_("Back to Settings"))
         self.back_btn.add_css_class("flat")
         self.back_btn.connect(
             "clicked", lambda *_: self.split_view.set_show_content(False)
@@ -251,13 +252,13 @@ class SettingsWindow(Adw.Window):
         self.back_btn.set_visible(False)
         self.content_header.pack_start(self.back_btn)
 
-        self.window_title = Adw.WindowTitle(title="Settings", subtitle="")
+        self.window_title = Adw.WindowTitle(title=_("Settings"), subtitle="")
         self.content_header.set_title_widget(self.window_title)
         toolbar.add_top_bar(self.content_header)
         toolbar.set_content(self.content_stack)
 
         nav_page = Adw.NavigationPage()
-        nav_page.set_title("Settings")
+        nav_page.set_title(_("Settings"))
         nav_page.set_child(toolbar)
         return nav_page
 
@@ -358,7 +359,7 @@ class SettingsWindow(Adw.Window):
         """Wrap the matching dialog's page in a toolbar view."""
         builder = getattr(self, f"_dest_{dest_id}", None)
         if builder is None:
-            return self._error_page("This section is unavailable.")
+            return self._error_page(_("This section is unavailable."))
         return builder()
 
     def _wrap(self, page, bottom_bar=None):
@@ -385,7 +386,7 @@ class SettingsWindow(Adw.Window):
     def _error_page(self, message):
         status = Adw.StatusPage()
         status.set_icon_name(Icon.FAILURE)
-        status.set_title("Unavailable")
+        status.set_title(_("Unavailable"))
         status.set_description(message)
         return self._wrap(status)
 
@@ -414,7 +415,7 @@ class SettingsWindow(Adw.Window):
             on_reset=win.reset_app_data,
             on_reset_settings=win.reset_app_settings,
             mode=WebDriverConfigDialog.MODE_APP,
-            title="Preferences",
+            title=_("Preferences"),
             ui_config=win.ui_preferences,
             on_ui_saved=win.on_ui_preferences_saved,
         )

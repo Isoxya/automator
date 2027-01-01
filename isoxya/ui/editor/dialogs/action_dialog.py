@@ -4,6 +4,7 @@
 import copy
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -18,6 +19,9 @@ from isoxya.command_engine.engine import carry_out
 from isoxya.command_engine.language import CommandError
 from isoxya.actions.documentation import (
     documentation_entries, retry_documentation_entries,
+)
+from isoxya.actions.localization import (
+    action_group, action_summary, option_display_label, section_title,
 )
 from isoxya.actions.registry import get_spec, param_options
 from isoxya.actions.spec import ActionSpec, ParamType
@@ -51,7 +55,7 @@ class ActionDialog(Adw.Window):
         self.spec = get_spec(name)
         if self.spec is None:
             self.spec = ActionSpec(
-                name=name, group="", summary="This action is not in the catalog.")
+                name=name, group="", summary=_("This action is not in the catalog."))
         self.initial_action = action_with_settings(
             parent, self.action_item, {})
         self.params = self.spec.params_with_retry
@@ -75,7 +79,7 @@ class ActionDialog(Adw.Window):
         self.set_default_size(580, -1)
         self.set_size_request(440, 240)
         title = action_title(self.spec.name)
-        self.set_title(f"{'Add' if self.is_new else 'Edit'} {title}")
+        self.set_title(_("Add {title}").format(title=title) if self.is_new else _("Edit {title}").format(title=title))
 
         self.toolbar = Adw.ToolbarView()
         self.set_content(self.toolbar)
@@ -84,19 +88,19 @@ class ActionDialog(Adw.Window):
         header.set_show_start_title_buttons(False)
         header.set_show_end_title_buttons(False)
         self.window_title = Adw.WindowTitle(
-            title=title, subtitle=self.spec.group or "")
+            title=title, subtitle=action_group(self.spec.group))
         header.set_title_widget(self.window_title)
 
-        cancel = Gtk.Button(label="Cancel")
+        cancel = Gtk.Button(label=_("Cancel"))
         cancel.connect("clicked", lambda _b: self.close())
         header.pack_start(cancel)
 
         self.save_button = Gtk.Button(
-            label="Add" if self.is_new else "Apply")
+            label=_("Add") if self.is_new else _("Apply"))
         self.save_button.add_css_class("suggested-action")
         self.save_button.set_tooltip_text(
-            "Add this action to the workflow (Ctrl+Enter)" if self.is_new
-            else "Save the changes to this action (Ctrl+Enter)")
+            _("Add this action to the workflow (Ctrl+Enter)") if self.is_new
+            else _("Save the changes to this action (Ctrl+Enter)"))
         self.save_button.connect("clicked", self.on_save_clicked)
         header.pack_end(self.save_button)
         self.set_default_widget(self.save_button)
@@ -139,7 +143,7 @@ class ActionDialog(Adw.Window):
     def _build_documentation(self):
         """The action's notes and every setting's help, collapsed by default."""
         expander = Adw.ExpanderRow()
-        expander.set_title("Documentation")
+        expander.set_title(_("Documentation"))
         expander.set_expanded(False)
 
         def make_row(title, text):
@@ -161,8 +165,8 @@ class ActionDialog(Adw.Window):
         retry_entries = retry_documentation_entries(self.spec)
         if retry_entries:
             retry = Adw.ExpanderRow()
-            retry.set_title("Retry settings")
-            retry.set_subtitle("Optional retry behavior and limits")
+            retry.set_title(_("Retry settings"))
+            retry.set_subtitle(_("Optional retry behavior and limits"))
             retry.set_expanded(False)
             for title, text in retry_entries:
                 retry.add_row(make_row(title, text))
@@ -174,7 +178,7 @@ class ActionDialog(Adw.Window):
         """What the action does, as plain text above its settings."""
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         card.add_css_class("action-dialog-description")
-        summary = Gtk.Label(label=self.spec.summary)
+        summary = Gtk.Label(label=action_summary(self.spec.summary))
         summary.set_wrap(True)
         summary.set_xalign(0.0)
         summary.add_css_class("dim-label")
@@ -201,22 +205,22 @@ class ActionDialog(Adw.Window):
         retry_expander = None
         for param in self.params:
             view = self.views[param.key]
-            section = param.section or "Settings"
+            section = param.section
             if section == "Retry":
                 if retry_expander is None:
                     retry_expander = Adw.ExpanderRow()
-                    retry_expander.set_title("Retry (optional)")
+                    retry_expander.set_title(_("Retry (optional)"))
                     retry_expander.set_expanded(False)
                     retry_expander.set_tooltip_text(
-                        "Automatically retry this action after a transient "
-                        "failure. Off by default.")
+                        _("Automatically retry this action after a transient "
+                        "failure. Off by default."))
                 retry_expander.add_row(view.row)
                 view.connect_changed(self._on_changed)
                 continue
             if section not in groups:
                 group = Adw.PreferencesGroup()
                 if param.section:
-                    group.set_title(section)
+                    group.set_title(section_title(param.section))
                 hint = SECTION_HINTS.get(section)
                 if hint:
                     group.set_description(hint)
@@ -241,8 +245,8 @@ class ActionDialog(Adw.Window):
 
         if not self.params:
             group = Adw.PreferencesGroup()
-            row = Adw.ActionRow(title="No configuration needed")
-            row.set_subtitle(self.spec.summary)
+            row = Adw.ActionRow(title=_("No configuration needed"))
+            row.set_subtitle(action_summary(self.spec.summary))
             group.add(row)
             self.content.append(group)
 
@@ -307,7 +311,7 @@ class ActionDialog(Adw.Window):
                 values.insert(0, current)
                 labels.insert(0, current)
             if not values:
-                return [""], ["No subflows yet"]
+                return [""], [_("No subflows yet")]
             return values, labels
 
         if param.options_from == "ai.models":
@@ -319,8 +323,10 @@ class ActionDialog(Adw.Window):
                     models.append(name)
             if current and current not in models:
                 models.insert(0, current)
-            return ([""] + models,
-                    [param.empty_label or "Use AI Settings"] + models)
+            empty_label = (
+                _(param.empty_label) if param.empty_label
+                else _("Use AI Settings"))
+            return ([""] + models, [empty_label] + models)
 
         values = [str(item) for item in param_options(param)]
         label_map = param.option_labels
@@ -333,7 +339,9 @@ class ActionDialog(Adw.Window):
             label_map = {}
         if current and current not in values:
             values.insert(0, current)
-        labels = [str(label_map.get(item, item)) for item in values]
+        labels = [
+            option_display_label(param, item, label_map) for item in values
+        ]
 
         # A list that may be left alone gets a "use the default" choice.  A
         # required list with no value and no default gets a "choose" choice,
@@ -342,10 +350,13 @@ class ActionDialog(Adw.Window):
                        or (not current and not param.default))
         if needs_blank:
             values.insert(0, "")
-            labels.insert(0, param.empty_label or (
-                "Use the default" if not param.required else "Choose…"))
+            labels.insert(0, _(param.empty_label) if param.empty_label else (
+                _("Use the default") if not param.required else _("Choose…")))
         if not values:
-            return [""], [param.empty_label or "Choose…"]
+            return (
+                [""],
+                [_(param.empty_label) if param.empty_label else _("Choose…")],
+            )
         return values, labels
 
     # -- showing and hiding ------------------------------------------------- #
@@ -374,11 +385,11 @@ class ActionDialog(Adw.Window):
         parent = self.parent_window
         if parent is None or not hasattr(parent, "open_settings_window"):
             return
-        button = Gtk.Button(label="AI Settings…")
+        button = Gtk.Button(label=_("AI Settings…"))
         button.add_css_class("flat")
         button.set_valign(Gtk.Align.CENTER)
         button.set_tooltip_text(
-            "Provider, model and the options sent with every request")
+            _("Provider, model and the options sent with every request"))
         button.connect("clicked", self._open_ai_settings)
         group.set_header_suffix(button)
 

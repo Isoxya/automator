@@ -55,7 +55,8 @@ Options:
 
 Prerequisites:
   Flatpak: flatpak, flatpak-builder, org.gnome.Platform/Sdk 51
-  AppImage: appimagetool (preferred) or linuxdeploy; uses the Flatpak runtime
+  AppImage: appimagetool (preferred) or linuxdeploy, msgfmt (gettext);
+            uses the Flatpak runtime
   Windows: build natively with tools\build.bat on Windows, see
            BUILD.md
 
@@ -253,6 +254,7 @@ stage_flatpak() {
 }
 
 stage_appimage() {
+  have msgfmt || die "msgfmt (gettext) is required for the AppImage desktop file"
   build_flatpak_tree
   have appimagetool || have linuxdeploy \
     || die "appimagetool or linuxdeploy is required for the AppImage"
@@ -287,8 +289,11 @@ stage_appimage() {
   rm -f "$appdir/usr/etc/fonts/conf.d/50-flatpak.conf"
 
   install -m 755 "$SOURCE/tools/assets/AppRun" "$appdir/AppRun"
-  install -m 644 "$SOURCE/tools/assets/isoxya.desktop" \
-    "$appdir/isoxya.desktop"
+  msgfmt --desktop \
+    --template="$SOURCE/tools/assets/isoxya.desktop.in" \
+    -d "$SOURCE/po" \
+    -o "$appdir/isoxya.desktop"
+  chmod 644 "$appdir/isoxya.desktop"
   install -m 644 \
     "$SOURCE/assets/build-assets/io.github.isoxya.automator.svg" \
     "$appdir/isoxya.svg"

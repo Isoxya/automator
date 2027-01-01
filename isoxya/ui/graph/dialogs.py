@@ -8,6 +8,8 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gtk
 
+from isoxya.i18n import _
+
 
 def ask_text(parent, heading, body, initial, confirm, on_confirm):
     """Ask for one line of text; ``on_confirm(text)`` runs on Confirm."""
@@ -18,7 +20,7 @@ def ask_text(parent, heading, body, initial, confirm, on_confirm):
     entry.set_activates_default(True)
     entry.set_width_chars(32)
     dialog.set_extra_child(entry)
-    dialog.add_response("cancel", "Cancel")
+    dialog.add_response("cancel", _("Cancel"))
     dialog.add_response("ok", confirm)
     dialog.set_response_appearance("ok", Adw.ResponseAppearance.SUGGESTED)
     dialog.set_default_response("ok")
@@ -39,7 +41,7 @@ def ask_yes(parent, heading, body, confirm, on_confirm):
     """Ask before doing something that is hard to take back."""
     dialog = Adw.MessageDialog(
         transient_for=parent.get_root(), heading=heading, body=body)
-    dialog.add_response("cancel", "Cancel")
+    dialog.add_response("cancel", _("Cancel"))
     dialog.add_response("ok", confirm)
     dialog.set_response_appearance("ok", Adw.ResponseAppearance.SUGGESTED)
     dialog.set_default_response("ok")

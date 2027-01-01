@@ -6,6 +6,7 @@ manifest supplies the base URL and endpoint paths; this module only knows the
 request and response shapes.
 """
 
+import hashlib
 import json
 import urllib.error
 import urllib.parse
@@ -141,6 +142,25 @@ def _openai_options(cfg):
     return mapped
 
 
+def _prompt_cache_key(cfg, info, messages, model):
+    """A stable cache key for providers that accept ``prompt_cache_key``."""
+    if not (info.get("prompt_cache_key")
+            or cfg.get("supports_prompt_cache_key")):
+        return ""
+    explicit = str(cfg.get("prompt_cache_key") or "").strip()
+    if explicit:
+        return explicit[:256]
+    system = ""
+    for message in messages or []:
+        if isinstance(message, dict) and str(
+                message.get("role") or "").strip().lower() == "system":
+            system = _openai_message_text(message.get("content"))
+            break
+    seed = f"{model}\0{system}"
+    return "isoxya-" + hashlib.sha256(
+        seed.encode("utf-8")).hexdigest()[:40]
+
+
 def openai_chat_request(cfg, info, messages, tools=None, stream=False,
                         json_mode=False, endpoint="chat"):
     """The request for an OpenAI-compatible chat completion."""
@@ -155,6 +175,9 @@ def openai_chat_request(cfg, info, messages, tools=None, stream=False,
             include_extra_content=tool_calls_require_signatures(cfg)),
         "stream": bool(stream),
     }
+    cache_key = _prompt_cache_key(cfg, info, messages, model)
+    if cache_key:
+        payload["prompt_cache_key"] = cache_key
     if tools:
         payload["tools"] = list(tools)
         payload["tool_choice"] = "auto"
@@ -372,6 +395,25 @@ def _openai_token_usage(data):
             usage[target] = int(value)
         except (TypeError, ValueError):
             continue
+    details = data.get("prompt_tokens_details")
+    cached = None
+    if isinstance(details, dict):
+        for key in ("cached_tokens", "cache_read_tokens",
+                    "cache_read_input_tokens"):
+            if details.get(key) is not None:
+                cached = details.get(key)
+                break
+    if cached is None:
+        for key in ("cached_tokens", "prompt_cache_hit_tokens",
+                    "cache_read_input_tokens"):
+            if data.get(key) is not None:
+                cached = data.get(key)
+                break
+    if cached is not None:
+        try:
+            usage["cached_tokens"] = max(0, int(cached))
+        except (TypeError, ValueError):
+            pass
     return usage
 
 
@@ -465,6 +507,10 @@ def stream_openai_chat(cfg, url, request, on_chunk=None, should_stop=None):
                     usage = _openai_token_usage(metadata)
                 choices = data.get("choices")
                 if not isinstance(choices, list) or not choices:
+                    # Some providers send final usage in a separate chunk
+                    # with an empty choices list after finish_reason.
+                    if finished and usage:
+                        break
                     continue
                 choice = choices[0] if isinstance(choices[0], dict) else {}
                 delta = choice.get("delta")
@@ -488,7 +534,9 @@ def stream_openai_chat(cfg, url, request, on_chunk=None, should_stop=None):
                 if finish:
                     done_reason = finish
                     finished = True
-                    break
+                    if usage:
+                        break
+                    continue
                 if should_stop is not None and should_stop():
                     stopped = True
                     break

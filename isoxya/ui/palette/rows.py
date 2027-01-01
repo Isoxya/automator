@@ -6,6 +6,7 @@ from gi.repository import Gtk, Gdk, Pango
 from isoxya.command_engine.language import (
     SEPARATOR, ends_with_separator, without_trailing_separator,
 )
+from isoxya.i18n import _
 
 
 class CommandRowsMixin:
@@ -22,19 +23,19 @@ class CommandRowsMixin:
         row.add_css_class("command-row-run")
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        title = Gtk.Label(label=f"Run: {written}")
+        title = Gtk.Label(label=_('Run: {written}').format(written=(written)))
         title.set_xalign(0.0)
         title.add_css_class("command-syntax")
         box.append(title)
 
-        note = Gtk.Label(label="Press Enter or click to carry this out.")
+        note = Gtk.Label(label=_("Press Enter or click to carry this out."))
         note.set_xalign(0.0)
         note.add_css_class("command-note")
         box.append(note)
 
         row.set_child(box)
         row.set_cursor_from_name("pointer")
-        row.set_tooltip_text("Click to run this command.")
+        row.set_tooltip_text(_("Click to run this command."))
 
         click = Gtk.GestureClick()
         click.set_button(Gdk.BUTTON_PRIMARY)

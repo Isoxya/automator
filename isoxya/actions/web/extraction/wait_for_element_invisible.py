@@ -5,18 +5,19 @@ from isoxya.actions.spec import (
     ActionSpec, LOCATOR,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
     "Wait_for_Element_Invisible", "Browser - Extraction & Waits",
-    "Wait until no matching element is visible. Succeeds immediately when the "
-    "element is absent, hidden, or has zero size.",
+    N_("Wait until no matching element is visible. Succeeds immediately when the "
+    "element is absent, hidden, or has zero size."),
     LOCATOR,
-    catalog_summary="Wait for an element to disappear",
-    notes="This is not a strict was-present-then-vanished check: an element "
+    catalog_summary=N_("Wait for an element to disappear"),
+    notes=N_("This is not a strict was-present-then-vanished check: an element "
           "that never existed also satisfies it. It waits up to the project "
           "wait timeout and raises TimeoutException if a matching element stays "
           "visible. Use Wait_for_Element_Stale when the element must be "
-          "detached from the DOM specifically. No result is stored.",
+          "detached from the DOM specifically. No result is stored."),
 )
 
 from isoxya.actions.runtime.browser import EC, wait_for

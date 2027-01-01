@@ -30,7 +30,7 @@ jobs:
             registry.fedoraproject.org/fedora-toolbox:45 \
             bash -lc '
               set -euo pipefail
-              dnf install -y flatpak flatpak-builder python3 which tar gzip curl
+              dnf install -y flatpak flatpak-builder python3 which tar gzip curl gettext
               flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
               flatpak install -y --noninteractive flathub org.gnome.Platform//51 org.gnome.Sdk//51
               curl -fL -o /usr/local/bin/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
@@ -71,6 +71,7 @@ jobs:
             mingw-w64-ucrt-x86_64-shared-mime-info
             mingw-w64-ucrt-x86_64-hicolor-icon-theme
             mingw-w64-ucrt-x86_64-cantarell-fonts
+            mingw-w64-ucrt-x86_64-gettext
             mingw-w64-ucrt-x86_64-nsis
       - name: Build installer and portable ZIP
         shell: cmd

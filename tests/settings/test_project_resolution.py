@@ -308,7 +308,7 @@ class ProjectResolutionIntegrationTest(unittest.TestCase):
         self.assertIn("on_resolution_applied", config)
         self.assertIn("present_project_resolution_warning(", config)
         self.assertIn("resolution_confirmed=True", config)
-        self.assertIn('resolution_row.set_title("Project Resolution")', layout)
+        self.assertIn('resolution_row.set_title(_("Project Resolution"))', layout)
         self.assertIn(
             'resolution_row.connect("apply", self.on_resolution_applied)',
             layout)

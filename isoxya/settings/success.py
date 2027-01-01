@@ -7,6 +7,7 @@ notification and sound on success or failure without changing the behaviour
 of every other project.
 """
 
+from isoxya.i18n import _
 from isoxya.settings.numbers import normalize_boolean, normalize_whole_number
 
 SUCCESS_END = "end"
@@ -15,14 +16,14 @@ SUCCESS_RESTART = "restart"
 SUCCESS_BEHAVIORS = (SUCCESS_END, SUCCESS_RESTART)
 
 SUCCESS_LABELS = {
-    SUCCESS_END: "End the run",
-    SUCCESS_RESTART: "Restart the run",
+    SUCCESS_END: _("End the run"),
+    SUCCESS_RESTART: _("Restart the run"),
 }
 
 SUCCESS_DESCRIPTIONS = {
-    SUCCESS_END: (
+    SUCCESS_END: _(
         "Leave run mode, close the run browser, and return to editing."),
-    SUCCESS_RESTART: (
+    SUCCESS_RESTART: _(
         "Start the same run again after it succeeds, until the restart "
         "budget is exhausted."),
 }

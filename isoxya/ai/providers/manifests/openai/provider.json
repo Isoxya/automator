@@ -16,6 +16,7 @@
   "model": {"path": "/models/{model}"},
   "chat": {"path": "/chat/completions"},
   "generate": {"path": "/chat/completions"},
+  "prompt_cache_key": true,
   "options": {
     "top_k": false,
     "max_tokens": true

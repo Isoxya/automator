@@ -9,34 +9,35 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType, save_to,
 )
 from isoxya.variables import FileValue
+from isoxya.i18n import N_
 
 
 SPEC = ActionSpec(
         "Save_Download", "Browser - Extraction & Waits",
-        "Rename a browser download file value or save it under another "
-        "variable.",
+        N_("Rename a browser download file value or save it under another "
+        "variable."),
         (
-            Param("source", "Download File Variable", ParamType.VARIABLE,
+            Param("source", N_("Download File Variable"), ParamType.VARIABLE,
                   required=True, default="@downloaded_file",
                   ref_prefix="@", placeholder="@downloaded_file",
                   accepts=(FileValue,),
-                  help="The file value saved by Wait_for_Download. The "
-                       "default is @downloaded_file."),
-            Param("path", "File Name", ParamType.TEXT,
+                  help=N_("The file value saved by Wait_for_Download. The "
+                       "default is @downloaded_file.")),
+            Param("path", N_("File Name"), ParamType.TEXT,
                   required=False, default="",
                   placeholder="report.pdf",
-                  help="Optional name for the new file value. Leave empty to "
+                  help=N_("Optional name for the new file value. Leave empty to "
                        "keep the download's name. A path is reduced to its "
-                       "final name because file values carry no folder path."),
-            save_to("Save file into variable name", default="downloaded_file"),
+                       "final name because file values carry no folder path.")),
+            save_to(N_("Save file into variable name"), default="downloaded_file"),
         ),
-        catalog_summary="Rename a browser download file value",
-        notes="Use this after Wait_for_Download when the file needs a chosen "
+        catalog_summary=N_("Rename a browser download file value"),
+        notes=N_("Use this after Wait_for_Download when the file needs a chosen "
               "name. The source is the file value saved by Wait_for_Download, "
               "usually @downloaded_file; the optional save_info_to dictionary "
               "is metadata only. The bytes are not copied or read; only the "
               "immutable file handle and its display name are reused. Use "
-              "Save_to_Disk to copy the file to the computer.",
+              "Save_to_Disk to copy the file to the computer."),
     )
 
 

@@ -13,48 +13,49 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType, save_to,
 )
 from isoxya.variables import FileValue
+from isoxya.i18n import N_
 
 REGIONS = ("Visible Viewport", "Full Page", "Element")
 
 
 SPEC = ActionSpec(
         "Take_Screenshot", "Browser - Extraction & Waits",
-        "Capture the visible page area, the full scrollable page, or one "
-        "element as a PNG file value.",
+        N_("Capture the visible page area, the full scrollable page, or one "
+        "element as a PNG file value."),
         (
-            Param("region", "Capture Area", ParamType.SELECT,
+            Param("region", N_("Capture Area"), ParamType.SELECT,
                   options=REGIONS, default="Visible Viewport",
-                  help="Visible Viewport captures what is on screen. Full "
+                  help=N_("Visible Viewport captures what is on screen. Full "
                        "Page captures the whole scrollable document. Element "
                        "scrolls the target into view and crops the page "
-                       "snapshot to its visible portion."),
-            Param("target_by", "Element Selection Method", ParamType.SELECT,
+                       "snapshot to its visible portion.")),
+            Param("target_by", N_("Element Selection Method"), ParamType.SELECT,
                   options=LOCATOR_STRATEGIES, default="XPath",
                   required=False,
-                  help="Used only when Capture Area is Element. How Target is "
+                  help=N_("Used only when Capture Area is Element. How Target is "
                        "interpreted; XPath uses //button[@id='buy'] and CSS "
-                       "Selector uses button.buy."),
-            Param("target", "Element Target", ParamType.TEXT,
+                       "Selector uses button.buy.")),
+            Param("target", N_("Element Target"), ParamType.TEXT,
                   required=False, default="", locator=True,
                   placeholder="//div[@id='chart'] or .price",
-                  help="Used only when Capture Area is Element. The element "
-                       "to capture after scrolling it into view."),
-            Param("path", "File Name", ParamType.TEXT,
+                  help=N_("Used only when Capture Area is Element. The element "
+                       "to capture after scrolling it into view.")),
+            Param("path", N_("File Name"), ParamType.TEXT,
                   required=False, default="screenshot.png",
                   placeholder="screenshot.png",
-                  help="Name stored on the new file value. Defaults to "
+                  help=N_("Name stored on the new file value. Defaults to "
                        "screenshot.png. A path is reduced to its final name "
-                       "because file values carry no folder path."),
-            save_to("Save file into variable name", default="screenshot"),
+                       "because file values carry no folder path.")),
+            save_to(N_("Save file into variable name"), default="screenshot"),
         ),
-        catalog_summary="Capture a screenshot as a file value",
-        notes="Visible Viewport is the default and captures only what is on "
+        catalog_summary=N_("Capture a screenshot as a file value"),
+        notes=N_("Visible Viewport is the default and captures only what is on "
               "screen. Full Page captures the whole scrollable document. "
               "Element scrolls the target into view and captures its visible "
               "portion; an element larger than the viewport is cropped. The "
               "PNG bytes are stored as a FileValue in Save File Variable, "
               "default screenshot. No real path is written; use Save_to_Disk "
-              "to copy the image to the computer.",
+              "to copy the image to the computer."),
     )
 
 

@@ -8,6 +8,7 @@ with the editor instead of maintaining a second flat list.
 """
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -64,7 +65,7 @@ class VariableSelectorPopup(VariablePanelMixin, Adw.Window):
 
         self.set_default_size(440, 520)
         self.set_title(
-            "Select Variables" if self.multiple else "Select or Create Variable")
+            _("Select Variables") if self.multiple else _("Select or Create Variable"))
 
         toolbar_view = Adw.ToolbarView()
         self.set_content(toolbar_view)
@@ -81,7 +82,7 @@ class VariableSelectorPopup(VariablePanelMixin, Adw.Window):
             selection_bar.set_margin_start(12)
             selection_bar.set_margin_end(12)
 
-            self.add_selected_button = Gtk.Button(label="Add Selected")
+            self.add_selected_button = Gtk.Button(label=_("Add Selected"))
             self.add_selected_button.add_css_class("suggested-action")
             self.add_selected_button.set_sensitive(False)
             self.add_selected_button.set_hexpand(True)
@@ -136,8 +137,7 @@ class VariableSelectorPopup(VariablePanelMixin, Adw.Window):
         if not _accepts_value(value, self.allowed_types):
             row.set_activatable(False)
             reason = (
-                f"{variable_module.type_label(value)} variables cannot be "
-                "used for this field")
+                _('{type_label} variables cannot be used for this field').format(type_label=(variable_module.type_label(value))))
             row.set_tooltip_text(reason)
             warning = Gtk.Image.new_from_icon_name(Icon.WARNING)
             warning.set_valign(Gtk.Align.CENTER)
@@ -151,7 +151,7 @@ class VariableSelectorPopup(VariablePanelMixin, Adw.Window):
         check = Gtk.CheckButton()
         check.set_active(path in self.selected)
         check.set_valign(Gtk.Align.CENTER)
-        check.set_tooltip_text("Include this variable")
+        check.set_tooltip_text(_("Include this variable"))
         check.connect("toggled", self._on_check_toggled, path)
         self._row_checks[path] = check
         row.add_suffix(check)
@@ -182,7 +182,7 @@ class VariableSelectorPopup(VariablePanelMixin, Adw.Window):
             return
         count = len(self.selected)
         self.add_selected_button.set_label(
-            f"Add Selected ({count})" if count else "Add Selected")
+            _('Add Selected ({count})').format(count=(count)) if count else _("Add Selected"))
         self.add_selected_button.set_sensitive(bool(count))
 
     def _add_selected(self, _button):
@@ -233,17 +233,15 @@ class VariableSelectorPopup(VariablePanelMixin, Adw.Window):
 
             if not _accepts_value(val, self.allowed_types):
                 self.rebuild_var_list(animate=True)
-                body = (f"Created variable '@{new_name}' has type "
-                        f"'{variable_module.type_label(val)}', which is not "
-                        "allowed for this field.")
+                body = (_("Created variable '@{new_name}' has type '{type_label}', which is not allowed for this field.").format(new_name=(new_name), type_label=(variable_module.type_label(val))))
                 report_status_error(
-                    self, body, heading="Incompatible Variable Type")
+                    self, body, heading=_("Incompatible Variable Type"))
                 dialog = Adw.MessageDialog(
                     transient_for=self,
-                    heading="Incompatible Variable Type",
+                    heading=_("Incompatible Variable Type"),
                     body=body,
                 )
-                dialog.add_response("ok", "OK")
+                dialog.add_response("ok", _("OK"))
                 dialog.present()
                 return
 

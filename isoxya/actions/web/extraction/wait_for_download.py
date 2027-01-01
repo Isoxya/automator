@@ -10,26 +10,27 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType, save_to,
 )
 from isoxya.variables import FileValue
+from isoxya.i18n import N_
 
 
 SPEC = ActionSpec(
         "Wait_for_Download", "Browser - Extraction & Waits",
-        "Wait for the next browser-triggered download and store it as a file "
-        "value.",
+        N_("Wait for the next browser-triggered download and store it as a file "
+        "value."),
         (
-            Param("timeout", "Timeout (seconds)", ParamType.NUMBER,
+            Param("timeout", N_("Timeout (seconds)"), ParamType.NUMBER,
                   required=False, default="",
-                  help="How long to wait for a download to finish. Leave empty "
-                       "to use the project wait timeout."),
-            save_to("Save file into variable name", default="downloaded_file"),
-            Param("save_info_to", "Save Download Info into Variable Name",
+                  help=N_("How long to wait for a download to finish. Leave empty "
+                       "to use the project wait timeout.")),
+            save_to(N_("Save file into variable name"), default="downloaded_file"),
+            Param("save_info_to", N_("Save Download Info into Variable Name"),
                   ParamType.VARIABLE, required=False, default="",
-                  help="Optional variable that receives a dictionary with "
+                  help=N_("Optional variable that receives a dictionary with "
                        "name, size, url, mime, blob_id, and type for the "
-                       "download."),
+                       "download.")),
         ),
-        catalog_summary="Wait for a browser download",
-        notes="Place this after the click or navigation that starts a "
+        catalog_summary=N_("Wait for a browser download"),
+        notes=N_("Place this after the click or navigation that starts a "
               "download. Only downloads the built-in browser turns into a "
               "browser download are tracked; a blob or data URL fetched "
               "inside page JavaScript is not. The action waits up to the "
@@ -37,7 +38,7 @@ SPEC = ActionSpec(
               "variable is downloaded_file. Use Save_Download to rename the "
               "value, and Save_to_Disk to copy the file out of the project. "
               "A failed or cancelled download fails the action instead of "
-              "leaving a partial file.",
+              "leaving a partial file."),
     )
 
 

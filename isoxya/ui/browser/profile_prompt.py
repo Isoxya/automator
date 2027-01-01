@@ -8,6 +8,7 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gtk
 
+from isoxya.i18n import _
 from isoxya.ui.key_handling import close_on_escape
 from isoxya.browser import profiles
 
@@ -28,19 +29,19 @@ def prompt_bundle_extras(parent, profile, on_choice, has_chat=False):
 
     profile_name = str((profile or {}).get("name") or profiles.DEFAULT_PROFILE)
     token = (profile or {}).get("token")
-    browser = profiles.token_to_label(token) if token else "browser"
+    browser = profiles.token_to_label(token) if token else _("browser")
 
     dialog = Adw.Window(transient_for=parent, modal=True)
 
     close_on_escape(dialog)
     dialog.set_default_size(540, 400)
-    dialog.set_title("Project Extras")
+    dialog.set_title(_("Project Extras"))
     toolbar = Adw.ToolbarView()
     dialog.set_content(toolbar)
     header = Adw.HeaderBar()
     header.set_title_widget(Adw.WindowTitle(
-        title="Project Extras",
-        subtitle="Choose what to install"))
+        title=_("Project Extras"),
+        subtitle=_("Choose what to install")))
     toolbar.add_top_bar(header)
 
     page = Adw.PreferencesPage()
@@ -50,7 +51,7 @@ def prompt_bundle_extras(parent, profile, on_choice, has_chat=False):
     toolbar.set_content(scroller)
 
     group = Adw.PreferencesGroup()
-    group.set_title("Embedded Content")
+    group.set_title(_("Embedded Content"))
     group.set_description(_intro_text(
         profile, browser, profile_name, has_chat))
     page.add(group)
@@ -58,8 +59,8 @@ def prompt_bundle_extras(parent, profile, on_choice, has_chat=False):
     chat_switch = None
     if has_chat:
         chat_switch = Adw.SwitchRow(
-            title="Import AI chat",
-            subtitle="Keep the project's saved AI conversation.")
+            title=_("Import AI chat"),
+            subtitle=_("Keep the project's saved AI conversation."))
         chat_switch.add_prefix(Gtk.Image.new_from_icon_name(
             Icon.AI))
         chat_switch.set_active(True)
@@ -68,17 +69,20 @@ def prompt_bundle_extras(parent, profile, on_choice, has_chat=False):
     profile_switch = None
     if profile is not None:
         profile_switch = Adw.SwitchRow(
-            title=f"Install browser profile '{profile_name}'",
-            subtitle=(f"{browser} profile, including cookies and site data. "
-                      "Turn this off to choose an installed profile instead."))
+            title=_("Install browser profile '{profile}'").format(
+                profile=profile_name),
+            subtitle=_(
+                "{browser} profile, including cookies and site data. "
+                "Turn this off to choose an installed profile instead."
+            ).format(browser=browser))
         profile_switch.add_prefix(Gtk.Image.new_from_icon_name(
             Icon.BROWSER))
         profile_switch.set_active(True)
         group.add(profile_switch)
 
     action_bar = Gtk.ActionBar()
-    cancel = Gtk.Button(label="Cancel")
-    proceed = Gtk.Button(label="Continue")
+    cancel = Gtk.Button(label=_("Cancel"))
+    proceed = Gtk.Button(label=_("Continue"))
     proceed.add_css_class("suggested-action")
     action_bar.pack_start(cancel)
     action_bar.pack_end(proceed)
@@ -159,31 +163,31 @@ def choose_installed_profile(parent, token, on_selected):
 
     close_on_escape(dialog)
     dialog.set_default_size(480, 260)
-    dialog.set_title("Choose a Browser Profile")
+    dialog.set_title(_("Choose a Browser Profile"))
     toolbar = Adw.ToolbarView()
     dialog.set_content(toolbar)
     header = Adw.HeaderBar()
     header.set_title_widget(Adw.WindowTitle(
-        title="Choose a Browser Profile",
-        subtitle="Pick an installed profile for this project"))
+        title=_("Choose a Browser Profile"),
+        subtitle=_("Pick an installed profile for this project")))
     toolbar.add_top_bar(header)
 
     page = Adw.PreferencesPage()
     toolbar.set_content(page)
     group = Adw.PreferencesGroup()
-    group.set_title("Installed Profile")
+    group.set_title(_("Installed Profile"))
     group.set_description(
-        "Choose an installed browser profile for this project.")
+        _("Choose an installed browser profile for this project."))
     page.add(group)
 
-    dropdown = Adw.ComboRow(title="Profile")
+    dropdown = Adw.ComboRow(title=_("Profile"))
     dropdown.set_model(Gtk.StringList.new(labels))
     dropdown.set_selected(0)
     group.add(dropdown)
 
     action_bar = Gtk.ActionBar()
-    cancel = Gtk.Button(label="Cancel")
-    use = Gtk.Button(label="Use Profile")
+    cancel = Gtk.Button(label=_("Cancel"))
+    use = Gtk.Button(label=_("Use Profile"))
     use.add_css_class("suggested-action")
     action_bar.pack_start(cancel)
     action_bar.pack_end(use)
@@ -232,28 +236,33 @@ def _choice(install_profile=False, include_chat=True,
 
 
 def _intro_text(profile, browser, profile_name, has_chat=False):
-    included = []
-    if profile is not None:
-        included.append(f"the {browser} profile '{profile_name}'")
-    if has_chat:
-        included.append("the saved AI chat")
-    if len(included) == 1:
-        summary = included[0]
+    if profile is not None and has_chat:
+        summary = _(
+            "the {browser} profile '{profile}' and the saved AI chat"
+        ).format(browser=browser, profile=profile_name)
+    elif profile is not None:
+        summary = _("the {browser} profile '{profile}'").format(
+            browser=browser, profile=profile_name)
     else:
-        summary = ", ".join(included[:-1]) + f" and {included[-1]}"
-    return f"This bundle includes {summary}. Choose what to install."
+        summary = _("the saved AI chat")
+    return _(
+        "This bundle includes {summary}. Choose what to install."
+    ).format(summary=summary)
 
 
 def _show_no_profiles(parent, token, on_selected):
-    browser = profiles.token_to_label(token) if token else "this browser"
+    browser = (
+        profiles.token_to_label(token) if token else _("this browser"))
     dialog = Adw.MessageDialog(
         transient_for=parent,
-        heading="No Installed Profiles",
-        body=(f"There are no installed profiles for {browser}.\n\n"
-              "Install the embedded profile, or add a profile in "
-              "Settings → Profile Manager first."),
+        heading=_("No Installed Profiles"),
+        body=_(
+            "There are no installed profiles for {browser}.\n\n"
+            "Install the embedded profile, or add a profile in "
+            "Settings → Profile Manager first."
+        ).format(browser=browser),
     )
-    dialog.add_response("ok", "OK")
+    dialog.add_response("ok", _("OK"))
     dialog.set_default_response("ok")
     dialog.set_close_response("ok")
     dialog.connect("response", lambda _dlg, _response: on_selected(None))

@@ -8,26 +8,27 @@ from isoxya.actions.spec import (
 )
 from isoxya.actions.registry import action
 from isoxya.variables import FileValue
+from isoxya.i18n import N_
 
 
 SPEC = ActionSpec(
         "Upload_File", "Browser - Page Interactions",
-        "Set the file of an <input type=file> element from a file value.",
+        N_("Set the file of an <input type=file> element from a file value."),
         (*LOCATOR,
-         Param("file", "File Variable", ParamType.VARIABLE,
+         Param("file", N_("File Variable"), ParamType.VARIABLE,
                accepts=(FileValue,), ref_prefix="@",
-               help="A variable that holds a file value, written as @name. "
+               help=N_("A variable that holds a file value, written as @name. "
                     "Use Load_from_Disk to bring a file into the project, or "
                     "a browser action that produces a file value. The "
-                    "variable must hold the file itself, not a path.")),
-        catalog_summary="Upload a file value to a file input",
-        notes="Waits up to the project wait timeout for the file input to be "
+                    "variable must hold the file itself, not a path."))),
+        catalog_summary=N_("Upload a file value to a file input"),
+        notes=N_("Waits up to the project wait timeout for the file input to be "
               "present. The input can be hidden; WebKit's file-chooser request "
               "is answered for you, so no picker dialog opens. One file is "
               "set at a time; inputs that require several files are not "
               "supported. The file bytes are staged in the run's private "
               "scratch area only for the duration of the browser call and are "
-              "cleaned up with the run. No result is stored.",
+              "cleaned up with the run. No result is stored."),
     )
 
 from isoxya.actions.runtime.browser import upload_file, wait_for

@@ -304,8 +304,8 @@ class FailureSettingSurfaceTest(unittest.TestCase):
         self.assertIn('"When a Run Fails"', layout)
         self.assertIn("FAILURE_LABELS", layout)
         self.assertIn("self.failure_expander", layout)
-        self.assertIn('set_title("Maximum Retries")', layout)
-        self.assertIn('set_title("Retry Window (seconds)")', layout)
+        self.assertIn('set_title(_("Maximum Retries"))', layout)
+        self.assertIn('set_title(_("Retry Window (seconds)"))', layout)
         self.assertIn('settings.append(("on_run_end_fail", failure))', config)
         self.assertIn(
             'settings.append(("failure_max_retries", str(retries)))', config)

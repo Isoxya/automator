@@ -39,6 +39,7 @@ except Exception:
 
 from gi.repository import Gtk, Adw
 
+from isoxya.i18n import _
 from isoxya.settings.project_resolution import (
     DEFAULT_PROJECT_HEIGHT, DEFAULT_PROJECT_WIDTH, project_resolution,
 )
@@ -274,8 +275,8 @@ class HeadlessWindow:
         child.set_hexpand(True)
 
         page = self.browser_tab_view.append(child)
-        page.set_title("New Tab")
-        page.set_tooltip("New Tab")
+        page.set_title(_("New Tab"))
+        page.set_tooltip(_("New Tab"))
         if getattr(child, "_ws_profile_name", None):
             page._ws_profile_name = child._ws_profile_name
 

@@ -49,6 +49,32 @@ class _GroqStreamHandler(BaseHTTPRequestHandler):
 
 
 
+class _TrailingUsageStreamHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def do_POST(self):
+        chunks = [
+            {"choices": [{"delta": {"content": "Hi"}}]},
+            {"choices": [{"delta": {}, "finish_reason": "stop"}]},
+            {"choices": [], "usage": {
+                "prompt_tokens": 12,
+                "completion_tokens": 3,
+                "total_tokens": 15,
+                "prompt_tokens_details": {"cached_tokens": 8},
+            }},
+        ]
+        payload = b"".join(
+            b"data: " + json.dumps(chunk).encode("utf-8") + b"\n\n"
+            for chunk in chunks
+        ) + b"data: [DONE]\n\n"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+        self.wfile.flush()
+
+
 class _GroqPromptHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -169,6 +195,64 @@ class OpenAIStreamTest(unittest.TestCase):
                 "google": {"thought_signature": "signed-thought"},
             },
         }])
+
+    def test_stream_keeps_reading_a_trailing_usage_chunk(self):
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0), _TrailingUsageStreamHandler)
+        server.daemon_threads = True
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.shutdown)
+        self.addCleanup(server.server_close)
+
+        config = normalize_config({
+            "provider": "mistral",
+            "url": f"http://127.0.0.1:{server.server_port}/v1",
+            "model": "mistral-5-flash",
+            "api_key": "test-key",
+            "timeout": 5,
+        })
+        cfg, url, request = openai_chat_request(
+            config, provider_info("mistral"),
+            [{"role": "user", "content": "hello"}], None, True)
+        result = stream_openai_chat(
+            cfg, url, request, None, lambda: False)
+        self.assertEqual(result["content"], "Hi")
+        self.assertEqual(result["done_reason"], "stop")
+        self.assertEqual(result["usage"], {
+            "prompt_tokens": 12,
+            "completion_tokens": 3,
+            "total_tokens": 15,
+            "cached_tokens": 8,
+        })
+
+    def test_cache_key_is_only_sent_to_supporting_providers(self):
+        messages = [
+            {"role": "system", "content": "STATIC"},
+            {"role": "user", "content": "hello"},
+        ]
+        config = normalize_config({
+            "provider": "mistral",
+            "model": "mistral-5-flash",
+            "api_key": "test-key",
+            "prompt_cache_key": "isoxya-conversation",
+        })
+        _cfg, _url, request = openai_chat_request(
+            config, provider_info("mistral"), messages, None, True)
+        self.assertEqual(
+            json.loads(request.data)["prompt_cache_key"],
+            "isoxya-conversation")
+
+        groq = normalize_config({
+            "provider": "groq",
+            "model": "llama-3.3-70b-versatile",
+            "api_key": "test-key",
+            "prompt_cache_key": "isoxya-conversation",
+        })
+        _cfg, _url, request = openai_chat_request(
+            groq, provider_info("groq"), messages, None, True)
+        self.assertNotIn(
+            "prompt_cache_key", json.loads(request.data))
 
     def test_tool_call_extra_content_is_sent_back_to_the_provider(self):
         config = normalize_config({

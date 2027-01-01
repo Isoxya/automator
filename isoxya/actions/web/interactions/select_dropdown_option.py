@@ -5,24 +5,25 @@ from isoxya.actions.spec import (
     ActionSpec, LOCATOR, Param, ParamType,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Select_Dropdown_Option", "Browser - Page Interactions",
-        "Select an option in a native HTML select control. Tries the visible "
-        "option text first, then the option's value attribute.",
+        N_("Select an option in a native HTML select control. Tries the visible "
+        "option text first, then the option's value attribute."),
         (*LOCATOR,
-         Param("option", "Option Text or Value", ParamType.TEXT,
+         Param("option", N_("Option Text or Value"), ParamType.TEXT,
                placeholder="United States or US",
-               help="The exact visible option text, or if no option matches "
+               help=N_("The exact visible option text, or if no option matches "
                     "that text, the option's value attribute. An @variable may "
-                    "hold the value. Matching is exact, not partial.")),
-        catalog_summary="Select an option in a dropdown",
-        notes="Waits up to the project wait timeout for the select element to "
+                    "hold the value. Matching is exact, not partial."))),
+        catalog_summary=N_("Select an option in a dropdown"),
+        notes=N_("Waits up to the project wait timeout for the select element to "
               "be present. Only native <select> controls are supported; for "
               "custom div-based menus, click the control and then the option "
               "with Press_Element. The first matching visible text wins, and "
               "the value is tried only when no visible text matches. "
-              "No result is stored.",
+              "No result is stored."),
     )
 
 from isoxya.actions.runtime.browser import (

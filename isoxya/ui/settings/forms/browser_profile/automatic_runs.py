@@ -4,6 +4,7 @@
 import copy
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -33,18 +34,18 @@ class AutomaticRunsMixin:
         )
 
         triggers_group = Adw.PreferencesGroup()
-        triggers_group.set_title("Automatic Runs")
+        triggers_group.set_title(_("Automatic Runs"))
         triggers_group.set_description(
-            "Run the saved project file on a schedule, when a file changes, "
+            _("Run the saved project file on a schedule, when a file changes, "
             "when Isoxya starts, or when a local webhook is called. Unsaved "
-            "editor changes are not included.")
+            "editor changes are not included."))
         self.triggers_group = triggers_group
 
         warning_row = Adw.ActionRow()
-        warning_row.set_title("Automatic Runs Are Paused")
+        warning_row.set_title(_("Automatic Runs Are Paused"))
         warning_row.set_subtitle(
-            "Turn on Keep Running in the Background in Preferences to use "
-            "triggers. Isoxya must stay running for them to fire.")
+            _("Turn on Keep Running in the Background in Preferences to use "
+            "triggers. Isoxya must stay running for them to fire."))
         warning_row.set_visible(not self._automatic_runs_allowed())
         self.triggers_warning_row = warning_row
         triggers_group.add(warning_row)
@@ -63,23 +64,23 @@ class AutomaticRunsMixin:
 
     def _build_background_group(self, page):
         background_group = Adw.PreferencesGroup()
-        background_group.set_title("Background")
+        background_group.set_title(_("Background"))
         self.background_group = background_group
         background_row = Adw.SwitchRow()
-        background_row.set_title("Keep Running in the Background")
+        background_row.set_title(_("Keep Running in the Background"))
         from isoxya.platform.notifications import background_mode
 
         if background_mode() == "tray":
             background_row.set_subtitle(
-                "Closing the last window leaves Isoxya running, so it opens "
+                _("Closing the last window leaves Isoxya running, so it opens "
                 "at once when you start it again. Quit it for good from its "
-                "notification-area icon or with Ctrl+Q.")
+                "notification-area icon or with Ctrl+Q."))
         else:
             background_row.set_subtitle(
-                "Closing the last window leaves Isoxya running, so it opens "
+                _("Closing the last window leaves Isoxya running, so it opens "
                 "at once when you start it again. Quit it for good from its "
                 "notification, with Ctrl+Q, or from the desktop's list of "
-                "background apps.")
+                "background apps."))
         background_row.set_active(bool(self.ui_config.get(
             "run_in_background",
             DEFAULT_UI_PREFERENCES["run_in_background"])))
@@ -91,11 +92,11 @@ class AutomaticRunsMixin:
         port_row = Adw.SpinRow.new_with_range(
             MIN_WEBHOOK_PORT, MAX_WEBHOOK_PORT, 1)
         port_row.set_digits(0)
-        port_row.set_title("Webhook Port")
+        port_row.set_title(_("Webhook Port"))
         port_row.set_subtitle(
-            "Local webhook listener for automatic runs; it binds to "
+            _("Local webhook listener for automatic runs; it binds to "
             "127.0.0.1 only. Use a tunnel or reverse proxy for services "
-            "outside this computer.")
+            "outside this computer."))
         port_row.set_value(webhook_port(self.ui_config))
         port_row.connect("notify::value", self._on_webhook_port_changed)
         self.webhook_port_row = port_row
@@ -112,14 +113,14 @@ class AutomaticRunsMixin:
         if not enabled and self._configured_trigger_count():
             dialog = Adw.MessageDialog(
                 transient_for=self,
-                heading="Pause Automatic Runs?",
+                heading=_("Pause Automatic Runs?"),
                 body=(
-                    "Automatic runs need Keep Running in the Background. "
+                    _("Automatic runs need Keep Running in the Background. "
                     "Turning it off stops schedules, file watches and "
                     "webhooks now, and they will not work after you close "
-                    "Isoxya."))
-            dialog.add_response("keep", "Keep Background On")
-            dialog.add_response("pause", "Pause Automatic Runs")
+                    "Isoxya.")))
+            dialog.add_response("keep", _("Keep Background On"))
+            dialog.add_response("pause", _("Pause Automatic Runs"))
             dialog.set_response_appearance(
                 "pause", Adw.ResponseAppearance.DESTRUCTIVE)
             dialog.set_default_response("keep")

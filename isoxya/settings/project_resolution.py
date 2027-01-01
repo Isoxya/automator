@@ -8,6 +8,8 @@ fixed viewport, headless runs, and the coordinate overlay all agree.
 
 import re
 
+from isoxya.i18n import _
+
 DEFAULT_PROJECT_WIDTH = 1024
 DEFAULT_PROJECT_HEIGHT = 720
 DEFAULT_PROJECT_RESOLUTION = "1024x720"
@@ -17,16 +19,20 @@ MIN_PROJECT_HEIGHT = 240
 MAX_PROJECT_WIDTH = 7680
 MAX_PROJECT_HEIGHT = 7680
 
-PROJECT_RESOLUTION_ERROR = (
+PROJECT_RESOLUTION_ERROR = _(
     "Project resolution must be WIDTHxHEIGHT in pixels, from "
-    f"{MIN_PROJECT_WIDTH} to {MAX_PROJECT_WIDTH} wide and "
-    f"{MIN_PROJECT_HEIGHT} to {MAX_PROJECT_HEIGHT} high, such as 1024x720."
-)
-SUBFLOW_RESOLUTION_ERROR = (
+    "{min_width} to {max_width} wide and "
+    "{min_height} to {max_height} high, such as 1024x720."
+).format(
+    min_width=MIN_PROJECT_WIDTH, max_width=MAX_PROJECT_WIDTH,
+    min_height=MIN_PROJECT_HEIGHT, max_height=MAX_PROJECT_HEIGHT)
+SUBFLOW_RESOLUTION_ERROR = _(
     "Subflow resolution must be WIDTHxHEIGHT in pixels, from "
-    f"{MIN_PROJECT_WIDTH} to {MAX_PROJECT_WIDTH} wide and "
-    f"{MIN_PROJECT_HEIGHT} to {MAX_PROJECT_HEIGHT} high, such as 1024x720."
-)
+    "{min_width} to {max_width} wide and "
+    "{min_height} to {max_height} high, such as 1024x720."
+).format(
+    min_width=MIN_PROJECT_WIDTH, max_width=MAX_PROJECT_WIDTH,
+    min_height=MIN_PROJECT_HEIGHT, max_height=MAX_PROJECT_HEIGHT)
 
 _RESOLUTION_PATTERN = re.compile(
     r"\s*(\d+)\s*[xX×]\s*(\d+)\s*\Z")

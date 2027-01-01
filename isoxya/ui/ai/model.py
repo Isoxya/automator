@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Calling the provider and streaming the model answer."""
 
+import hashlib
 import threading
 import time
 from urllib.parse import urlparse
@@ -9,11 +10,9 @@ from gi.repository import GLib
 
 from isoxya.ai import rate_limit
 from isoxya.ai import retry as ai_retry
-from isoxya.ai.agent.prompts import MID_RUN_USER_PREFIX, build_system_prompt
+from isoxya.ai.agent.prompts import MID_RUN_USER_PREFIX
 from isoxya.ai.agent.tools.specs import tool_specs
-from isoxya.ai.config import (
-    PROVIDER_OLLAMA, normalize_config, tool_calls_require_signatures,
-)
+from isoxya.ai.config import PROVIDER_OLLAMA, normalize_config
 from isoxya.ai.harness import HarnessTrace
 from isoxya.ai.runtime.config import RunContext, policy_from_config
 from isoxya.ai.runtime.trace_store import TraceStore
@@ -21,6 +20,7 @@ from isoxya.app.helpers import start_daemon_thread
 from isoxya.app.logging import get_logger
 from isoxya.ui.ai.common import prepare_calls_on_main
 from isoxya.secrets import redact_value
+from isoxya.i18n import _
 
 LOG = get_logger("ui.ai.model")
 
@@ -94,6 +94,31 @@ class AIModelMixin:
         policy = ai_retry.retry_config(config)
         return ai_retry.retryable_error(error, policy.codes)
 
+    def _ai_prompt_cache_key(self, config=None):
+        """A stable prompt-cache key for this project and chat mode.
+
+        The key is a hash, so no project path or prompt text is sent to the
+        provider.  It stays the same across tool rounds and app restarts.
+        """
+        config = normalize_config(
+            config or getattr(self, "ai_config", None) or {})
+        try:
+            mode = str(self._ai_mode() or "")
+        except Exception:
+            mode = ""
+        project = (
+            str(getattr(self, "state_file_path", "") or "")
+            or str(getattr(self, "project_path", "") or ""))
+        raw = "\0".join((
+            "isoxya",
+            project,
+            mode,
+            str(config.get("provider") or ""),
+            str(config.get("model") or ""),
+        ))
+        digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:40]
+        return "isoxya-" + digest
+
     def _ai_config_summary(self):
         """The provider, model, and endpoint the chat is currently using."""
         from isoxya.ai import client as ai_module
@@ -119,26 +144,22 @@ class AIModelMixin:
 
     def _ai_model_wait_text(self, elapsed=0):
         """Say who is being contacted and which model is being waited on."""
-        _, _, label, model, url = self._ai_config_summary()
+        _first, _second, label, model, url = self._ai_config_summary()
         if not model:
-            return (f"No model is selected for {label}. Choose a model in "
-                    "AI settings before sending a message.")
+            return (_('No model is selected for {label}. Choose a model in AI settings before sending a message.').format(label=(label)))
         endpoint = self._ai_endpoint_name(url)
         where = f" at {endpoint}" if endpoint else ""
         if elapsed < 5:
-            return f"Contacting {label}{where} for model “{model}”…"
+            return _('Contacting {label}{where} for model “{model}”…').format(label=(label), where=(where), model=(model))
         return (
-            f"Still waiting for {label} model “{model}” after "
-            f"{int(elapsed)}s.\n"
-            "Check your connection and that the model name in AI settings "
-            "is correct."
+            _('Still waiting for {label} model “{model}” after {int}s.\nCheck your connection and that the model name in AI settings is correct.').format(label=(label), model=(model), int=(int(elapsed)))
         )
 
     def _ai_model_answering_text(self):
-        _, _, label, model, _ = self._ai_config_summary()
+        _first, _second, label, model, _unused = self._ai_config_summary()
         if not model:
-            return f"{label} is answering…"
-        return f"{label} is answering with “{model}”…"
+            return _('{label} is answering…').format(label=(label))
+        return _('{label} is answering with “{model}”…').format(label=(label), model=(model))
 
     def _ai_start_model_wait_status(self, reset=False):
         """Show a live status line while a model request is outstanding."""
@@ -194,40 +215,40 @@ class AIModelMixin:
         """Turn a provider error into a sentence that says what to check."""
         from isoxya.ai import client as ai_module
 
-        _, provider, label, model, url = self._ai_config_summary()
-        raw = str(error or "").strip() or "Unknown error."
+        _first, provider, label, model, url = self._ai_config_summary()
+        raw = str(error or "").strip() or _("Unknown error.")
         text = raw.lower()
         endpoint = self._ai_endpoint_name(url)
         if not model:
-            hint = f"No model is selected for {label}."
+            hint = _('No model is selected for {label}.').format(label=(label))
         elif any(token in text for token in (
                 "401", "403", "api key", "unauthorized",
                 "permission denied", "invalid key")):
-            hint = f"{label} rejected the API key. Check it in AI settings."
+            hint = _('{label} rejected the API key. Check it in AI settings.').format(label=label)
         elif "request too large" in text or "payload too large" in text:
             parsed = rate_limit.parse_request_too_large(raw)
-            if parsed:
-                requested = (f" This request needed about "
-                             f"{parsed['requested']:,}."
-                             if parsed["requested"] else "")
-                hint = (
-                    f"{label} rejects a single request larger than "
-                    f"{parsed['limit']:,} tokens (prompt plus answer)."
-                    f"{requested} Lower Max Tokens in AI Settings, shorten "
-                    "the conversation, or use a model with a larger limit.")
+            if parsed and parsed.get("requested"):
+                hint = _(
+                    '{label} rejects a single request larger than {limit:,} tokens (prompt plus answer). '
+                    'This request needed about {requested:,}. Lower Max Tokens in AI Settings, shorten '
+                    'the conversation, or use a model with a larger limit.').format(
+                        label=label, limit=parsed['limit'],
+                        requested=parsed['requested'])
+            elif parsed:
+                hint = _(
+                    '{label} rejects a single request larger than {limit:,} tokens (prompt plus answer). '
+                    'Lower Max Tokens in AI Settings, shorten the conversation, or use a model with a larger limit.'
+                ).format(label=label, limit=parsed['limit'])
             else:
                 hint = (
-                    f"{label} rejected the request as too large. Lower Max "
-                    "Tokens in AI Settings or shorten the conversation.")
+                    _('{label} rejected the request as too large. Lower Max Tokens in AI Settings or shorten the conversation.').format(label=label))
         elif any(token in text for token in (
                 "404", "not found", "does not exist", "unknown model",
                 "model_not_found")):
-            hint = f"{label} could not find the model “{model}”."
             if provider == PROVIDER_OLLAMA:
-                hint += (f" Pull it with `ollama pull {model}` or check "
-                         "the model name.")
+                hint = _('{label} could not find the model “{model}”. Pull it with `ollama pull {model}` or check the model name.').format(label=label, model=model)
             else:
-                hint += " Check the model name in AI settings."
+                hint = _('{label} could not find the model “{model}”. Check the model name in AI settings.').format(label=label, model=model)
         elif any(token in text for token in (
                 "could not reach", "connection refused", "connection error",
                 "connection failed", "failed to connect",
@@ -235,13 +256,11 @@ class AIModelMixin:
                 "network is unreachable", "offline", "connection reset",
                 "connection aborted")):
             where = f" at {endpoint}" if endpoint else ""
-            hint = (f"Could not connect to {label}{where}. Check your "
-                    "network and that the server is running.")
+            hint = (_('Could not connect to {label}{where}. Check your network and that the server is running.').format(label=(label), where=(where)))
         elif any(token in text for token in ("timed out", "timeout")):
-            hint = (f"{label} did not respond in time. It may be offline "
-                    "or the model may still be loading.")
+            hint = (_('{label} did not respond in time. It may be offline or the model may still be loading.').format(label=(label)))
         else:
-            hint = f"{label} could not answer with model “{model}”."
+            hint = _('{label} could not answer with model “{model}”.').format(label=(label), model=(model))
         return f"{hint}\n\nDetails: {raw}"
 
     def _ai_show_run_status(self):
@@ -254,22 +273,22 @@ class AIModelMixin:
                 or any(str(entry.get("status") or "") == "awaiting_answer"
                        for entry in pending)):
             self._ai_stop_model_wait_status()
-            text = "Waiting for your answer…"
+            text = _("Waiting for your answer…")
         elif (status == "approval"
                 or any(str(entry.get("status") or "") == "awaiting_approval"
                        for entry in pending)):
             self._ai_stop_model_wait_status()
-            text = "Waiting for approval…"
+            text = _("Waiting for approval…")
         elif status == "tools":
             self._ai_stop_model_wait_status()
-            text = "Running the commands…"
+            text = _("Running the commands…")
         elif status == "interrupted":
             self._ai_stop_model_wait_status()
-            text = "Continuing after an interruption…"
+            text = _("Continuing after an interruption…")
         elif status == "error":
             self._ai_stop_model_wait_status()
             text = (getattr(self, "_ai_status_text", "")
-                    or "The model could not continue. Check the AI settings.")
+                    or _("The model could not continue. Check the AI settings."))
         else:
             if getattr(self, "_ai_status_phase", None) == "streaming":
                 text = self._ai_model_answering_text()
@@ -383,6 +402,15 @@ class AIModelMixin:
         GLib.idle_add(self._ai_start_model_wait_status, True)
         if not isinstance(config, dict):
             config = {}
+        if not str(config.get("prompt_cache_key") or "").strip():
+            config["prompt_cache_key"] = self._ai_prompt_cache_key(config)
+        try:
+            tool_budget = int(config.get(
+                "tool_result_context_tokens",
+                ai_module.DEFAULT_TOOL_RESULT_TOKENS))
+        except (TypeError, ValueError):
+            tool_budget = ai_module.DEFAULT_TOOL_RESULT_TOKENS
+        ai_module.age_tool_results(messages, tool_budget)
         limit = rate_limit.effective_tokens_per_minute(config)
         limiter = rate_limit.limiter_for(config) if limit else None
         learned_fit = False
@@ -438,9 +466,7 @@ class AIModelMixin:
                         size_attempts += 1
                         GLib.idle_add(
                             self._set_ai_status,
-                            f"The provider allows {new_limit:,} tokens in "
-                            f"one request. Reducing the answer limit to "
-                            f"{new_max:,} and retrying…")
+                            _('The provider allows {new_limit:,} tokens in one request. Reducing the answer limit to {new_max:,} and retrying…').format(new_limit=(new_limit), new_max=(new_max)))
                         continue
                 attempt += 1
                 if (streamed or attempt > policy.attempts
@@ -461,6 +487,7 @@ class AIModelMixin:
         from isoxya.ai.agent import loop as agent_module
 
         config = normalize_config(getattr(self, "ai_config", None) or {})
+        config["prompt_cache_key"] = self._ai_prompt_cache_key(config)
         policy = self._ai_runtime_policy(config)
         trace = self._ai_new_trace(run_id)
         run_context = self._ai_run_context(
@@ -533,8 +560,6 @@ class AIModelMixin:
             self._ai_schedule_resume()
             return
 
-        from isoxya.ai import client as ai_module
-
         run_id = getattr(self, "_ai_run_id", 0) + 1
         self._ai_run_id = run_id
         # A fresh user turn starts from whichever browser tab is visible now.
@@ -551,17 +576,8 @@ class AIModelMixin:
         self._ai_start_model_wait_status(reset=True)
 
         try:
-            provider_messages = ai_module.build_agent_messages(
-                self.ai_chat,
-                build_system_prompt(self, self._ai_mode()),
-                unsigned_tool_results_as_text=tool_calls_require_signatures(
-                    self.ai_config))
-            if continue_turn:
-                provider_messages.append({
-                    "role": "user",
-                    "content": ("Continue the task from where it stopped. "
-                                "Do not repeat work that is already done."),
-                })
+            provider_messages = self._ai_provider_messages(
+                self.ai_chat, continue_turn=continue_turn)
             tools = tool_specs(self._ai_mode())
             self._ai_checkpoint(force=True)
             self._ai_start_worker(provider_messages, tools, run_id, cancel)
@@ -570,7 +586,7 @@ class AIModelMixin:
             # must return to the user instead of showing a permanent spinner;
             # the run stays saved so opening the chat can try again.
             self.ai_busy = False
-            self._ai_set_run_status("interrupted", str(exc))
-            self._set_ai_status(f"The agent could not start: {exc}")
+            self._ai_set_run_status(_("interrupted"), str(exc))
+            self._set_ai_status(_('The agent could not start: {exc}').format(exc=(exc)))
             self._ai_update_send_button()
             self._ai_checkpoint(force=True)

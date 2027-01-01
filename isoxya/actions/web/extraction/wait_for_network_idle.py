@@ -5,28 +5,29 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Wait_for_Network_Idle", "Browser - Extraction & Waits",
-        "Wait until the page has finished loading and its tracked fetch/XHR "
-        "requests have been quiet for the given time.",
+        N_("Wait until the page has finished loading and its tracked fetch/XHR "
+        "requests have been quiet for the given time."),
         (
-            Param("timeout", "Timeout (seconds)", ParamType.NUMBER,
+            Param("timeout", N_("Timeout (seconds)"), ParamType.NUMBER,
                   required=False, default="10", placeholder="10",
-                  help="Seconds to wait for the page and tracked requests to "
+                  help=N_("Seconds to wait for the page and tracked requests to "
                        "settle. This value is used instead of the project "
-                       "wait timeout."),
-            Param("idle_time", "Idle Time (seconds)", ParamType.NUMBER,
+                       "wait timeout.")),
+            Param("idle_time", N_("Idle Time (seconds)"), ParamType.NUMBER,
                   required=False, default="0.5", placeholder="0.5",
-                  help="How long fetch/XHR activity must stay quiet before the "
-                       "wait succeeds."),
+                  help=N_("How long fetch/XHR activity must stay quiet before the "
+                       "wait succeeds.")),
         ),
-        catalog_summary="Wait for the network to become idle",
-        notes="Tracks fetch and XMLHttpRequest calls started by page "
+        catalog_summary=N_("Wait for the network to become idle"),
+        notes=N_("Tracks fetch and XMLHttpRequest calls started by page "
               "JavaScript, together with document.readyState and WebKit's "
               "loading state. This is best effort: WebSocket, EventSource, "
               "beacon, service-worker and traffic outside page JavaScript are "
-              "not observed. A page that keeps polling may never become idle.",
+              "not observed. A page that keeps polling may never become idle."),
     )
 
 from isoxya.actions.runtime.browser import (

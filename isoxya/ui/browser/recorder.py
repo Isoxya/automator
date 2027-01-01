@@ -41,6 +41,7 @@ from isoxya.ui.browser.recorder_support import (
 )
 from isoxya.command_engine.batch import command_batch
 from isoxya.command_engine.builders import action_command
+from isoxya.i18n import _
 
 
 # A short quiet period lets a click, the following typing, and a key press
@@ -53,8 +54,8 @@ RECORDER_PROBE_TIMEOUT = 0.5
 
 COORDINATE_PICKER_AXES = ("X", "Y")
 COORDINATE_PICKER_AXIS_LABELS = {
-    "X": "X Coordinate",
-    "Y": "Y Coordinate",
+    "X": _("X Coordinate"),
+    "Y": _("Y Coordinate"),
 }
 
 
@@ -80,7 +81,7 @@ def _locator_match_description(self, strategy, selector):
         # detail is like "First match: <button> Buy now · Visible." or
         # "No elements on the current page match this selector. ..."
         if title == "No matches":
-            description = "⚠ 0 matches"
+            description = _("⚠ 0 matches")
         else:
             parts = detail.split(" · ")
             visibility = parts[-1].rstrip(".") if parts else ""
@@ -191,7 +192,7 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
             force_fixed = getattr(
                 self, "_force_fixed_browser_viewport", None)
             if callable(force_fixed):
-                force_fixed("coordinate recording")
+                force_fixed(_("coordinate recording"))
         button.add_css_class("destructive-action")
         if mode == RECORDER_MODE_COORDINATES:
             self.log_browser_message(
@@ -225,7 +226,7 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
                 force_fixed = getattr(
                     self, "_force_fixed_browser_viewport", None)
                 if callable(force_fixed):
-                    force_fixed("coordinate picking")
+                    force_fixed(_("coordinate picking"))
         elif self.active_browser_tool == BROWSER_TOOL_COORDINATE_PICKER:
             self._set_active_browser_tool(None)
         self._apply_browser_capture_mode(web_view)
@@ -295,17 +296,17 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
         button = getattr(self, "record_btn", None)
         if button is not None:
             if recording:
-                tooltip = "Stop Recording"
+                tooltip = _("Stop Recording")
             elif mode == RECORDER_MODE_COORDINATES:
-                tooltip = "Record Actions (coordinate mode)"
+                tooltip = _("Record Actions (coordinate mode)")
             else:
-                tooltip = "Record Actions"
+                tooltip = _("Record Actions")
             button.set_tooltip_text(tooltip)
         menu_button = getattr(self, "record_mode_btn", None)
         if menu_button is not None:
             menu_button.set_sensitive(not recording)
             menu_button.set_tooltip_text(
-                f"Recorder mode: {RECORDER_MODE_LABELS[mode]}")
+                _('Recorder mode: {value}').format(value=(RECORDER_MODE_LABELS[mode])))
         if hasattr(self, "_record_mode_menu_stale"):
             self._record_mode_menu_stale = True
 
@@ -346,7 +347,7 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
             force_fixed = getattr(
                 self, "_force_fixed_browser_viewport", None)
             if callable(force_fixed):
-                force_fixed("coordinate recording")
+                force_fixed(_("coordinate recording"))
         refresh_viewport = getattr(
             self, "_refresh_browser_viewport_button", None)
         if callable(refresh_viewport):
@@ -371,11 +372,11 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
         button = getattr(self, "eyedropper_btn", None)
         if button is not None:
             button.set_tooltip_text(
-                f"Eyedropper ({current}): Click an element to copy its locator")
+                _('Eyedropper ({current}): Click an element to copy its locator').format(current=(current)))
         menu_button = getattr(self, "eyedropper_selector_btn", None)
         if menu_button is not None:
             menu_button.set_tooltip_text(
-                f"Eyedropper selector type: {current}")
+                _('Eyedropper selector type: {current}').format(current=(current)))
         if hasattr(self, "_eyedropper_selector_menu_stale"):
             self._eyedropper_selector_menu_stale = True
 
@@ -423,13 +424,13 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
         button = getattr(self, "hide_element_btn", None)
         if button is not None:
             button.set_tooltip_text(
-                "Hide Element active: Click an element to hide it"
+                _("Hide Element active: Click an element to hide it")
                 if active else
-                "Hide Element: Click an element to hide it")
+                _("Hide Element: Click an element to hide it"))
         list_button = getattr(self, "hide_element_list_btn", None)
         if list_button is not None:
             list_button.set_tooltip_text(
-                "Hidden elements on this page: Click one to restore it")
+                _("Hidden elements on this page: Click one to restore it"))
 
     def _invalidate_hidden_element_list(self, popdown=False):
         """Drop a pending hidden-elements query for the previous page."""
@@ -493,14 +494,14 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
             box.remove(child)
             child = nxt
 
-        header = Gtk.Label(label="Hidden Elements")
+        header = Gtk.Label(label=_("Hidden Elements"))
         header.add_css_class("dim-label")
         header.set_halign(Gtk.Align.START)
         header.set_margin_bottom(2)
         box.append(header)
 
         if not getattr(self, "_hidden_element_list_ready", False):
-            loading = Gtk.Label(label="Loading…")
+            loading = Gtk.Label(label=_("Loading…"))
             loading.add_css_class("dim-label")
             loading.set_halign(Gtk.Align.START)
             box.append(loading)
@@ -508,7 +509,7 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
 
         entries = list(getattr(self, "_hidden_element_entries", []) or [])
         if not entries:
-            empty = Gtk.Label(label="No hidden elements")
+            empty = Gtk.Label(label=_("No hidden elements"))
             empty.add_css_class("dim-label")
             empty.set_halign(Gtk.Align.START)
             box.append(empty)
@@ -521,7 +522,7 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
             row = Gtk.Button()
             row.add_css_class("flat")
             row.set_halign(Gtk.Align.FILL)
-            row.set_tooltip_text(f"Restore hidden element: {display}")
+            row.set_tooltip_text(_('Restore hidden element: {display}').format(display=(display)))
             inner = Gtk.Box(
                 orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             label = Gtk.Label(label=display)
@@ -579,16 +580,14 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
         if button is not None:
             if picking:
                 button.set_tooltip_text(
-                    f"Coordinate picker active ({axis}): Click the page to "
-                    f"copy the {axis} coordinate")
+                    _('Coordinate picker active ({axis}): Click the page to copy the {axis_2} coordinate').format(axis=(axis), axis_2=(axis)))
             else:
                 button.set_tooltip_text(
-                    f"Pick Coordinate: Click the page to copy the {axis} "
-                    "coordinate")
+                    _('Pick Coordinate: Click the page to copy the {axis} coordinate').format(axis=(axis)))
         axis_button = getattr(self, "coordinate_picker_axis_btn", None)
         if axis_button is not None:
             axis_button.set_tooltip_text(
-                f"Coordinate picker axis: {axis}")
+                _('Coordinate picker axis: {axis}').format(axis=(axis)))
         set_overlay = getattr(
             self, "_set_coordinate_picker_overlay_active", None)
         if callable(set_overlay):
@@ -657,7 +656,7 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
             child = nxt
 
         current = self._current_coordinate_picker_axis()
-        header = Gtk.Label(label="Pick Coordinate")
+        header = Gtk.Label(label=_("Pick Coordinate"))
         header.add_css_class("dim-label")
         header.set_halign(Gtk.Align.START)
         header.set_margin_bottom(2)
@@ -780,7 +779,7 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
         messages = [message for _action, message in pending if message]
         try:
             self._append_recorded_actions(
-                actions, "\n".join(messages) or "Recorded browser actions")
+                actions, "\n".join(messages) or _("Recorded browser actions"))
         except Exception as exc:
             print(f"Could not apply recorded actions: {exc}")
         return GLib.SOURCE_REMOVE
@@ -817,12 +816,12 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
             if action_obj is not None:
                 frame_note = format_frame_path(frame_path)
                 if frame_note:
-                    message = f"{message} in frame {frame_note}"
+                    message = _('{message} in frame {frame_note}').format(message=(message), frame_note=(frame_note))
                 if not coordinate_mode:
                     match_desc = _locator_match_description(
                         self, by_method, selector)
                     if match_desc:
-                        message = f"{message} ({match_desc})"
+                        message = _('{message} ({match_desc})').format(message=(message), match_desc=(match_desc))
                 self._queue_recorded_action(
                     wrap_action_with_frame(action_obj, frame_path), message)
                 if is_flush:
@@ -842,7 +841,7 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
         self._set_active_browser_tool(BROWSER_TOOL_HIDE_ELEMENT)
         button.add_css_class("suggested-action")
         self._refresh_hide_element_button()
-        message = "Hide Element active: Click an element to hide it"
+        message = _("Hide Element active: Click an element to hide it")
         toast = Adw.Toast.new(message)
         self.toast_overlay.add_toast(toast)
         self.log_browser_message(message)
@@ -887,7 +886,7 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
         self._set_active_browser_tool(BROWSER_TOOL_COORDINATE_PICKER)
         force_fixed = getattr(self, "_force_fixed_browser_viewport", None)
         if callable(force_fixed):
-            force_fixed("coordinate picking")
+            force_fixed(_("coordinate picking"))
         button.add_css_class("suggested-action")
         self._refresh_coordinate_picker_button()
         refresh_viewport = getattr(
@@ -895,8 +894,7 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
         if callable(refresh_viewport):
             refresh_viewport()
         axis = self._current_coordinate_picker_axis()
-        message = (f"Coordinate picker active ({axis}): Click the page "
-                   f"to copy the {axis} coordinate")
+        message = (_('Coordinate picker active ({axis}): Click the page to copy the {axis_2} coordinate').format(axis=(axis), axis_2=(axis)))
         toast = Adw.Toast.new(message)
         self.toast_overlay.add_toast(toast)
         self.log_browser_message(message)
@@ -952,11 +950,10 @@ class BrowserRecorderMixin(BrowserRecorderHandlersMixin,
                 f"Coordinate picker [{axis}]{suffix}: {value}")
 
             if frame_note:
-                toast_text = (f"Copied {axis} coordinate from frame "
-                              f"{frame_note} to clipboard: {value}")
+                toast_text = (_('Copied {axis} coordinate from frame {frame_note} to clipboard: {value}').format(axis=(axis), frame_note=(frame_note), value=(value)))
             else:
                 toast_text = (
-                    f"Copied {axis} coordinate to clipboard: {value}")
+                    _('Copied {axis} coordinate to clipboard: {value}').format(axis=(axis), value=(value)))
             toast = Adw.Toast.new(toast_text)
             self.toast_overlay.add_toast(toast)
         except Exception as e:

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -8,6 +9,9 @@ from gi.repository import Adw, Gtk, Gdk, GObject
 
 from isoxya.command_engine.language import SEPARATOR
 from isoxya.actions.constants import CHIP_COLORS
+from isoxya.actions.localization import (
+    action_title, option_display_label,
+)
 from isoxya.actions.registry import (
     SINGLE_ELEMENT_ACTIONS, action_parameters,
 )
@@ -40,17 +44,17 @@ def create_chip(text, val_type):
     if val_type == "variable":
         label.add_css_class("chip-blue")
         label.set_tooltip_text(
-            "Transient value. Click its circle on the graph to promote it."
-            if transient else f"Variable: {text}")
+            _("Transient value. Click its circle on the graph to promote it.")
+            if transient else _("Variable: {text}").format(text=text))
     elif val_type == "bool":
         label.add_css_class("chip-red")
-        label.set_tooltip_text(f"Boolean: {text}")
+        label.set_tooltip_text(_('Boolean: {text}').format(text=(text)))
     elif val_type == "number":
         label.add_css_class("chip-yellow")
-        label.set_tooltip_text(f"Number: {text}")
+        label.set_tooltip_text(_('Number: {text}').format(text=(text)))
     else:
         label.add_css_class("chip-green")
-        label.set_tooltip_text(f"String: {text}")
+        label.set_tooltip_text(_('String: {text}').format(text=(text)))
     return label
 
 def get_val_type(val_str):
@@ -121,7 +125,7 @@ def populate_action_level(window_self, action_list, container, level,
         running_icon = Gtk.Image.new_from_icon_name(Icon.RUN)
         running_icon.add_css_class("running-action-icon")
         running_icon.set_valign(Gtk.Align.CENTER)
-        running_icon.set_tooltip_text("Currently running")
+        running_icon.set_tooltip_text(_("Currently running"))
         running_icon.set_visible(False)
         row_box.append(running_icon)
         row_box._ws_running_icon = running_icon
@@ -164,7 +168,7 @@ def populate_action_level(window_self, action_list, container, level,
 
             drag_handle = attach_drag_handle(
                 row_box, make_prepare(action_obj, action_list),
-                "Drag to reorder or nest action", make_icon)
+                _("Drag to reorder or nest action"), make_icon)
             row_box.append(drag_handle)
 
             def make_drop_handler(obj, lst):
@@ -200,20 +204,20 @@ def populate_action_level(window_self, action_list, container, level,
             info_box.add_controller(click_gesture)
             info_box.set_cursor(Gdk.Cursor.new_from_name("pointer"))
 
-        title_text = name
+        title_text = action_title(name)
         if name in ORGANIZATION_ACTIONS:
             # The heading is more useful than the action name.  Keep it on
             # one line and expose the full text in the tooltip.
             group_text = " ".join(
                 str(action_obj.get("note") or "").splitlines()).strip()
             title_text = group_text or (
-                "Comment" if name == "Comment" else "Action Group")
+                _("Comment") if name == "Comment" else _("Action Group"))
         base_title = title_text
         if not window_self.is_running:
             icon_holder["title"] = title_text
             icon_holder["chip"] = str(action_obj.get("id") or "")
         if running_here:
-            title_text = "⚡ [RUNNING] " + title_text
+            title_text = _("⚡ [RUNNING] {title}").format(title=title_text)
 
         title_lbl = Gtk.Label(label=title_text)
         title_lbl.set_halign(Gtk.Align.START)
@@ -238,7 +242,7 @@ def populate_action_level(window_self, action_list, container, level,
             id_btn.add_css_class("flat")
             id_btn.add_css_class("action-id")
             id_btn.set_valign(Gtk.Align.CENTER)
-            id_btn.set_tooltip_text("Action id. Click to copy it for the command palette")
+            id_btn.set_tooltip_text(_("Action id. Click to copy it for the command palette"))
             id_btn.connect("clicked", lambda b, i=action_id: window_self.copy_action_id(i))
             title_row.append(id_btn)
         title_row.append(title_lbl)
@@ -255,52 +259,53 @@ def populate_action_level(window_self, action_list, container, level,
             first_line = code_text.splitlines()[0] if code_text else "pass"
             if len(first_line) > 35:
                 first_line = first_line[:32] + "..."
-            chips_box.append(create_chip(f"Code: {first_line}", "string"))
+            chips_box.append(create_chip(_('Code: {first_line}').format(first_line=(first_line)), "string"))
         elif name in ("Execute_JavaScript", "Execute_Async_JavaScript"):
             js_text = action_obj.get("code", "")
             first_line = js_text.splitlines()[0] if js_text else "console.log();"
             if len(first_line) > 35:
                 first_line = first_line[:32] + "..."
-            label = "async JS" if name == "Execute_Async_JavaScript" else "JS"
-            chips_box.append(create_chip(f"{label}: {first_line}", "string"))
+            label = _("async JS") if name == "Execute_Async_JavaScript" else "JS"
+            chips_box.append(create_chip(_('{label}: {first_line}').format(label=(label), first_line=(first_line)), "string"))
         elif name == "Run_Shell_Command_Script":
             cmd = action_obj.get("command", "")
             dest = action_obj.get("save_to", "shell_output")
             chips_box.append(create_chip(cmd, "string"))
-            chips_box.append(create_chip(f"Save: @{dest}", "variable"))
+            chips_box.append(create_chip(_('Save: @{dest}').format(dest=(dest)), "variable"))
         elif name == "RegEx":
             operation = action_obj.get("operation", "Extract group")
             pat = action_obj.get("pattern", "")
             dest = action_obj.get("save_to", "regex_result")
-            chips_box.append(create_chip(operation, "string"))
+            chips_box.append(create_chip(
+                option_display_label(None, operation, {}), "string"))
             if operation != "Escape":
-                chips_box.append(create_chip(f"Pattern: {pat}", "string"))
-            chips_box.append(create_chip(f"Save: @{dest}", "variable"))
+                chips_box.append(create_chip(_('Pattern: {pat}').format(pat=(pat)), "string"))
+            chips_box.append(create_chip(_('Save: @{dest}').format(dest=(dest)), "variable"))
         elif name == "Ask_User":
             prompt_q = action_obj.get("question", "")
             dest = action_obj.get("save_to", "user_input")
-            chips_box.append(create_chip(f"Prompt: {prompt_q}", "string"))
-            chips_box.append(create_chip(f"Save: @{dest}", "variable"))
+            chips_box.append(create_chip(_('Prompt: {prompt_q}').format(prompt_q=(prompt_q)), "string"))
+            chips_box.append(create_chip(_('Save: @{dest}').format(dest=(dest)), "variable"))
         elif name == "Try_Catch":
             dest = action_obj.get("save_to", "error_message")
-            chips_box.append(create_chip(f"Catch Save: @{dest}", "variable"))
+            chips_box.append(create_chip(_('Catch Save: @{dest}').format(dest=(dest)), "variable"))
             code_dest = action_obj.get("save_error_code", "")
             if code_dest:
-                chips_box.append(create_chip(f"Code: @{code_dest}", "variable"))
+                chips_box.append(create_chip(_('Code: @{code_dest}').format(code_dest=(code_dest)), "variable"))
         elif name == "Catch_Block":
             code_filter = action_obj.get("error_code", "")
             pattern = action_obj.get("message_pattern", "")
             if code_filter:
-                chips_box.append(create_chip(f"Codes: {code_filter}", "string"))
+                chips_box.append(create_chip(_('Codes: {code_filter}').format(code_filter=(code_filter)), "string"))
             if pattern:
-                chips_box.append(create_chip(f"Message: {pattern}", "string"))
+                chips_box.append(create_chip(_('Message: {pattern}').format(pattern=(pattern)), "string"))
         elif name == "API_Call":
             method = action_obj.get("method", "GET")
             url = action_obj.get("url", "")
             dest_var = action_obj.get("save_to", "api_response")
             chips_box.append(create_chip(method, "string"))
             chips_box.append(create_chip(url, get_val_type(url)))
-            chips_box.append(create_chip(f"Save: @{dest_var}", "variable"))
+            chips_box.append(create_chip(_('Save: @{dest_var}').format(dest_var=(dest_var)), "variable"))
         elif name == "Prompt_AI":
             provider = action_obj.get("provider", "")
             model = action_obj.get("model", "")
@@ -310,8 +315,8 @@ def populate_action_level(window_self, action_list, container, level,
             if model:
                 chips_box.append(create_chip(model, "string"))
             if files:
-                chips_box.append(create_chip(f"{len(files)} attached", "string"))
-            chips_box.append(create_chip(f"Save: @{dest_var}", "variable"))
+                chips_box.append(create_chip(_('{len} attached').format(len=(len(files))), "string"))
+            chips_box.append(create_chip(_('Save: @{dest_var}').format(dest_var=(dest_var)), "variable"))
         elif name == "Extract_Fields_with_AI":
             provider = action_obj.get("provider", "")
             model = action_obj.get("model", "")
@@ -319,24 +324,24 @@ def populate_action_level(window_self, action_list, container, level,
             fields = action_obj.get("fields") or []
             source = action_obj.get("source", "page")
             source_labels = {
-                "page": "Page text", "html": "Page HTML",
-                "shot": "Screenshot", "variable": "Variable",
+                "page": _("Page text"), "html": _("Page HTML"),
+                "shot": _("Screenshot"), "variable": _("Variable"),
             }
             chips_box.append(create_chip(provider or "AI", "string"))
             if model:
                 chips_box.append(create_chip(model, "string"))
             chips_box.append(create_chip(source_labels.get(source, source), "string"))
-            chips_box.append(create_chip(f"{len(fields)} fields", "string"))
-            chips_box.append(create_chip(f"Save: @{dest_var}", "variable"))
+            chips_box.append(create_chip(_('{len} fields').format(len=(len(fields))), "string"))
+            chips_box.append(create_chip(_('Save: @{dest_var}').format(dest_var=(dest_var)), "variable"))
         elif name == "Call_Subflow":
             reference = str(action_obj.get("subflow") or "subflow")
             chips_box.append(create_chip(reference, "variable"))
             if missing_subflow:
-                chips_box.append(create_chip("Missing subflow", "bool"))
+                chips_box.append(create_chip(_("Missing subflow"), "bool"))
             destination = str(action_obj.get("save_to") or "").strip()
             if destination:
                 chips_box.append(create_chip(
-                    f"Output: @{destination.lstrip('@')}", "variable"))
+                    _('Output: @{lstrip}').format(lstrip=(destination.lstrip('@'))), "variable"))
         elif name == "Set_Variable":
             param = action_obj.get("assignment", "")
             chips_box.append(create_chip(param, "string"))
@@ -344,17 +349,17 @@ def populate_action_level(window_self, action_list, container, level,
             variable = action_obj.get("variable") or ""
             file_format = "CSV" if name == "Save_as_CSV" else "JSON"
             chips_box.append(create_chip(
-                f"Variable: {variable}", get_val_type(variable)))
+                _('Variable: {variable}').format(variable=(variable)), get_val_type(variable)))
             chips_box.append(create_chip(file_format, "string"))
         elif name == "Delete_Variable":
             var_name = action_obj.get("variable", "")
-            chips_box.append(create_chip(f"Delete: @{var_name.lstrip('@')}", "variable"))
+            chips_box.append(create_chip(_('Delete: @{lstrip}').format(lstrip=(var_name.lstrip('@'))), "variable"))
         elif name == "Math_Operation":
             param = action_obj.get("assignment", "")
             if "=" in param:
                 parts = [p.strip() for p in param.split("=", 1)]
                 tvar = parts[0].lstrip("@")
-                chips_box.append(create_chip(f"Var: @{tvar}", "variable"))
+                chips_box.append(create_chip(_('Var: @{tvar}').format(tvar=(tvar)), "variable"))
                 expr = parts[1]
                 for op in ["+", "-", "*"]:
                     if f" {op} " in expr:
@@ -377,42 +382,46 @@ def populate_action_level(window_self, action_list, container, level,
             p = action_obj.get("count", "5")
             chips_box.append(create_chip(p, get_val_type(p)))
         elif name == "Break":
-            chips_box.append(create_chip("Exit Loop / Block", "string"))
+            chips_box.append(create_chip(_("Exit Loop / Block"), "string"))
         elif name == "Drag_and_Drop_Element":
             src = action_obj.get("source_value", "")
             tgt = action_obj.get("target_value", "")
-            chips_box.append(create_chip(f"From: {src}", get_val_type(src)))
-            chips_box.append(create_chip(f"To: {tgt}", get_val_type(tgt)))
+            chips_box.append(create_chip(_('From: {src}').format(src=(src)), get_val_type(src)))
+            chips_box.append(create_chip(_('To: {tgt}').format(tgt=(tgt)), get_val_type(tgt)))
         elif name == "Drag_and_Drop_Coordinates":
             src = f"{action_obj.get('source_x', 0)}, {action_obj.get('source_y', 0)}"
             tgt = f"{action_obj.get('target_x', 0)}, {action_obj.get('target_y', 0)}"
-            chips_box.append(create_chip(f"From: {src}", get_val_type(src)))
-            chips_box.append(create_chip(f"To: {tgt}", get_val_type(tgt)))
+            chips_box.append(create_chip(_('From: {src}').format(src=(src)), get_val_type(src)))
+            chips_box.append(create_chip(_('To: {tgt}').format(tgt=(tgt)), get_val_type(tgt)))
         elif name in single_element_actions:
             sel = action_obj.get("locator_value", "")
-            chips_box.append(create_chip(f"{action_obj.get('locator_strategy', 'XPath')}: {sel}", get_val_type(sel)))
+            strategy = option_display_label(
+                None, action_obj.get("locator_strategy", "XPath"), {})
+            chips_box.append(create_chip(
+                _('{get}: {sel}').format(get=(strategy), sel=(sel)),
+                get_val_type(sel)))
 
             if name in ["Type_Text", "Press_Key", "Select_Dropdown_Option", "Upload_File"]:
                 ext = action_obj.get("text", "")
                 chips_box.append(create_chip(ext, get_val_type(ext)))
             elif name in ("Get_Element_Text", "Extract_Table_Data"):
                 ext = action_obj.get("save_to", "scraped_text")
-                chips_box.append(create_chip(f"Save: @{ext}", "variable"))
+                chips_box.append(create_chip(_('Save: @{ext}').format(ext=(ext)), "variable"))
             elif name == "Get_Elements":
                 ext = action_obj.get("save_to", "elements")
-                chips_box.append(create_chip(f"Save: @{ext}", "variable"))
+                chips_box.append(create_chip(_('Save: @{ext}').format(ext=(ext)), "variable"))
             elif name == "Get_Element_Attribute":
                 attr = action_obj.get("attribute", "href")
                 ext = action_obj.get("save_to", "scraped_attr")
-                chips_box.append(create_chip(f"Attr: {attr}", "string"))
-                chips_box.append(create_chip(f"Save: @{ext}", "variable"))
+                chips_box.append(create_chip(_('Attr: {attr}').format(attr=(attr)), "string"))
+                chips_box.append(create_chip(_('Save: @{ext}').format(ext=(ext)), "variable"))
             elif name == "Save_Element":
                 attr = action_obj.get("attribute", "src")
                 filename = action_obj.get("folder", "file.jpg")
-                chips_box.append(create_chip(f"Attr: {attr}", "string"))
-                chips_box.append(create_chip(f"File: {filename}", "string"))
+                chips_box.append(create_chip(_('Attr: {attr}').format(attr=(attr)), "string"))
+                chips_box.append(create_chip(_('File: {filename}').format(filename=(filename)), "string"))
         elif name in ("Get_Page_Title", "Get_Current_URL"):
-            chips_box.append(create_chip(f"Save: @{str(action_obj.get('save_to', '')).lstrip('@')}", "variable"))
+            chips_box.append(create_chip(_('Save: @{lstrip}').format(lstrip=(str(action_obj.get('save_to', '')).lstrip('@'))), "variable"))
         else:
             # Whatever the action takes first is what is shown.
             settings = action_parameters(name)
@@ -442,8 +451,8 @@ def populate_action_level(window_self, action_list, container, level,
                 bool(action_id and action_id in
                      getattr(window_self, "breakpoints", set())))
             breakpoint_btn.set_tooltip_text(
-                "Remove breakpoint" if breakpoint_btn.get_active()
-                else "Pause before this action")
+                _("Remove breakpoint") if breakpoint_btn.get_active()
+                else _("Pause before this action"))
             breakpoint_btn.connect(
                 "toggled",
                 lambda button, obj=action_obj, ident=action_id:
@@ -459,14 +468,14 @@ def populate_action_level(window_self, action_list, container, level,
                 is_collapsed = action_obj.get("collapsed", False)
                 collapse_btn = Gtk.Button(icon_name=Icon.EXPANDED if not is_collapsed else Icon.COLLAPSED)
                 collapse_btn.add_css_class("flat")
-                collapse_btn.set_tooltip_text("Collapse/Expand section")
+                collapse_btn.set_tooltip_text(_("Collapse/Expand section"))
                 reveal_holder["btn"] = collapse_btn
                 collapse_btn.connect("clicked", lambda b, obj=action_obj, h=reveal_holder: window_self.toggle_collapse(obj, h))
                 btn_box.append(collapse_btn)
 
                 add_child_btn = Gtk.Button(icon_name=Icon.ADD)
                 add_child_btn.add_css_class("flat")
-                add_child_btn.set_tooltip_text("Add nested action")
+                add_child_btn.set_tooltip_text(_("Add nested action"))
                 if locked:
                     add_child_btn.set_sensitive(False)
                 def make_add_child_handler(obj):
@@ -491,7 +500,7 @@ def populate_action_level(window_self, action_list, container, level,
             del_btn = Gtk.Button(icon_name=Icon.DELETE)
             del_btn.add_css_class("flat")
             del_btn.add_css_class("error")
-            del_btn.set_tooltip_text("Delete Action")
+            del_btn.set_tooltip_text(_("Delete Action"))
             if locked:
                 del_btn.set_sensitive(False)
             del_btn.connect("clicked", delete_row_action)
@@ -499,7 +508,7 @@ def populate_action_level(window_self, action_list, container, level,
 
             more_btn = Gtk.MenuButton(icon_name=Icon.MORE)
             more_btn.add_css_class("flat")
-            more_btn.set_tooltip_text("More Action Controls")
+            more_btn.set_tooltip_text(_("More Action Controls"))
             more_btn.set_valign(Gtk.Align.CENTER)
 
             menu = Gtk.Popover()
@@ -589,7 +598,7 @@ def populate_action_level(window_self, action_list, container, level,
                 name = str(obj.get("subflow") or "")
                 if not window_self.open_subflow(name):
                     window_self._subflow_toast(
-                        f"There is no subflow called \u201c{name}\u201d.")
+                        _('There is no subflow called “{name}”.').format(name=(name)))
 
             def paste_row_action(obj=action_obj, lst=action_list):
                 window_self.last_focused_action = obj
@@ -599,7 +608,7 @@ def populate_action_level(window_self, action_list, container, level,
                 context = {"target_list": target_list}
                 if obj.get("children") is not None:
                     context["expand"] = obj
-                window_self.run_edit_command("edit\\paste", context=context)
+                window_self.run_edit_command(_("edit\\paste"), context=context)
 
             def fill_menu(*_args, box=menu_box, add=add_menu_item,
                           is_locked=locked, row_action=action_obj,
@@ -615,22 +624,22 @@ def populate_action_level(window_self, action_list, container, level,
                 # items are built the first time the menu is about to show.
                 if box.get_first_child() is not None:
                     return
-                add(Icon.ADD_ABOVE, "Add Action Above",
+                add(Icon.ADD_ABOVE, _("Add Action Above"),
                     above, sensitive=not is_locked)
                 add(Icon.ADD_BELOW,
-                    "Add Action Below", below, sensitive=not is_locked)
-                add(Icon.COPY, "Copy Action", copy_row)
-                paste_item = add(Icon.PASTE, "Paste Action",
+                    _("Add Action Below"), below, sensitive=not is_locked)
+                add(Icon.COPY, _("Copy Action"), copy_row)
+                paste_item = add(Icon.PASTE, _("Paste Action"),
                                  paste_row, sensitive=not is_locked)
                 if is_locked:
-                    paste_item.set_tooltip_text("Unlock the project to paste")
+                    paste_item.set_tooltip_text(_("Unlock the project to paste"))
                 if row_action.get("name") == "Call_Subflow":
-                    add(Icon.FORWARD, "Open Subflow", open_row)
-                add(Icon.SUBFLOWS, "Extract to Subflow\u2026",
+                    add(Icon.FORWARD, _("Open Subflow"), open_row)
+                add(Icon.SUBFLOWS, _("Extract to Subflow\u2026"),
                     extract_row, sensitive=not is_locked)
                 if not is_out_of_tree(row_action):
                     add(Icon.DETACHED,
-                        "Pop Out of Execution Order", pop_out_row,
+                        _("Pop Out of Execution Order"), pop_out_row,
                         sensitive=not is_locked)
 
             more_btn.set_create_popup_func(fill_menu)

@@ -3,41 +3,42 @@
 
 from isoxya.actions.spec import ActionSpec, Param, ParamType
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 
 SPEC = ActionSpec(
     "Click_Coordinates", "Browser - hard actions",
-    "Click the page at an exact viewport coordinate without finding an "
-    "element first. Choose a left or right mouse button.",
+    N_("Click the page at an exact viewport coordinate without finding an "
+    "element first. Choose a left or right mouse button."),
     (
-        Param("x", "X Coordinate", ParamType.NUMBER, default=0,
+        Param("x", N_("X Coordinate"), ParamType.NUMBER, default=0,
               placeholder="640",
-              help="Horizontal pixel position from the left edge of the "
+              help=N_("Horizontal pixel position from the left edge of the "
                    "current page viewport or frame. An @variable holding a "
-                   "number is accepted."),
-        Param("y", "Y Coordinate", ParamType.NUMBER, default=0,
+                   "number is accepted.")),
+        Param("y", N_("Y Coordinate"), ParamType.NUMBER, default=0,
               placeholder="360",
-              help="Vertical pixel position from the top edge of the current "
+              help=N_("Vertical pixel position from the top edge of the current "
                    "page viewport or frame. An @variable holding a number is "
-                   "accepted. The page is not scrolled first."),
-        Param("button", "Mouse Button", ParamType.SELECT,
+                   "accepted. The page is not scrolled first.")),
+        Param("button", N_("Mouse Button"), ParamType.SELECT,
               options=("Left", "Right"), default="Left",
-              option_labels={"Left": "Left click", "Right": "Right click"},
-              help="Left sends an ordinary click. Right sends a context-menu "
+              option_labels={"Left": N_("Left click"), "Right": N_("Right click")},
+              help=N_("Left sends an ordinary click. Right sends a context-menu "
                    "click. The browser's native menu is outside the page and "
-                   "is not opened."),
-        Param("delay", "Delay (seconds)", ParamType.NUMBER, default=2,
+                   "is not opened.")),
+        Param("delay", N_("Delay (seconds)"), ParamType.NUMBER, default=2,
               placeholder="2",
-              help="Seconds to wait before clicking. Use 0 to click "
-                   "immediately."),
+              help=N_("Seconds to wait before clicking. Use 0 to click "
+                   "immediately.")),
     ),
-    catalog_summary="Click at viewport coordinates",
-    notes="The click is dispatched to the topmost element at the point in "
+    catalog_summary=N_("Click at viewport coordinates"),
+    notes=N_("The click is dispatched to the topmost element at the point in "
           "the current viewport or frame; nothing is scrolled into view. Use "
           "Switch_to_Frame first when the point belongs to an iframe. A "
           "missing element at the point falls back to the page body, so "
           "verify the result with a wait or extraction action. No result is "
-          "stored.",
+          "stored."),
 )
 
 from isoxya.actions.runtime.browser import (

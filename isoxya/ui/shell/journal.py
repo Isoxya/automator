@@ -18,6 +18,7 @@ from isoxya.actions.runtime.execution.journal import (
 )
 from isoxya.actions.runtime.support import snapshot_vars
 from isoxya.app.helpers import start_daemon_thread
+from isoxya.i18n import _
 from isoxya.settings.execution import (
     EXECUTION_SETTING_KEYS, execution_config,
 )
@@ -91,32 +92,34 @@ class WindowJournalMixin:
             return False
         self._resume_dialog_open = True
         matches = journal.matches(self._project_hash())
-        body = journal.summary()
+        summary = journal.summary()
         if matches:
-            body += (
-                "\n\nResuming skips the actions that already finished. Any "
-                "external side effects they caused (sent messages, changed "
+            body = _(
+                "{summary}\n\nResuming skips the actions that already finished. "
+                "Any external side effects they caused (sent messages, changed "
                 "files, purchases) cannot be undone. Start over to run every "
-                "action again.")
+                "action again."
+            ).format(summary=summary)
         else:
-            body += (
-                "\n\nThe project has changed since this journal was written, "
-                "so it cannot be resumed safely. Start over to run the "
-                "current project from the beginning.")
+            body = _(
+                "{summary}\n\nThe project has changed since this journal was "
+                "written, so it cannot be resumed safely. Start over to run "
+                "the current project from the beginning."
+            ).format(summary=summary)
         run_parent = getattr(self, "run_ui_parent", None)
         parent = run_parent() if callable(run_parent) else self
         dialog = Adw.MessageDialog(
             transient_for=parent,
             modal=True,
-            heading="Resume Unfinished Run?",
+            heading=_("Resume Unfinished Run?"),
             body=body,
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("start_over", "Start Over")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("start_over", _("Start Over"))
         dialog.set_response_appearance(
             "start_over", Adw.ResponseAppearance.DESTRUCTIVE)
         if matches:
-            dialog.add_response("resume", "Resume")
+            dialog.add_response("resume", _("Resume"))
             dialog.set_response_appearance(
                 "resume", Adw.ResponseAppearance.SUGGESTED)
             dialog.set_default_response("resume")
@@ -145,7 +148,7 @@ class WindowJournalMixin:
                     # though this run never started.
                     from isoxya.app.events import RunFinished
                     on_finish(RunFinished(
-                        message="Run cancelled before it started.",
+                        message=_("Run cancelled before it started."),
                         stopped=True, run_id=journal.run_id,
                         status="stopped"))
             finally:
@@ -195,8 +198,10 @@ class WindowJournalMixin:
                 snapshot = journal.variables
             self._enter_failed_state(
                 index, action, snapshot, journal.error(),
-                f"Resuming the run that failed at action {index + 1}. "
-                "Choose Retry or Skip, or Stop to return to editing.",
+                _(
+                    "Resuming the run that failed at action {action}. "
+                    "Choose Retry or Skip, or Stop to return to editing."
+                ).format(action=index + 1),
                 timed_out=False)
             add_status = getattr(self, "add_journal_status", None)
             if callable(add_status):
@@ -214,8 +219,9 @@ class WindowJournalMixin:
                 self._test_run_callback = None
                 self._test_run_on_finish = None
                 callback(RunFailed(
-                    message=(
-                        f"Resuming the run that failed at action {index + 1}."),
+                    message=_(
+                        "Resuming the run that failed at action {action}."
+                    ).format(action=index + 1),
                     failed_index=index, failed_action=action,
                     snapshot=snapshot, error=journal.error(),
                     run_id=self.run_id))
@@ -229,7 +235,7 @@ class WindowJournalMixin:
         self.failed_run_snapshot = None
         self.failed_run_error = None
         self.current_running_action = None
-        self.status_label.set_text("Resuming automation...")
+        self.status_label.set_text(_("Resuming automation..."))
         self._sync_status_bar_mode()
         self.is_paused = False
         self.stop_requested = False

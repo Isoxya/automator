@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from isoxya.graph.refs import (
     Access, parse_access, scan_expression, scan_text,
 )
+from isoxya.i18n import _
 
 TEXT = "text"
 NUMBER = "number"
@@ -203,7 +204,7 @@ def _output(action, param, io):
         return
     if value.startswith("="):
         io.reads.extend(scan_expression(value[1:], param.key))
-        io.notes.append("Writes a variable chosen while running")
+        io.notes.append(_("Writes a variable chosen while running"))
         return
     access = parse_access(value, param.key)
     if access is not None:
@@ -270,8 +271,8 @@ def analyze(action, spec=None):
                     io.reads.append(access)
         elif param.type is ParamType.CODE:
             if name == "Run_Python_Code":
-                io.notes.append("Python code reads and writes variables "
-                                "inside the script")
+                io.notes.append(_("Python code reads and writes variables "
+                                  "inside the script"))
             else:
                 io.reads.extend(scan_text(value, param.key))
         elif param.type in (ParamType.SELECT, ParamType.BOOLEAN):

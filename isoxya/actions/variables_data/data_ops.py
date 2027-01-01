@@ -17,6 +17,7 @@ from isoxya.actions.spec import (
 )
 from isoxya.variables import FileValue
 from isoxya.variables.references import path_parts
+from isoxya.i18n import N_
 
 STRING_OPERATIONS = (
     "Trim", "Lowercase", "Uppercase", "Replace", "Split", "Join",
@@ -35,145 +36,145 @@ DATE_UNITS = ("seconds", "minutes", "hours", "days", "weeks")
 
 PARSE_JSON_SPEC = ActionSpec(
     "Parse_JSON", "Variables & Data",
-    "Parse JSON text, a @variable, or a file value into a value. The optional "
-    "path selects one nested value using dot or bracket notation.",
+    N_("Parse JSON text, a @variable, or a file value into a value. The optional "
+    "path selects one nested value using dot or bracket notation."),
     (
-        Param("source", "JSON Source", ParamType.MULTILINE,
+        Param("source", N_("JSON Source"), ParamType.MULTILINE,
               placeholder="@response  |  {\"name\": \"Ada\"}  |  @data_file",
-              help="JSON text or a @variable holding text, a parsed value, "
+              help=N_("JSON text or a @variable holding text, a parsed value, "
                    "or a file value. A file value is read as UTF-8 text "
-                   "before parsing."),
-        Param("path", "Value Path (Optional)", ParamType.TEXT,
+                   "before parsing.")),
+        Param("path", N_("Value Path (Optional)"), ParamType.TEXT,
               required=False, default="", placeholder="users[0].name",
-              help="Optional dot or bracket path to one value inside the "
+              help=N_("Optional dot or bracket path to one value inside the "
                    "parsed JSON, such as users[0].name or users.0.name. Leave "
                    "empty to keep the whole value. A missing key or index "
-                   "raises an error. Subscripts are literal, not @variables."),
-        save_to("Save parsed value into variable name", default="json_data"),
+                   "raises an error. Subscripts are literal, not @variables.")),
+        save_to(N_("Save parsed value into variable name"), default="json_data"),
     ),
-    catalog_summary="Parse JSON text or a file into a variable",
-    notes="Saves the parsed value to the output variable, default json_data. "
+    catalog_summary=N_("Parse JSON text or a file into a variable"),
+    notes=N_("Saves the parsed value to the output variable, default json_data. "
           "Source may be JSON text, a @variable already holding a value, or a "
           "file value produced by Load_from_Disk. An empty path keeps the "
           "whole value, while a missing path raises an error. Dot and bracket "
-          "parts such as users[0].name are supported.",
+          "parts such as users[0].name are supported."),
 )
 
 PARSE_CSV_SPEC = ActionSpec(
     "Parse_CSV", "Variables & Data",
-    "Parse CSV text or a file value into a list of rows, optionally using the "
-    "first row as column names.",
+    N_("Parse CSV text or a file value into a list of rows, optionally using the "
+    "first row as column names."),
     (
-        Param("source", "CSV Source", ParamType.MULTILINE,
+        Param("source", N_("CSV Source"), ParamType.MULTILINE,
               placeholder="@csv_text  |  @report_file",
-              help="CSV text or a @variable holding text or a file value. "
-                   "File input is read with the chosen encoding."),
-        Param("delimiter", "Delimiter", ParamType.TEXT,
+              help=N_("CSV text or a @variable holding text or a file value. "
+                   "File input is read with the chosen encoding.")),
+        Param("delimiter", N_("Delimiter"), ParamType.TEXT,
               required=False, default=",", placeholder=",",
-              help="One character separating fields, such as , or ;. The "
+              help=N_("One character separating fields, such as , or ;. The "
                    "escapes \\t, \\n, and \\r are accepted. An empty value "
-                   "falls back to a comma."),
-        Param("has_header", "First Row is a Header", ParamType.BOOLEAN,
+                   "falls back to a comma.")),
+        Param("has_header", N_("First Row is a Header"), ParamType.BOOLEAN,
               required=False, default=True,
-              help="True treats the first row as column names and returns "
+              help=N_("True treats the first row as column names and returns "
                    "one dictionary per remaining row. False returns every "
-                   "row as a list of text cells."),
-        Param("encoding", "File Encoding", ParamType.TEXT,
+                   "row as a list of text cells.")),
+        Param("encoding", N_("File Encoding"), ParamType.TEXT,
               required=False, default="utf-8", placeholder="utf-8",
-              help="Text encoding used when Source is a file, such as utf-8 "
+              help=N_("Text encoding used when Source is a file, such as utf-8 "
                    "or latin-1. Ignored when Source is CSV text or a "
-                   "@variable."),
-        save_to("Save rows into variable name", default="csv_rows"),
+                   "@variable.")),
+        save_to(N_("Save rows into variable name"), default="csv_rows"),
     ),
-    catalog_summary="Parse CSV text or a file into rows",
-    notes="Saves rows to the output variable, default csv_rows. With First "
+    catalog_summary=N_("Parse CSV text or a file into rows"),
+    notes=N_("Saves rows to the output variable, default csv_rows. With First "
           "Row is a Header true, each following row becomes a dictionary "
           "keyed by the header; otherwise every row is a list of text cells. "
           "All CSV cells stay text. A missing file, invalid encoding, or "
-          "multi-character delimiter raises an error.",
+          "multi-character delimiter raises an error."),
 )
 
 STRING_SPEC = ActionSpec(
     "String_Operation", "Variables & Data",
-    "Apply one text transformation to a string or list and save the result.",
+    N_("Apply one text transformation to a string or list and save the result."),
     (
-        Param("operation", "Operation", ParamType.SELECT,
+        Param("operation", N_("Operation"), ParamType.SELECT,
               options=STRING_OPERATIONS, default="Trim",
-              help="Choose the transformation. Trim strips surrounding "
+              help=N_("Choose the transformation. Trim strips surrounding "
                    "whitespace; Lowercase and Uppercase change case; Replace "
                    "replaces every Find with Replace With; Split divides on "
                    "Separator or Find; Join combines list items with "
                    "Separator; Substring takes Start and Length; Pad Left and "
                    "Pad Right fill to Pad Width; URL Encode and URL Decode "
                    "use percent encoding; Base64 Encode and Base64 Decode "
-                   "convert UTF-8 text."),
-        Param("text", "Text or List", ParamType.MULTILINE,
+                   "convert UTF-8 text.")),
+        Param("text", N_("Text or List"), ParamType.MULTILINE,
               placeholder="  hello world  |  @message  |  @items",
-              help="Text, a @variable, or a list variable for Join. Other "
-                   "operations convert the value to text with str()."),
-        Param("search", "Find Text", ParamType.TEXT,
+              help=N_("Text, a @variable, or a list variable for Join. Other "
+                   "operations convert the value to text with str().")),
+        Param("search", N_("Find Text"), ParamType.TEXT,
               required=False, default="", placeholder="-",
-              help="Text or @variable to find. Used by Replace as the text "
+              help=N_("Text or @variable to find. Used by Replace as the text "
                    "to replace, and by Split as the delimiter when Separator "
-                   "is empty.",
+                   "is empty."),
               visible_when=(("operation", ("Replace", "Split")),)),
-        Param("replace", "Replace With", ParamType.TEXT,
+        Param("replace", N_("Replace With"), ParamType.TEXT,
               required=False, default="", placeholder="/",
-              help="Replacement text for Replace. Leave empty to delete the "
-                   "found text.",
+              help=N_("Replacement text for Replace. Leave empty to delete the "
+                   "found text."),
               visible_when=(("operation", ("Replace",)),)),
-        Param("separator", "Separator", ParamType.TEXT,
+        Param("separator", N_("Separator"), ParamType.TEXT,
               required=False, default="", placeholder=",",
-              help="Text joining items for Join, or the delimiter for Split. "
+              help=N_("Text joining items for Join, or the delimiter for Split. "
                    "For Split, an empty Separator falls back to Find and "
-                   "then to whitespace.",
+                   "then to whitespace."),
               visible_when=(("operation", ("Join", "Split")),)),
-        Param("start", "Substring Start", ParamType.INTEGER,
+        Param("start", N_("Substring Start"), ParamType.INTEGER,
               required=False, default=0, placeholder="0",
-              help="Zero-based character index for Substring; negative "
-                   "indexes count from the end. Used only by Substring.",
+              help=N_("Zero-based character index for Substring; negative "
+                   "indexes count from the end. Used only by Substring."),
               visible_when=(("operation", ("Substring",)),)),
-        Param("length", "Substring Length", ParamType.INTEGER,
+        Param("length", N_("Substring Length"), ParamType.INTEGER,
               required=False, default=0, placeholder="5",
-              help="Number of characters for Substring. 0 or a negative "
+              help=N_("Number of characters for Substring. 0 or a negative "
                    "value takes the rest of the text. Used only by "
-                   "Substring.",
+                   "Substring."),
               visible_when=(("operation", ("Substring",)),)),
-        Param("width", "Pad Width", ParamType.INTEGER,
+        Param("width", N_("Pad Width"), ParamType.INTEGER,
               required=False, default=0, placeholder="10",
-              help="Target total length for Pad Left or Pad Right. Used "
-                   "only by those operations.",
+              help=N_("Target total length for Pad Left or Pad Right. Used "
+                   "only by those operations."),
               visible_when=(("operation", ("Pad Left", "Pad Right")),)),
-        Param("padding", "Pad Character", ParamType.TEXT,
+        Param("padding", N_("Pad Character"), ParamType.TEXT,
               required=False, default=" ", placeholder="0",
-              help="One character used to fill Pad Left or Pad Right; only "
+              help=N_("One character used to fill Pad Left or Pad Right; only "
                    "the first character is used, and an empty value means a "
-                   "space.",
+                   "space."),
               visible_when=(("operation", ("Pad Left", "Pad Right")),)),
-        save_to("Save result into variable name", default="string_result"),
+        save_to(N_("Save result into variable name"), default="string_result"),
     ),
-    catalog_summary="Transform text and save the result",
-    notes="Saves the result to the output variable, default string_result. "
+    catalog_summary=N_("Transform text and save the result"),
+    notes=N_("Saves the result to the output variable, default string_result. "
           "Text is resolved from a literal or @variable; Join expects a list "
           "variable and joins its items, while other operations convert the "
           "value to text. Fields are used only by their operation: Find for "
           "Replace and Split, Replace With for Replace, Separator for Join "
           "and Split, Start and Length for Substring, and Pad Width with Pad "
           "Character for padding. Base64 Decode requires valid base64 that "
-          "decodes as UTF-8.",
+          "decodes as UTF-8."),
 )
 
 LIST_SPEC = ActionSpec(
     "List_Operation", "Variables & Data",
-    "Apply one list operation and save either a new list, one item, or a "
-    "number.",
+    N_("Apply one list operation and save either a new list, one item, or a "
+    "number."),
     (
-        Param("list", "List", ParamType.VARIABLE, ref_prefix="@",
-              help="A variable holding a list, written as @name. The original "
-                   "list is not modified."),
-        Param("operation", "Operation", ParamType.SELECT,
+        Param("list", N_("List"), ParamType.VARIABLE, ref_prefix="@",
+              help=N_("A variable holding a list, written as @name. The original "
+                   "list is not modified.")),
+        Param("operation", N_("Operation"), ParamType.SELECT,
               options=LIST_OPERATIONS, default="Length",
-              help="Choose the operation. Length returns the item count; "
+              help=N_("Choose the operation. Length returns the item count; "
                    "Append adds Value at the end; Insert puts Value at Index; "
                    "Remove At returns and removes the item at Index; Remove "
                    "Value removes the first matching Value; Sort orders items "
@@ -181,145 +182,145 @@ LIST_SPEC = ActionSpec(
                    "keeps items from Slice Start up to Slice End; Unique keeps "
                    "first occurrences; Contains returns true when Value is "
                    "present; Index Of returns its zero-based position or -1; "
-                   "Sum adds numeric items."),
-        Param("value", "Item Value", ParamType.TEXT, required=False,
+                   "Sum adds numeric items.")),
+        Param("value", N_("Item Value"), ParamType.TEXT, required=False,
               default="", placeholder="new item",
-              help="Item used by Append, Insert, Remove Value, Contains, and "
+              help=N_("Item used by Append, Insert, Remove Value, Contains, and "
                    "Index Of. Numbers, true, and false are typed "
-                   "automatically; text stays text. A @variable is read.",
+                   "automatically; text stays text. A @variable is read."),
               visible_when=(("operation", (
                   "Append", "Insert", "Remove Value", "Contains",
                   "Index Of")),)),
-        Param("index", "Insert or Remove Index", ParamType.INTEGER,
+        Param("index", N_("Insert or Remove Index"), ParamType.INTEGER,
               required=False, default=0, placeholder="0",
-              help="Zero-based position used by Insert and Remove At. "
+              help=N_("Zero-based position used by Insert and Remove At. "
                    "Negative values count from the end. Used only by those "
-                   "operations.",
+                   "operations."),
               visible_when=(("operation", ("Insert", "Remove At")),)),
-        Param("start", "Slice Start", ParamType.INTEGER,
+        Param("start", N_("Slice Start"), ParamType.INTEGER,
               required=False, default=0, placeholder="0",
-              help="Zero-based first item kept by Slice; negative values "
-                   "count from the end. Used only by Slice.",
+              help=N_("Zero-based first item kept by Slice; negative values "
+                   "count from the end. Used only by Slice."),
               visible_when=(("operation", ("Slice",)),)),
-        Param("end", "Slice End (Exclusive)", ParamType.INTEGER,
+        Param("end", N_("Slice End (Exclusive)"), ParamType.INTEGER,
               required=False, default=0, placeholder="3",
-              help="Zero-based end for Slice, not included. 0 means through "
+              help=N_("Zero-based end for Slice, not included. 0 means through "
                    "the last item; negative values count from the end. Used "
-                   "only by Slice.",
+                   "only by Slice."),
               visible_when=(("operation", ("Slice",)),)),
-        Param("descending", "Sort Descending", ParamType.BOOLEAN,
+        Param("descending", N_("Sort Descending"), ParamType.BOOLEAN,
               required=False, default=False,
-              help="True sorts from highest to lowest for Sort. Used only "
-                   "by Sort.",
+              help=N_("True sorts from highest to lowest for Sort. Used only "
+                   "by Sort."),
               visible_when=(("operation", ("Sort",)),)),
-        save_to("Save result into variable name", default="list_result"),
+        save_to(N_("Save result into variable name"), default="list_result"),
     ),
-    catalog_summary="Read or transform a list and save the result",
-    notes="Saves to the output variable, default list_result. List must be a "
+    catalog_summary=N_("Read or transform a list and save the result"),
+    notes=N_("Saves to the output variable, default list_result. List must be a "
           "list variable; the original list is not changed. Append and "
           "Insert return a new list, Remove At returns the removed item, "
           "Contains and Index Of return a boolean or integer, and Length and "
           "Sum return a number. Value is converted to true/false, a whole "
           "number, a decimal number, or left as text before it is used. "
           "Remove At and Remove Value raise when the item is absent, and Sum "
-          "raises when an item is not numeric.",
+          "raises when an item is not numeric."),
 )
 
 DICT_SPEC = ActionSpec(
     "Dictionary_Operation", "Variables & Data",
-    "Read or combine a dictionary and save one value, a list, or a number.",
+    N_("Read or combine a dictionary and save one value, a list, or a number."),
     (
-        Param("dictionary", "Dictionary", ParamType.VARIABLE,
+        Param("dictionary", N_("Dictionary"), ParamType.VARIABLE,
               ref_prefix="@",
-              help="A variable holding a dictionary, written as @name."),
-        Param("operation", "Operation", ParamType.SELECT,
+              help=N_("A variable holding a dictionary, written as @name.")),
+        Param("operation", N_("Operation"), ParamType.SELECT,
               options=DICT_OPERATIONS, default="Get",
-              help="Choose the operation. Get returns the value named by Key "
+              help=N_("Choose the operation. Get returns the value named by Key "
                    "and fails if it is absent; Keys and Values return lists "
                    "in insertion order; Merge combines Other Dictionary "
                    "into Dictionary with the other value winning on duplicate "
                    "keys; Has Key returns true when Key exists; Length "
-                   "returns the key count."),
-        Param("key", "Dictionary Key", ParamType.TEXT, required=False,
+                   "returns the key count.")),
+        Param("key", N_("Dictionary Key"), ParamType.TEXT, required=False,
               default="", placeholder="name",
-              help="Key used by Get and Has Key. A @variable is read. "
-                   "Used only by those operations.",
+              help=N_("Key used by Get and Has Key. A @variable is read. "
+                   "Used only by those operations."),
               visible_when=(("operation", ("Get", "Has Key")),)),
-        Param("other", "Other Dictionary", ParamType.VARIABLE,
+        Param("other", N_("Other Dictionary"), ParamType.VARIABLE,
               required=False, default="", ref_prefix="@",
-              help="A dictionary variable merged over Dictionary when "
+              help=N_("A dictionary variable merged over Dictionary when "
                    "Operation is Merge; its values win on duplicate keys. "
-                   "Required only for Merge.",
+                   "Required only for Merge."),
               visible_when=(("operation", ("Merge",)),)),
-        save_to("Save result into variable name",
+        save_to(N_("Save result into variable name"),
                 default="dictionary_result"),
     ),
-    catalog_summary="Read or combine dictionaries and save the result",
-    notes="Saves to the output variable, default dictionary_result. "
+    catalog_summary=N_("Read or combine dictionaries and save the result"),
+    notes=N_("Saves to the output variable, default dictionary_result. "
           "Dictionary must be a dictionary variable. Get raises an error "
           "when Key is missing, while Has Key returns false. Merge combines "
           "Other Dictionary over Dictionary, so its keys win. Keys and Values "
-          "keep insertion order.",
+          "keep insertion order."),
 )
 
 DATE_SPEC = ActionSpec(
     "Date_Time", "Variables & Data",
-    "Create, format, parse, shift, or compare dates and times and save the "
-    "result as text or a number of seconds.",
+    N_("Create, format, parse, shift, or compare dates and times and save the "
+    "result as text or a number of seconds."),
     (
-        Param("operation", "Operation", ParamType.SELECT,
+        Param("operation", N_("Operation"), ParamType.SELECT,
               options=DATE_OPERATIONS, default="Now",
-              help="Choose what to do. Now ignores Value and returns the "
+              help=N_("Choose what to do. Now ignores Value and returns the "
                    "current local time; Format parses Value and writes it "
                    "with Output Format; Parse returns ISO 8601 text; Add or "
                    "Subtract moves Value by Amount and Unit; Difference "
-                   "returns the number of seconds from Value to now."),
-        Param("value", "Date or Time", ParamType.TEXT,
+                   "returns the number of seconds from Value to now.")),
+        Param("value", N_("Date or Time"), ParamType.TEXT,
               required=False, default="",
               placeholder="2026-11-04T09:30:00",
-              help="Date or time text or a @variable. Reading tries Input "
+              help=N_("Date or time text or a @variable. Reading tries Input "
                    "Format first, then ISO 8601 and common date formats. "
-                   "Not used by Now.",
+                   "Not used by Now."),
               visible_when=(("operation", (
                   "Format", "Parse", "Add", "Subtract", "Difference")),)),
-        Param("input_format", "Input Format", ParamType.TEXT,
+        Param("input_format", N_("Input Format"), ParamType.TEXT,
               required=False, default="",
               placeholder="%Y-%m-%d %H:%M",
-              help="Python strptime format used to read Value, such as "
+              help=N_("Python strptime format used to read Value, such as "
                    "%Y-%m-%d %H:%M. Leave empty to try ISO 8601 and common "
-                   "date formats. Not used by Now.",
+                   "date formats. Not used by Now."),
               visible_when=(("operation", (
                   "Format", "Parse", "Add", "Subtract", "Difference")),)),
-        Param("output_format", "Output Format", ParamType.TEXT,
+        Param("output_format", N_("Output Format"), ParamType.TEXT,
               required=False, default="%Y-%m-%dT%H:%M:%S",
               placeholder="%d/%m/%Y",
-              help="Python strftime format for Now, Format, Add, and "
+              help=N_("Python strftime format for Now, Format, Add, and "
                    "Subtract, such as %Y-%m-%dT%H:%M:%S. Empty falls back "
-                   "to %Y-%m-%dT%H:%M:%S.",
+                   "to %Y-%m-%dT%H:%M:%S."),
               visible_when=(("operation", (
                   "Now", "Format", "Add", "Subtract")),)),
-        Param("amount", "Amount", ParamType.NUMBER,
+        Param("amount", N_("Amount"), ParamType.NUMBER,
               required=False, default=0, placeholder="1",
-              help="Number of Unit values added or subtracted. Decimals are "
+              help=N_("Number of Unit values added or subtracted. Decimals are "
                    "allowed; negative values reverse the direction. Used "
-                   "only by Add and Subtract.",
+                   "only by Add and Subtract."),
               visible_when=(("operation", ("Add", "Subtract")),)),
-        Param("unit", "Unit", ParamType.SELECT,
+        Param("unit", N_("Unit"), ParamType.SELECT,
               options=DATE_UNITS, default="days",
-              help="Unit for Amount: seconds, minutes, hours, days, or weeks. "
-                   "Used only by Add and Subtract.",
+              help=N_("Unit for Amount: seconds, minutes, hours, days, or weeks. "
+                   "Used only by Add and Subtract."),
               visible_when=(("operation", ("Add", "Subtract")),)),
-        save_to("Save result into variable name", default="date_result"),
+        save_to(N_("Save result into variable name"), default="date_result"),
     ),
-    catalog_summary="Create, format, parse, or calculate dates",
-    notes="Saves to the output variable, default date_result. Value may be "
+    catalog_summary=N_("Create, format, parse, or calculate dates"),
+    notes=N_("Saves to the output variable, default date_result. Value may be "
           "text or a @variable and defaults to empty, which means now. Now "
           "returns text in Output Format, Format rewrites a date, Parse "
           "returns ISO 8601 text, Add and Subtract apply Amount in Unit, and "
           "Difference returns seconds from Value to now. A non-empty Input "
           "Format must match Value exactly; without it several common ISO and "
           "slash formats are tried. An unparseable date or invalid format "
-          "raises an error.",
+          "raises an error."),
 )
 
 

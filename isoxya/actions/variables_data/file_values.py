@@ -16,6 +16,7 @@ from isoxya.actions.runtime.values import resolve_path, resolve_val
 from isoxya.actions.variables_data.data_ops import _text
 from isoxya.actions.spec import ActionSpec, Param, ParamType, save_to
 from isoxya.variables import FileValue, BlobMissingError
+from isoxya.i18n import N_
 
 
 def _filename(ctx, default):
@@ -42,104 +43,104 @@ def _existing_file(ctx):
 
 WRITE_TEXT_SPEC = ActionSpec(
     "Write_Text_File", "Files & Folders",
-    "Create a text file value and save it in a variable.",
+    N_("Create a text file value and save it in a variable."),
     (
-        Param("path", "File Name", ParamType.TEXT, default="file.txt",
+        Param("path", N_("File Name"), ParamType.TEXT, default="file.txt",
               placeholder="report.txt",
-              help="Name stored on the new file value. A path is reduced to "
+              help=N_("Name stored on the new file value. A path is reduced to "
                    "its final name because file values carry no folder path. "
-                   "The default is file.txt."),
-        Param("content", "Content", ParamType.MULTILINE,
+                   "The default is file.txt.")),
+        Param("content", N_("Content"), ParamType.MULTILINE,
               required=False, default="", placeholder="Hello, world!",
-              help="Text or a @variable. The file value is replaced with "
-                   "exactly this text. Leave empty to create an empty file."),
-        Param("encoding", "Encoding", ParamType.TEXT,
+              help=N_("Text or a @variable. The file value is replaced with "
+                   "exactly this text. Leave empty to create an empty file.")),
+        Param("encoding", N_("Encoding"), ParamType.TEXT,
               required=False, default="utf-8", placeholder="utf-8",
-              help="Text encoding used to create the bytes, such as utf-8 or "
-                   "latin-1. An empty value falls back to utf-8."),
-        save_to("Save file into variable name", default="file"),
+              help=N_("Text encoding used to create the bytes, such as utf-8 or "
+                   "latin-1. An empty value falls back to utf-8.")),
+        save_to(N_("Save file into variable name"), default="file"),
     ),
-    catalog_summary="Create a text file value in a variable",
-    notes="Builds an in-memory FileValue and saves it in Save File Variable, "
+    catalog_summary=N_("Create a text file value in a variable"),
+    notes=N_("Builds an in-memory FileValue and saves it in Save File Variable, "
           "default file. It never writes to the real disk and no path is "
           "stored in the variable. File Name is display metadata and is"
           " reduced to its final component. Content may be a literal or a "
           "@variable and defaults to empty. Use Append_Text_File to add to an "
-          "existing file value, or Save_to_Disk to copy it to the computer.",
+          "existing file value, or Save_to_Disk to copy it to the computer."),
 )
 
 WRITE_BINARY_SPEC = ActionSpec(
     "Write_Binary_File", "Files & Folders",
-    "Decode base64 text and save the bytes as a file value.",
+    N_("Decode base64 text and save the bytes as a file value."),
     (
-        Param("path", "File Name", ParamType.TEXT, default="file.bin",
+        Param("path", N_("File Name"), ParamType.TEXT, default="file.bin",
               placeholder="data.bin",
-              help="Name stored on the new file value. A path is reduced to "
-                   "its final name because file values carry no folder path."),
-        Param("content", "Base64 Content", ParamType.MULTILINE,
+              help=N_("Name stored on the new file value. A path is reduced to "
+                   "its final name because file values carry no folder path.")),
+        Param("content", N_("Base64 Content"), ParamType.MULTILINE,
               placeholder="aGVsbG8=",
-              help="Standard base64 text or a @variable holding it, for "
+              help=N_("Standard base64 text or a @variable holding it, for "
                    "example aGVsbG8= for hello. It must decode successfully; "
-                   "empty content is rejected."),
-        save_to("Save file into variable name", default="file"),
+                   "empty content is rejected.")),
+        save_to(N_("Save file into variable name"), default="file"),
     ),
-    catalog_summary="Create a binary file value from base64",
-    notes="Creates an in-memory FileValue and saves it in Save File Variable, "
+    catalog_summary=N_("Create a binary file value from base64"),
+    notes=N_("Creates an in-memory FileValue and saves it in Save File Variable, "
           "default file. Content must be valid standard base64; whitespace is "
           "stripped from the ends, and invalid input or empty content raises "
           "an error. No real path is created. Use Save_to_Disk to copy the "
-          "value to the computer.",
+          "value to the computer."),
 )
 
 APPEND_TEXT_SPEC = ActionSpec(
     "Append_Text_File", "Files & Folders",
-    "Append text to a file value, creating a new value when none is given.",
+    N_("Append text to a file value, creating a new value when none is given."),
     (
-        Param("variable", "File Variable (optional)", ParamType.VARIABLE,
+        Param("variable", N_("File Variable (optional)"), ParamType.VARIABLE,
               required=False, default="", ref_prefix="@", placeholder="@log",
               accepts=(FileValue,),
-              help="Optional file value to append to, written as @name. "
+              help=N_("Optional file value to append to, written as @name. "
                    "Leave empty to create a new file value. The original "
                    "value is not changed; a new immutable value replaces it "
-                   "in Save File Variable."),
-        Param("path", "File Name (optional)", ParamType.TEXT,
+                   "in Save File Variable.")),
+        Param("path", N_("File Name (optional)"), ParamType.TEXT,
               required=False, default="", placeholder="log.txt",
-              help="Name for the new file value. Leave empty to keep the "
+              help=N_("Name for the new file value. Leave empty to keep the "
                    "existing value's name or use file.txt for a new empty "
-                   "value. A path is reduced to its final component."),
-        Param("content", "Content", ParamType.MULTILINE,
+                   "value. A path is reduced to its final component.")),
+        Param("content", N_("Content"), ParamType.MULTILINE,
               required=False, default="", placeholder="more text",
-              help="Text or a @variable appended exactly as written. Leave "
-                   "empty to create or touch the file without adding text."),
-        Param("encoding", "Encoding", ParamType.TEXT,
+              help=N_("Text or a @variable appended exactly as written. Leave "
+                   "empty to create or touch the file without adding text.")),
+        Param("encoding", N_("Encoding"), ParamType.TEXT,
               required=False, default="utf-8", placeholder="utf-8",
-              help="Text encoding used to append, such as utf-8 or latin-1. "
-                   "An empty value falls back to utf-8."),
-        save_to("Save file into variable name", default="file"),
+              help=N_("Text encoding used to append, such as utf-8 or latin-1. "
+                   "An empty value falls back to utf-8.")),
+        save_to(N_("Save file into variable name"), default="file"),
     ),
-    catalog_summary="Append text to a file value",
-    notes="Reads the optional File Variable, appends Content, and saves a new "
+    catalog_summary=N_("Append text to a file value"),
+    notes=N_("Reads the optional File Variable, appends Content, and saves a new "
           "FileValue in Save File Variable, default file. The original value "
           "is immutable and is not changed. With no File Variable the value "
           "starts empty and uses File Name, default file.txt. No real disk "
-          "path is used; Save_to_Disk copies the result out.",
+          "path is used; Save_to_Disk copies the result out."),
 )
 
 INFO_SPEC = ActionSpec(
     "File_Info", "Files & Folders",
-    "Describe a file value: its name, size, MIME type, and blob id.",
+    N_("Describe a file value: its name, size, MIME type, and blob id."),
     (
-        Param("variable", "File Variable", ParamType.VARIABLE,
+        Param("variable", N_("File Variable"), ParamType.VARIABLE,
               required=True, ref_prefix="@", placeholder="@report",
               accepts=(FileValue,),
-              help="A variable holding a file value, written as @name. "
+              help=N_("A variable holding a file value, written as @name. "
                    "Folders are dictionaries, so use dictionary operations "
-                   "for them."),
-        save_to("Save details into variable name", default="file_info"),
+                   "for them.")),
+        save_to(N_("Save details into variable name"), default="file_info"),
     ),
-    catalog_summary="Describe a file value",
+    catalog_summary=N_("Describe a file value"),
     notes=(
-        "Saves a dictionary to the output variable, default file_info. "
+        N_("Saves a dictionary to the output variable, default file_info. "
         "The dictionary always has these keys and types:\n"
         "- name (string): the file name without a folder path.\n"
         "- size (integer): the size in bytes.\n"
@@ -154,7 +155,7 @@ INFO_SPEC = ActionSpec(
         "\"blob_abc123\", \"type\": \"file\"}.\n\n"
         "Folders are dictionary variables, not file values, so File_Info "
         "does not describe them. The file bytes are not read, which makes "
-        "this action cheap even for large files."
+        "this action cheap even for large files.")
     ),
 )
 

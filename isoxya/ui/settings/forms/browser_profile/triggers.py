@@ -5,6 +5,7 @@ import copy
 import os
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -20,7 +21,7 @@ from isoxya.settings.triggers import (
 )
 from isoxya.ui.icons import Icon
 
-_WEEKDAY_NAMES = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+_WEEKDAY_NAMES = (_("Mon"), _("Tue"), _("Wed"), _("Thu"), _("Fri"), _("Sat"), _("Sun"))
 
 
 class TriggerRow:
@@ -32,7 +33,7 @@ class TriggerRow:
         self._updating = False
         self.row = Adw.ExpanderRow()
         self.row.set_title(TRIGGER_LABELS.get(
-            trigger.get("kind"), "Automatic run"))
+            trigger.get("kind"), _("Automatic run")))
         self.row.set_subtitle(trigger_summary(trigger))
 
         self.switch = Gtk.Switch()
@@ -42,7 +43,7 @@ class TriggerRow:
         self.row.add_suffix(self.switch)
 
         remove = Gtk.Button(icon_name=Icon.DELETE)
-        remove.set_tooltip_text("Remove this trigger")
+        remove.set_tooltip_text(_("Remove this trigger"))
         remove.add_css_class("flat")
         remove.set_valign(Gtk.Align.CENTER)
         remove.connect(
@@ -85,8 +86,8 @@ class TriggerRow:
             finally:
                 self._updating = False
             self.dialog.show_error(
-                "Choose a file or folder for this trigger before turning it "
-                "on.")
+                _("Choose a file or folder for this trigger before turning it "
+                "on."))
             return
         self.trigger["enabled"] = enabled
         self._changed()
@@ -94,9 +95,9 @@ class TriggerRow:
     def _build_interval(self):
         row = Adw.SpinRow.new_with_range(1, MAX_INTERVAL_MINUTES, 1)
         row.set_digits(0)
-        row.set_title("Every N Minutes")
+        row.set_title(_("Every N Minutes"))
         row.set_subtitle(
-            "How often the project runs while Isoxya is in the background")
+            _("How often the project runs while Isoxya is in the background"))
         row.set_value(int(self.trigger.get("every_minutes") or 60))
         row.connect("notify::value", lambda r, _p: self._set(
             "every_minutes", int(r.get_value())))
@@ -104,15 +105,15 @@ class TriggerRow:
 
     def _build_daily(self):
         time_row = Adw.EntryRow()
-        time_row.set_title("Time (HH:MM)")
+        time_row.set_title(_("Time (HH:MM)"))
         time_row.set_text(str(self.trigger.get("time") or "08:00"))
         time_row.connect("changed", lambda r: self._set(
             "time", r.get_text().strip()))
         self.row.add_row(time_row)
 
         day_row = Adw.ActionRow()
-        day_row.set_title("Days")
-        day_row.set_subtitle("Leave every day off to run seven days a week")
+        day_row.set_title(_("Days"))
+        day_row.set_subtitle(_("Leave every day off to run seven days a week"))
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
         selected = set(self.trigger.get("weekdays") or [])
         buttons = []
@@ -136,24 +137,24 @@ class TriggerRow:
 
     def _build_file_change(self):
         path_row = Adw.EntryRow()
-        path_row.set_title("File or Folder")
+        path_row.set_title(_("File or Folder"))
         path_row.set_text(str(self.trigger.get("path") or ""))
         path_row.connect("changed", lambda r: self._set(
             "path", r.get_text().strip()))
         self.row.add_row(path_row)
 
         self.file_warning = Adw.ActionRow()
-        self.file_warning.set_title("Path Not Found")
+        self.file_warning.set_title(_("Path Not Found"))
         self.file_warning.set_subtitle(
-            "The trigger stays inactive until this path exists and automatic "
-            "runs reload.")
+            _("The trigger stays inactive until this path exists and automatic "
+            "runs reload."))
         self.file_warning.set_activatable(False)
         self.file_warning.set_visible(False)
         self.row.add_row(self.file_warning)
         self._refresh_file_warning()
 
         pattern_row = Adw.EntryRow()
-        pattern_row.set_title("Name Pattern (optional)")
+        pattern_row.set_title(_("Name Pattern (optional)"))
         pattern_row.set_text(str(self.trigger.get("pattern") or ""))
         pattern_row.connect("changed", lambda r: self._set(
             "pattern", r.get_text().strip()))
@@ -162,9 +163,9 @@ class TriggerRow:
         debounce_row = Adw.SpinRow.new_with_range(
             0, MAX_DEBOUNCE_SECONDS, 1)
         debounce_row.set_digits(0)
-        debounce_row.set_title("Wait After a Change (seconds)")
+        debounce_row.set_title(_("Wait After a Change (seconds)"))
         debounce_row.set_subtitle(
-            "Wait this long after the last change before starting")
+            _("Wait this long after the last change before starting"))
         debounce_row.set_value(int(
             self.trigger.get("debounce_seconds") or 0))
         debounce_row.connect("notify::value", lambda r, _p: self._set(
@@ -183,20 +184,20 @@ class TriggerRow:
 
     def _build_app_start(self):
         row = Adw.ActionRow()
-        row.set_title("Starts once each time Isoxya starts")
+        row.set_title(_("Starts once each time Isoxya starts"))
         row.set_subtitle(
-            "Only one application-start run happens per session; saving the "
-            "project does not fire it again.")
+            _("Only one application-start run happens per session; saving the "
+            "project does not fire it again."))
         row.set_activatable(False)
         self.row.add_row(row)
 
     def _build_webhook(self):
         endpoint_row = Adw.ActionRow()
-        endpoint_row.set_title("Endpoint")
+        endpoint_row.set_title(_("Endpoint"))
         endpoint_row.set_subtitle(
-            "POST JSON, text or form data to this local address. The body is "
+            _("POST JSON, text or form data to this local address. The body is "
             "available to the project as webhook_body, webhook_json and "
-            "webhook_headers.")
+            "webhook_headers."))
         entry = Gtk.Entry()
         entry.set_hexpand(True)
         entry.set_width_chars(42)
@@ -205,13 +206,13 @@ class TriggerRow:
         endpoint_row.add_suffix(entry)
 
         copy = Gtk.Button(icon_name=Icon.COPY)
-        copy.set_tooltip_text("Copy webhook address")
+        copy.set_tooltip_text(_("Copy webhook address"))
         copy.add_css_class("flat")
         copy.connect("clicked", lambda _b: self._copy_endpoint())
         endpoint_row.add_suffix(copy)
 
         regenerate = Gtk.Button(icon_name=Icon.REFRESH)
-        regenerate.set_tooltip_text("Generate a new secret")
+        regenerate.set_tooltip_text(_("Generate a new secret"))
         regenerate.add_css_class("flat")
         regenerate.connect("clicked", lambda _b: self._regenerate_secret())
         endpoint_row.add_suffix(regenerate)
@@ -221,9 +222,9 @@ class TriggerRow:
         debounce_row = Adw.SpinRow.new_with_range(
             0, MAX_DEBOUNCE_SECONDS, 1)
         debounce_row.set_digits(0)
-        debounce_row.set_title("Wait Between Calls (seconds)")
+        debounce_row.set_title(_("Wait Between Calls (seconds)"))
         debounce_row.set_subtitle(
-            "Calls inside this window start one run, not several")
+            _("Calls inside this window start one run, not several"))
         debounce_row.set_value(int(
             self.trigger.get("debounce_seconds") or 0))
         debounce_row.connect("notify::value", lambda r, _p: self._set(
@@ -231,10 +232,10 @@ class TriggerRow:
         self.row.add_row(debounce_row)
 
         note = Adw.ActionRow()
-        note.set_title("Local only")
+        note.set_title(_("Local only"))
         note.set_subtitle(
-            "The listener binds to 127.0.0.1. Use a tunnel or reverse proxy "
-            "to accept requests from another computer.")
+            _("The listener binds to 127.0.0.1. Use a tunnel or reverse proxy "
+            "to accept requests from another computer."))
         note.set_activatable(False)
         self.row.add_row(note)
 
@@ -249,7 +250,7 @@ class TriggerRow:
             return
         display.get_clipboard().set(
             webhook_endpoint(self.trigger, self.dialog.port))
-        self.dialog.show_toast("Webhook address copied")
+        self.dialog.show_toast(_("Webhook address copied"))
 
     def _regenerate_secret(self):
         self.trigger["secret"] = new_webhook_secret()
@@ -281,19 +282,19 @@ class InlineTriggerEditor:
         self._status_error = False
 
         self.empty_row = Adw.ActionRow()
-        self.empty_row.set_title("No automatic runs yet")
+        self.empty_row.set_title(_("No automatic runs yet"))
         self.empty_row.set_subtitle(
-            "Use Add to schedule, watch a file, start with Isoxya, or listen "
-            "for a webhook.")
+            _("Use Add to schedule, watch a file, start with Isoxya, or listen "
+            "for a webhook."))
         self.empty_row.set_activatable(False)
 
         self.add_row = Adw.ActionRow()
-        self.add_row.set_title("Add Trigger")
+        self.add_row.set_title(_("Add Trigger"))
         self.add_row.set_subtitle(
-            "Schedule, file watch, application start, or local webhook")
+            _("Schedule, file watch, application start, or local webhook"))
         self.add_row.set_activatable(False)
         add_button = Gtk.MenuButton()
-        add_button.set_label("Add")
+        add_button.set_label(_("Add"))
         add_button.set_valign(Gtk.Align.CENTER)
         add_button.add_css_class("flat")
         popover = Gtk.Popover()
@@ -413,8 +414,8 @@ class InlineTriggerEditor:
                     and trigger.get("enabled")
                     and not str(trigger.get("path") or "").strip()):
                 self.show_error(
-                    "Choose a file or folder for every enabled file-change "
-                    "trigger.")
+                    _("Choose a file or folder for every enabled file-change "
+                    "trigger."))
                 return False
         try:
             triggers = normalize_triggers(self.triggers, strict=True)
@@ -429,7 +430,7 @@ class InlineTriggerEditor:
                 return False
             if saved is False:
                 self.show_error(
-                    "The project could not save the trigger changes.")
+                    _("The project could not save the trigger changes."))
                 return False
         self._dirty = False
         self._hide_status()
@@ -445,8 +446,8 @@ class InlineTriggerEditor:
     def _show_status(self, message, *, error):
         self._status_error = bool(error)
         self.status_row.set_title(
-            "Could Not Save Automatic Runs" if self._status_error
-            else "Automatic Runs")
+            _("Could Not Save Automatic Runs") if self._status_error
+            else _("Automatic Runs"))
         self.status_row.set_subtitle(str(message))
         self.status_row.set_visible(True)
         self._clear_status_timeout()

@@ -25,6 +25,7 @@ from isoxya.ui.editor.variables import (
 )
 
 from isoxya.ui.icons import Icon
+from isoxya.i18n import _
 
 
 class VariablePanelMixin:
@@ -40,16 +41,16 @@ class VariablePanelMixin:
         filter_text = str(getattr(self, "var_filter_text", "") or "").strip()
         if source_vars and filter_text:
             icon_name = Icon.SEARCH
-            title = "No Variables Found"
-            description = "Nothing matches your search."
+            title = _("No Variables Found")
+            description = _("Nothing matches your search.")
         else:
             icon_name = Icon.VARIABLES
-            title = "No Variables Yet"
+            title = _("No Variables Yet")
             if getattr(self, "variable_drop_enabled", True):
-                description = ("Use Add Variable below, or drop files and "
-                               "folders here.")
+                description = (_("Use Add Variable below, or drop files and "
+                               "folders here."))
             else:
-                description = "Use Add Variable below."
+                description = _("Use Add Variable below.")
         self.var_empty_page.set_icon_name(icon_name)
         self.var_empty_page.set_title(title)
         self.var_empty_page.set_description(description)
@@ -275,7 +276,7 @@ class VariablePanelMixin:
                             key_name, "file", path, path=target_ref))
 
                 file_dialogs.open_file(
-                    self, "Select File", on_picked=on_file_picked)
+                    self, _("Select File"), on_picked=on_file_picked)
                 return
 
             def on_child_saved(_old_key, new_key, val):
@@ -385,7 +386,7 @@ class VariablePanelMixin:
 
         search_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.var_search_entry = Gtk.SearchEntry()
-        self.var_search_entry.set_placeholder_text("Search variables...")
+        self.var_search_entry.set_placeholder_text(_("Search variables..."))
         self.var_search_entry.set_hexpand(True)
         self.var_search_entry.connect("search-changed", self.on_var_search_changed)
         search_row.append(self.var_search_entry)
@@ -399,7 +400,7 @@ class VariablePanelMixin:
         self.show_transient_vars_switch.set_child(self.show_transient_icon)
         self.show_transient_vars_switch.add_css_class("flat")
         self.show_transient_vars_switch.set_tooltip_text(
-            "Show transient values")
+            _("Show transient values"))
         self.show_transient_vars_switch.set_valign(Gtk.Align.CENTER)
         self.show_transient_vars_switch.connect(
             "toggled", self.on_show_transient_toggled)
@@ -422,7 +423,7 @@ class VariablePanelMixin:
         # Keep the add control at the end of the list content, like the
         # actions list, instead of pinning it to the bottom of the sidebar.
         self.add_var_btn = Gtk.Button(icon_name=Icon.ADD)
-        self.add_var_btn.set_tooltip_text("Add Variable")
+        self.add_var_btn.set_tooltip_text(_("Add Variable"))
         self.add_var_btn.add_css_class("suggested-action")
         self.add_var_btn.add_css_class("large-pill-btn")
         self.add_var_btn.set_halign(Gtk.Align.CENTER)
@@ -441,9 +442,9 @@ class VariablePanelMixin:
         # below the placeholder, while the populated list uses the plus button.
         self.var_empty_page = Adw.StatusPage(
             icon_name=Icon.VARIABLES,
-            title="No Variables Yet",
-            description=("Use Add Variable below, or drop files and folders "
-                         "here."),
+            title=_("No Variables Yet"),
+            description=(_("Use Add Variable below, or drop files and folders "
+                         "here.")),
         )
         self.var_empty_page.set_margin_top(12)
         self.var_empty_page.set_margin_bottom(12)
@@ -455,12 +456,12 @@ class VariablePanelMixin:
         empty_add_content.set_halign(Gtk.Align.CENTER)
         empty_add_content.append(
             Gtk.Image.new_from_icon_name(Icon.ADD))
-        self.empty_add_label = Gtk.Label(label="Add Variable")
+        self.empty_add_label = Gtk.Label(label=_("Add Variable"))
         empty_add_content.append(self.empty_add_label)
 
         self.empty_add_var_btn = Gtk.Button()
         self.empty_add_var_btn.set_child(empty_add_content)
-        self.empty_add_var_btn.set_tooltip_text("Add Variable")
+        self.empty_add_var_btn.set_tooltip_text(_("Add Variable"))
         self.empty_add_var_btn.add_css_class("suggested-action")
         self.empty_add_var_btn.add_css_class("large-pill-btn")
         self.empty_add_var_btn.set_halign(Gtk.Align.CENTER)
@@ -498,8 +499,8 @@ class VariablePanelMixin:
             Icon.HIDE if self.show_transient_vars
             else Icon.SHOW)
         self.show_transient_vars_switch.set_tooltip_text(
-            "Hide transient values" if self.show_transient_vars
-            else "Show transient values")
+            _("Hide transient values") if self.show_transient_vars
+            else _("Show transient values"))
         self.rebuild_var_list()
 
     def promote_transient(self, name):
@@ -511,7 +512,7 @@ class VariablePanelMixin:
         registry = getattr(self, "variable_meta", None) or []
         entry = variable_registry.find(registry, root)
         if entry is None or not getattr(entry, "transient", False):
-            show_error_toast(self, f'"{root}" is not a transient value.')
+            show_error_toast(self, _('"{root}" is not a transient value.').format(root=(root)))
             return
 
         def on_saved(old_name, new_name, _value):
@@ -541,13 +542,13 @@ class VariablePanelMixin:
             getattr(self, "variable_meta", None) or [], root)
         if entry is None or not getattr(entry, "transient", False):
             return
-        tag = Gtk.Label(label="Transient")
+        tag = Gtk.Label(label=_("Transient"))
         tag.add_css_class("chip-blue")
         tag.set_valign(Gtk.Align.CENTER)
         tag.set_tooltip_text(
-            "This value is used but not declared. Promote it to reuse it.")
+            _("This value is used but not declared. Promote it to reuse it."))
         row.add_suffix(tag)
-        row.set_subtitle("Transient value")
+        row.set_subtitle(_("Transient value"))
 
     def on_var_search_changed(self, entry):
         self.var_filter_text = entry.get_text()
@@ -579,7 +580,7 @@ class VariablePanelMixin:
         # hide the left edge of the actions, so it gets the same panel-exit
         # affordance as the browser panel.  Shown only while overlaying.
         self.var_sidebar_back_btn = Gtk.Button(icon_name=Icon.BACK)
-        self.var_sidebar_back_btn.set_tooltip_text("Return to the Actions Editor")
+        self.var_sidebar_back_btn.set_tooltip_text(_("Return to the Actions Editor"))
         self.var_sidebar_back_btn.add_css_class("panel-exit")
         self.var_sidebar_back_btn.connect(
             "clicked", lambda *_: self.main_split_view.set_show_sidebar(False)
@@ -589,7 +590,7 @@ class VariablePanelMixin:
 
         self.var_detach_btn = Gtk.Button(icon_name=Icon.DETACH)
         self.var_detach_btn.set_tooltip_text(
-            "Detach Project Library into Separate Window")
+            _("Detach Project Library into Separate Window"))
         self.var_detach_btn.connect("clicked", self.on_var_detach_toggle_clicked)
         self.var_sidebar_header.pack_end(self.var_detach_btn)
 

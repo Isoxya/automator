@@ -5,8 +5,10 @@ import queue
 import threading
 import unittest
 
-from isoxya.actions.registry import new_action
+from isoxya.actions.registry import action, new_action
 from isoxya.actions.runtime.execution.errors import ActionError
+from isoxya.actions.runtime.execution.journal import RunJournal
+from isoxya.actions.spec import ActionSpec
 from isoxya.app.events import RunFailed, RunFinished, VariablesUpdated
 try:
     from isoxya.ui.shell.report import WindowReportMixin
@@ -16,9 +18,47 @@ except Exception as exc:  # pragma: no cover - depends on the GTK install
 
 
 def make(name, **settings):
-    action = new_action(name)
-    action.update(settings)
-    return action
+    item = new_action(name)
+    item.update(settings)
+    return item
+
+
+def _stop_run(ctx):
+    ctx.runtime_vars["partial"] = "yes"
+    ctx.notify()
+    ctx.pw.stop_requested = True
+
+
+action(ActionSpec("Test_JournalStopRun", "Test", "Test helper.", ()),
+       run=_stop_run)
+
+
+class SnapshotDriver:
+    IS_BUILTIN = True
+
+    def __init__(self):
+        self.events = []
+
+    def snapshot_state(self):
+        self.events.append("snapshot")
+        return {
+            "available": True,
+            "backend": "builtin",
+            "window_count": 1,
+            "current_window": "tab-1",
+            "current_url": "https://example.test/?q=ok",
+            "title": "Demo",
+            "tabs": [{
+                "handle": "tab-1",
+                "url": "https://example.test/?q=ok",
+                "title": "Demo",
+            }],
+        }
+
+    @property
+    def page_source(self):
+        self.events.append("page_source")
+        return "<html><body>BOOM</body></html>"
 
 
 class FakeRunner(WindowRunnerMixin, WindowReportMixin):
@@ -43,6 +83,13 @@ class FakeRunner(WindowRunnerMixin, WindowReportMixin):
 
     def _quit_driver_once(self, driver=None):
         self.quit_drivers.append(driver)
+
+
+class QuittingRunner(FakeRunner):
+    def _quit_driver_once(self, driver=None):
+        if driver is not None:
+            driver.events.append("quit")
+        super()._quit_driver_once(driver)
 
 
 class QueueOnlyRunner(FakeRunner):
@@ -143,6 +190,69 @@ class RunRecoveryTest(unittest.TestCase):
         self.assertEqual(runner.runtime_variables["after"], "yes")
         self.assertNotIn("body", runner.runtime_variables)
         self.assertNotIn("caught", runner.runtime_variables)
+
+    def test_success_records_final_variables_and_browser_before_finishing(self):
+        runner = FakeRunner(
+            [make("Set_Variable", assignment="last = value")], {})
+        driver = SnapshotDriver()
+        runner.active_driver = driver
+        journal = RunJournal("", "hash-1", "run-1", 1, durable=False)
+        journal.start({})
+        runner.worker_thread_func(
+            {}, reuse_driver=True, journal=journal)
+
+        snapshot = journal.view_snapshot()
+        self.assertEqual(snapshot["status"], "success")
+        self.assertEqual(
+            snapshot["final_variables"]["items"]["last"], "value")
+        self.assertTrue(snapshot["browser_state"]["available"])
+        self.assertEqual(
+            snapshot["browser_state"]["current_url"],
+            "https://example.test/?q=ok")
+        self.assertNotIn("dom_excerpt", snapshot["browser_state"])
+        self.assertEqual(driver.events, ["snapshot"])
+
+    def test_failure_records_browser_state_and_a_dom_excerpt(self):
+        actions = [
+            make("Set_Variable", assignment="first = one"),
+            make("Assert_Value", expression="false", message="boom"),
+        ]
+        runner = FakeRunner(actions, {})
+        driver = SnapshotDriver()
+        runner.active_driver = driver
+        journal = RunJournal("", "hash-1", "run-1", 2, durable=False)
+        journal.start({})
+        runner.worker_thread_func(
+            {}, reuse_driver=True, journal=journal)
+
+        snapshot = journal.view_snapshot()
+        self.assertEqual(snapshot["status"], "failed")
+        self.assertEqual(
+            snapshot["final_variables"]["items"]["first"], "one")
+        browser = snapshot["browser_state"]
+        self.assertTrue(browser["available"])
+        self.assertIn("BOOM", browser["dom_excerpt"])
+        self.assertEqual(driver.events[:2], ["snapshot", "page_source"])
+
+    def test_stop_snapshots_before_teardown_and_runtime_reset(self):
+        runner = QuittingRunner(
+            [make("Test_JournalStopRun")], {"saved": "original"})
+        driver = SnapshotDriver()
+        runner.active_driver = driver
+        journal = RunJournal("", "hash-1", "run-1", 1, durable=False)
+        journal.start({"saved": "original"})
+        runner.worker_thread_func(
+            {"saved": "original"}, reuse_driver=True, journal=journal)
+
+        self.assertEqual(runner.runtime_variables, {"saved": "original"})
+        snapshot = journal.view_snapshot()
+        self.assertEqual(snapshot["status"], "stopped")
+        self.assertEqual(
+            snapshot["final_variables"]["items"]["partial"], "yes")
+        self.assertTrue(snapshot["browser_state"]["available"])
+        self.assertNotIn("dom_excerpt", snapshot["browser_state"])
+        self.assertLess(
+            driver.events.index("snapshot"), driver.events.index("quit"))
 
     def test_stopping_a_failed_run_asks_the_window_to_leave_run_mode(self):
         runner = FakeRunner([], {})

@@ -10,6 +10,7 @@ editor and the project manager expose the same status-bar attributes.
 from gi.repository import Adw
 
 from isoxya.app.run_outcome import FAILED
+from isoxya.i18n import _
 from isoxya.secrets import redact_text
 from isoxya.ui.shell.status_bar import (
     clear_status_bar_outcome, set_status_bar_outcome,
@@ -75,7 +76,7 @@ def _status_text(message, heading=""):
         text = f"{heading}: {text}"
     elif heading and not text:
         text = heading
-    return text or "An error occurred."
+    return text or _("An error occurred.")
 
 
 def _show_status_line(host):
@@ -135,7 +136,7 @@ def clear_status_error(owner, sync=True):
         if (label is not None
                 and not getattr(host, "is_running", False)
                 and not str(getattr(host, "_ai_status_text", "") or "").strip()):
-            label.set_text("Ready")
+            label.set_text(_("Ready"))
     if sync:
         _show_status_line(host)
     return had_error

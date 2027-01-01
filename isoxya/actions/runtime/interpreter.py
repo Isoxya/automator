@@ -17,6 +17,7 @@ from isoxya.actions.runtime.errors import ControlFlow, FlowResult
 from isoxya.actions.runtime.execution.errors import (
     ActionError, as_action_error,
 )
+from isoxya.actions.runtime.execution.snapshots import action_outputs
 from isoxya.actions.runtime.support import (
     flush_vars_notification, interruptible_sleep, snapshot_vars,
 )
@@ -213,6 +214,13 @@ def _run_action_list(pw, actions_list, runtime_vars, flow, start_index, total,
                         "Action_Group", "Comment", "Comment_Note"):
             flow.prev_try = None
 
+        action_before = None
+        if journal is not None:
+            if top_level and flow.pre_snapshot is not None:
+                action_before = flow.pre_snapshot
+            else:
+                action_before = _observation_snapshot(runtime_vars)
+
         if name == "Try_Catch":
             group_index = index
             _, _, _, _, end = _find_try_group(actions_list, index)
@@ -243,12 +251,16 @@ def _run_action_list(pw, actions_list, runtime_vars, flow, start_index, total,
                 duration=duration))
             if result is not None:
                 return result
-            snapshot = (_recovery_snapshot(runtime_vars)
-                        if track_recovery else None)
+            if track_recovery:
+                snapshot = _recovery_snapshot(runtime_vars)
+            elif journal is not None:
+                snapshot = _observation_snapshot(runtime_vars)
+            else:
+                snapshot = None
             _record_journal_action(
                 pw, journal, group_index, action, runtime_vars, flow,
                 next_index=index, snapshot=snapshot,
-                top_level=top_level)
+                top_level=top_level, before=action_before, after=snapshot)
             if track_recovery:
                 flow.pre_snapshot = snapshot
             continue
@@ -287,11 +299,16 @@ def _run_action_list(pw, actions_list, runtime_vars, flow, start_index, total,
             duration=duration))
         if result is not None:
             return result
-        snapshot = (_recovery_snapshot(runtime_vars)
-                    if track_recovery else None)
+        if track_recovery:
+            snapshot = _recovery_snapshot(runtime_vars)
+        elif journal is not None:
+            snapshot = _observation_snapshot(runtime_vars)
+        else:
+            snapshot = None
         _record_journal_action(
             pw, journal, index, action, runtime_vars, flow,
-            snapshot=snapshot, top_level=top_level)
+            snapshot=snapshot, top_level=top_level,
+            before=action_before, after=snapshot)
         if track_recovery:
             flow.pre_snapshot = snapshot
         index += 1
@@ -478,25 +495,52 @@ def _recovery_snapshot(runtime_vars):
     return snapshot
 
 
+def _observation_snapshot(runtime_vars):
+    """The visible variables of the current scope for action-output diffs."""
+    snapshot_method = getattr(runtime_vars, "snapshot", None)
+    if callable(snapshot_method):
+        try:
+            snapshot = snapshot_method()
+        except Exception:
+            snapshot = _recovery_snapshot(runtime_vars)
+    else:
+        snapshot = _recovery_snapshot(runtime_vars)
+    if isinstance(snapshot, dict):
+        snapshot = dict(snapshot)
+        snapshot.pop("run_id", None)
+        snapshot.pop("attempt", None)
+    return snapshot
+
+
 def _record_journal_action(pw, journal, index, action, runtime_vars, flow,
-                           next_index=None, snapshot=None, top_level=True):
+                           next_index=None, snapshot=None, top_level=True,
+                           before=None, after=None):
     """Record one completed action; a journal must never stop a run."""
     if journal is None:
         return
     path = flow.child_path(index)
+    outputs = None
+    output_total = None
+    if before is not None and after is not None:
+        try:
+            outputs, output_total = action_outputs(before, after)
+        except Exception:
+            outputs, output_total = {}, 0
     try:
         if not top_level:
             journal.record_nested_action(
                 index, action, path, depth=flow.depth,
                 parent=flow.path_prefix,
-                attempt=getattr(flow, "attempt", 1))
+                attempt=getattr(flow, "attempt", 1),
+                outputs=outputs, output_total=output_total)
             return
         if snapshot is None:
             snapshot = _recovery_snapshot(runtime_vars)
         journal.record_action(
             index, action, snapshot,
             attempt=getattr(flow, "attempt", 1), next_index=next_index,
-            path=path, depth=flow.depth, parent=flow.path_prefix)
+            path=path, depth=flow.depth, parent=flow.path_prefix,
+            outputs=outputs, output_total=output_total)
     except Exception as exc:
         print(f"Could not write the run journal: {exc}")
 

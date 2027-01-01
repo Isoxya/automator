@@ -12,25 +12,26 @@ from isoxya.settings.project_resolution import (
     parse_project_resolution, project_resolution_label, resolution_label,
 )
 from isoxya.ui.shell.errors import report_status_error
+from isoxya.i18n import _
 
 
 class SubflowCallMixin:
     def _build_subflow_call_group(self):
         """Choose where a Call_Subflow block runs this subflow."""
         group = Adw.PreferencesGroup()
-        group.set_title("When Called")
+        group.set_title(_("When Called"))
         group.set_description(
-            "Choose where Call_Subflow runs this subflow and which browser "
-            "profile and viewport a separate tab uses.")
+            _("Choose where Call_Subflow runs this subflow and which browser "
+            "profile and viewport a separate tab uses."))
 
         labels = [SUBFLOW_TAB_MODE_LABELS[mode]
                   for mode in self._subflow_tab_mode_values]
         mode_row = Adw.ComboRow()
-        mode_row.set_title("Tab")
+        mode_row.set_title(_("Tab"))
         mode_row.set_subtitle(
-            "Same tab keeps the caller's page. Separate tab starts a "
+            _("Same tab keeps the caller's page. Separate tab starts a "
             "temporary tab, then closes it and returns to the caller's tab "
-            "when the subflow finishes.")
+            "when the subflow finishes."))
         mode_row.set_use_subtitle(True)
         mode_row.set_model(Gtk.StringList.new(labels))
         try:
@@ -44,24 +45,24 @@ class SubflowCallMixin:
         group.add(mode_row)
 
         profile_row = Adw.ComboRow()
-        profile_row.set_title("Separate Tab Profile")
+        profile_row.set_title(_("Separate Tab Profile"))
         profile_row.set_subtitle(
-            "Profile used by the temporary tab. Available only when Tab is "
-            "set to Separate tab.")
+            _("Profile used by the temporary tab. Available only when Tab is "
+            "set to Separate tab."))
         profile_row.set_use_subtitle(True)
-        profile_row.set_model(Gtk.StringList.new(["Default"]))
+        profile_row.set_model(Gtk.StringList.new([_("Default")]))
         profile_row.connect(
             "notify::selected", self._on_subflow_tab_profile_changed)
         self.subflow_tab_profile_row = profile_row
         group.add(profile_row)
 
         resolution_row = Adw.EntryRow()
-        resolution_row.set_title("Separate Tab Resolution")
+        resolution_row.set_title(_("Separate Tab Resolution"))
         resolution_row.set_show_apply_button(True)
         resolution_row.set_tooltip_text(
-            "Width × Height in pixels for the temporary tab's fixed "
+            _("Width × Height in pixels for the temporary tab's fixed "
             "viewport. Leave empty to use the project resolution. Available "
-            "only when Tab is set to Separate tab.")
+            "only when Tab is set to Separate tab."))
         resolution_row.set_placeholder_text(
             project_resolution_label(self.config_dict))
         resolution_row.set_text(self._subflow_resolution_text())
@@ -96,13 +97,13 @@ class SubflowCallMixin:
             self._sync_subflow_resolution_row()
             report_status_error(
                 self, SUBFLOW_RESOLUTION_ERROR,
-                heading="Invalid Subflow Resolution")
+                heading=_("Invalid Subflow Resolution"))
             dialog = Adw.MessageDialog(
                 transient_for=getattr(self, "parent_window", None) or self,
-                heading="Invalid Subflow Resolution",
+                heading=_("Invalid Subflow Resolution"),
                 body=SUBFLOW_RESOLUTION_ERROR,
             )
-            dialog.add_response("ok", "OK")
+            dialog.add_response("ok", _("OK"))
             dialog.set_default_response("ok")
             dialog.set_close_response("ok")
             dialog.present()

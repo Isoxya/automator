@@ -3,6 +3,7 @@
 
 from dataclasses import dataclass
 
+from isoxya.i18n import ngettext
 from isoxya.runs.status import KIND_ATTENTION, KIND_PROMPT, describe
 
 
@@ -20,11 +21,14 @@ class RunsSummary:
         when nothing is going."""
         parts = []
         if self.working:
-            parts.append(f"{self.working} "
-                         f"{'flow' if self.working == 1 else 'flows'} running")
+            parts.append(ngettext(
+                "{count} flow running", "{count} flows running",
+                self.working).format(count=self.working))
         if self.attention:
-            noun = "flow needs" if self.attention == 1 else "flows need"
-            parts.append(f"{self.attention} {noun} your attention")
+            parts.append(ngettext(
+                "{count} flow needs your attention",
+                "{count} flows need your attention",
+                self.attention).format(count=self.attention))
         return ", ".join(parts)
 
 

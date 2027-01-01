@@ -11,6 +11,7 @@ from isoxya.ai.runtime.approvals import (
 )
 from isoxya.app.logging import get_logger
 from isoxya.secrets import redact_text
+from isoxya.i18n import _
 
 LOG = get_logger("ui.ai.approvals")
 
@@ -53,18 +54,17 @@ class AIApprovalsMixin:
     def _ai_approval_denied_message(self, request):
         """A readable reason for a capability or rule denial."""
         if request is None:
-            return "This tool call is blocked by the AI approval policy."
+            return _("This tool call is blocked by the AI approval policy.")
         service = self._ai_approval_service()
         denied = sorted(
             request.capabilities
             & set(service.policy.denied_capabilities))
         if denied:
-            return (
+            return _(
                 "This tool call is blocked by the AI capability policy: "
-                + ", ".join(denied)
-                + ". Enable the capability in AI Settings or change the "
-                "call.")
-        return "This tool call is blocked by the AI approval policy."
+                "{capabilities}. Enable the capability in AI Settings or "
+                "change the call.").format(capabilities=", ".join(denied))
+        return _("This tool call is blocked by the AI approval policy.")
 
     def _ai_choose_approval(self, message, choice):
         """Resolve the approval card that belongs to this tool call."""
@@ -75,13 +75,13 @@ class AIApprovalsMixin:
             return
         waiter["choice"] = choice
         if choice == "deny":
-            self._ai_set_tool_status(message, "denied", "Denied by user.")
+            self._ai_set_tool_status(message, "denied", _("Denied by user."))
             self._ai_start_model_wait_status(reset=True)
         elif choice == "cancel":
-            self._ai_set_tool_status(message, "cancelled", "Cancelled.")
+            self._ai_set_tool_status(message, "cancelled", _("Cancelled."))
         else:
             self._ai_set_tool_status(message, "running")
-            self._set_ai_status("Running the tool…")
+            self._set_ai_status(_("Running the tool…"))
         waiter["event"].set()
 
     def _ai_wait_for_answer(self, message):
@@ -93,7 +93,7 @@ class AIApprovalsMixin:
         }
         self._ai_answer_waiters[id(message)] = waiter
         self._ai_update_tool_message(message)
-        self._set_ai_status("Waiting for your answer…")
+        self._set_ai_status(_("Waiting for your answer…"))
         self._ai_set_run_status("question")
         self._ai_checkpoint(force=True)
         if self._ai_chat_ready():
@@ -131,8 +131,8 @@ class AIApprovalsMixin:
             if cancel_event is not None:
                 cancel_event.set()
             self._ai_set_tool_status(
-                message, "cancelled", "The user did not answer.")
-            self._set_ai_status("Stopping…")
+                message, "cancelled", _("The user did not answer."))
+            self._set_ai_status(_("Stopping…"))
         else:
             self._ai_set_tool_status(message, "done", text)
             self._ai_set_run_status("model")
@@ -144,7 +144,7 @@ class AIApprovalsMixin:
         waiter = {"event": threading.Event(), "choice": None}
         self._ai_approval_waiters[id(message)] = waiter
         self._ai_update_tool_message(message)
-        self._set_ai_status("Waiting for approval…")
+        self._set_ai_status(_("Waiting for approval…"))
         self._ai_set_run_status("approval")
         self._ai_checkpoint(force=True)
         if self._ai_chat_ready():
@@ -170,7 +170,7 @@ class AIApprovalsMixin:
         self._ai_close_fallback_approval()
         self._ai_close_fallback_question()
         message.pop("gate", None)
-        self._ai_set_tool_status(message, "cancelled", "Cancelled.")
+        self._ai_set_tool_status(message, "cancelled", _("Cancelled."))
 
     def _ai_pending_approval_message(self):
         waiters = getattr(self, "_ai_approval_waiters", {}) or {}
@@ -261,7 +261,7 @@ class AIApprovalsMixin:
         group = None
 
         if choices:
-            hint = Gtk.Label(label="Choose one, or type your own answer:")
+            hint = Gtk.Label(label=_("Choose one, or type your own answer:"))
             hint.set_xalign(0.0)
             hint.set_wrap(True)
             hint.set_wrap_mode(Gtk.WrapMode.WORD)
@@ -280,22 +280,22 @@ class AIApprovalsMixin:
                     radio.set_group(group)
                 radios.append((radio, choice))
                 box.append(radio)
-            other = Gtk.CheckButton(label="Other")
+            other = Gtk.CheckButton(label=_("Other"))
             other.set_group(group)
             box.append(other)
-            entry.set_placeholder_text("Type your own answer")
+            entry.set_placeholder_text(_("Type your own answer"))
             box.append(entry)
         else:
-            entry.set_placeholder_text("Type your answer")
+            entry.set_placeholder_text(_("Type your answer"))
             box.append(entry)
 
         dialog = Adw.AlertDialog(
-            heading="The AI Needs an Answer",
-            body=question or "The AI needs an answer before it continues.",
+            heading=_("The AI Needs an Answer"),
+            body=question or _("The AI needs an answer before it continues."),
         )
         dialog.set_extra_child(box)
-        dialog.add_response("cancel", "Stop")
-        dialog.add_response("answer", "Answer")
+        dialog.add_response("cancel", _("Stop"))
+        dialog.add_response("answer", _("Answer"))
         dialog.set_response_appearance(
             "answer", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response("answer")
@@ -396,16 +396,16 @@ class AIApprovalsMixin:
         if warning:
             body += f"\n\n{warning}"
         dialog = Adw.AlertDialog(
-            heading="Approve AI Action?",
-            body=body or "The AI wants to run an action.",
+            heading=_("Approve AI Action?"),
+            body=body or _("The AI wants to run an action."),
         )
-        dialog.add_response("deny", "Deny")
+        dialog.add_response("deny", _("Deny"))
         dialog.add_response(
             "always",
-            "Always allow these runs"
+            _("Always allow these runs")
             if str(message.get("kind") or "") in ("run", "do")
-            else "Always allow this command")
-        dialog.add_response("allow", "Allow once")
+            else _("Always allow this command"))
+        dialog.add_response("allow", _("Allow once"))
         dialog.set_response_appearance(
             "allow", Adw.ResponseAppearance.SUGGESTED)
         # Keep the safe answer as the default: a stray Enter must not approve

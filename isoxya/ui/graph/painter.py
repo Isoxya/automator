@@ -10,9 +10,7 @@ a wire being dragged) is drawn on top by :meth:`Painter.paint_overlay`, so
 the picture underneath can be kept.
 """
 
-import colorsys
 import math
-import zlib
 from dataclasses import dataclass
 
 import cairo
@@ -23,9 +21,16 @@ gi.require_version("PangoCairo", "1.0")
 
 from gi.repository import Pango, PangoCairo
 
+from isoxya.i18n import _, is_rtl
 from isoxya.graph import ports as kinds
 from isoxya.graph.level import BOUNDARY_KINDS
 from isoxya.ui.graph.motion_paint import MotionPainter
+from isoxya.ui.graph.theme import (
+    DARK, GLYPHS, KIND_WORDS, LIGHT, Theme, _CONTAINERS, variable_color,
+)
+from isoxya.ui.graph.text_fit import (
+    move_text_centered, move_text_left, move_text_right,
+)
 from isoxya.graph.layout import (
     FLOW_IN, INDENT, MENU_GAP, MENU_W, OPEN_W, ROW_H, SUBTITLE_H,
     TITLE_H, V_GAP, header_height, menu_rect, open_rect, pin_anchor_key,
@@ -54,76 +59,6 @@ GRID_MAJOR = 5
 GRID_FINE_ZOOM = 0.6
 GRID_ZOOM = 0.2
 TITLE_ZOOM = 0.22
-
-
-@dataclass(frozen=True)
-class Theme:
-    background: tuple
-    card_fill: tuple
-    card_line: tuple
-    header_line: tuple
-    text: tuple
-    dim: tuple
-    flow: tuple
-    accent: tuple
-    warning: tuple
-    error: tuple
-    chip: tuple
-    grid: tuple
-    saturation: float
-    lightness: float
-
-
-DARK = Theme(
-    background=(0.14, 0.14, 0.15, 1.0),
-    card_fill=(0.21, 0.21, 0.22, 1.0),
-    card_line=(1, 1, 1, 0.16),
-    header_line=(1, 1, 1, 0.10),
-    text=(0.96, 0.96, 0.97, 1.0),
-    dim=(0.96, 0.96, 0.97, 0.58),
-    flow=(0.78, 0.78, 0.82, 0.85),
-    accent=(0.21, 0.52, 0.89, 1.0),
-    warning=(0.96, 0.62, 0.10, 1.0),
-    error=(0.90, 0.33, 0.35, 1.0),
-    chip=(1, 1, 1, 0.10),
-    grid=(1, 1, 1, 0.05),
-    saturation=0.55, lightness=0.64)
-
-LIGHT = Theme(
-    background=(0.96, 0.96, 0.96, 1.0),
-    card_fill=(1.0, 1.0, 1.0, 1.0),
-    card_line=(0, 0, 0, 0.20),
-    header_line=(0, 0, 0, 0.10),
-    text=(0.12, 0.12, 0.13, 1.0),
-    dim=(0.12, 0.12, 0.13, 0.58),
-    flow=(0.30, 0.30, 0.34, 0.85),
-    accent=(0.21, 0.52, 0.89, 1.0),
-    warning=(0.80, 0.45, 0.0, 1.0),
-    error=(0.75, 0.16, 0.18, 1.0),
-    chip=(0, 0, 0, 0.07),
-    grid=(0, 0, 0, 0.07),
-    saturation=0.60, lightness=0.42)
-
-
-def variable_color(name, theme):
-    """A stable colour for a variable name, so its wires are easy to follow."""
-    hue = (zlib.crc32(str(name).encode("utf-8")) % 360) / 360.0
-    red, green, blue = colorsys.hls_to_rgb(
-        hue, theme.lightness, theme.saturation)
-    return (red, green, blue, 1.0)
-
-
-# What the little mark before a variable's name says about its kind.
-GLYPHS = {
-    kinds.DICT: "{ }", kinds.LIST: "[ ]", kinds.TEXT: "Aa",
-    kinds.NUMBER: "#", kinds.BOOL: "✓", kinds.FILE: "▤", kinds.ANY: "",
-}
-KIND_WORDS = {
-    kinds.DICT: "dictionary", kinds.LIST: "list", kinds.TEXT: "text",
-    kinds.NUMBER: "number", kinds.BOOL: "true or false", kinds.FILE: "file",
-    kinds.ANY: "value",
-}
-_CONTAINERS = (kinds.DICT, kinds.LIST)
 
 
 class TextCache:
@@ -384,6 +319,7 @@ class Painter(MotionPainter):
         if zoom < TITLE_ZOOM:
             return
 
+        rtl = is_rtl()
         padding = 10
         variable = card.kind == "variable"
         reserve = MENU_W + 14
@@ -391,13 +327,17 @@ class Painter(MotionPainter):
             reserve += OPEN_W + MENU_GAP + 4
         title = self.text.layout(
             cr, card.title, 13, bold=card.kind != "note",
-            width=max(20, box.w - 2 * padding - reserve),
+            width=max(20, box.w - 2 * padding - reserve
+                      - (6 if rtl and card.flows else 0)),
             italic=card.kind == "note")
         _rgba(cr, theme.text if card.kind != "note" else theme.dim, alpha)
-        title_x = box.x + padding
-        if card.flows:
-            title_x += 6
-        cr.move_to(title_x, box.y + 6)
+        if rtl:
+            move_text_right(
+                cr, title,
+                box.right - padding - (6 if card.flows else 0), box.y + 6)
+        else:
+            title_x = box.x + padding + (6 if card.flows else 0)
+            cr.move_to(title_x, box.y + 6)
         self._show(cr, title)
         if card.flows:
             self._flow_pin(cr, layout.anchor(card.id, FLOW_IN), alpha)
@@ -422,7 +362,11 @@ class Painter(MotionPainter):
             subtitle = self.text.layout(
                 cr, card.subtitle, 11, width=box.w - 2 * padding)
             _rgba(cr, theme.dim, alpha)
-            cr.move_to(box.x + padding, box.y + TITLE_H - 6)
+            if rtl:
+                move_text_right(cr, subtitle, box.right - padding,
+                                box.y + TITLE_H - 6)
+            else:
+                cr.move_to(box.x + padding, box.y + TITLE_H - 6)
             self._show(cr, subtitle)
             top += SUBTITLE_H
         if card.kind == "branch":
@@ -440,20 +384,24 @@ class Painter(MotionPainter):
             height = row_height(row)
             center = row_top + height / 2
             if row.more:
-                label = self.text.layout(cr, "More", 11, italic=True)
+                label = self.text.layout(cr, _("More"), 11, italic=True)
                 _rgba(cr, theme.dim, alpha)
-                cr.move_to(box.x + 14, center - 8)
+                if rtl:
+                    move_text_right(cr, label, box.right - 14, center - 8)
+                else:
+                    cr.move_to(box.x + 14, center - 8)
                 self._show(cr, label)
             elif row.field is not None:
                 self._field_row(cr, row, box, center, alpha)
             elif variable:
                 # The input and output are the same value: draw it once.
                 if row.input is not None:
-                    self._port(cr, row.input, box.x, center, alpha, 0, False,
-                               show_label=False)
+                    self._port(cr, row.input, box.right if rtl else box.x,
+                               center, alpha, 0, False, show_label=False)
                 if row.output is not None:
-                    self._port(cr, row.output, box.right, center, alpha,
-                               row.indent, True, show_label=False)
+                    self._port(cr, row.output, box.x if rtl else box.right,
+                               center, alpha, row.indent, True,
+                               show_label=False)
                 shown = row.output or row.input
                 if shown is not None:
                     glyph = GLYPHS.get(shown.kind, "")
@@ -466,22 +414,30 @@ class Painter(MotionPainter):
                     label = self.text.layout(cr, text, 12)
                     _rgba(cr, theme.text, alpha)
                     width, label_height = label.get_pixel_size()
-                    cr.move_to(box.x + (box.w - width) / 2,
-                               center - label_height / 2)
+                    if rtl:
+                        move_text_centered(cr, label, box.x + box.w / 2,
+                                           center - label_height / 2)
+                    else:
+                        cr.move_to(box.x + (box.w - width) / 2,
+                                   center - label_height / 2)
                     self._show(cr, label)
             else:
                 if row.input is not None:
-                    self._port(cr, row.input, box.x, center, alpha, 0, False)
+                    self._port(cr, row.input, box.right if rtl else box.x,
+                               center, alpha, 0, False)
                 if row.output is not None:
-                    self._port(cr, row.output, box.right, center, alpha,
-                               row.indent, True)
+                    self._port(cr, row.output, box.x if rtl else box.right,
+                               center, alpha, row.indent, True)
             row_top += height
         if card.notes:
             note = self.text.layout(
                 cr, card.notes[0], 11, width=box.w - 2 * padding,
                 italic=True)
             _rgba(cr, theme.warning, alpha)
-            cr.move_to(box.x + padding, row_top + 2)
+            if rtl:
+                move_text_right(cr, note, box.right - padding, row_top + 2)
+            else:
+                cr.move_to(box.x + padding, row_top + 2)
             self._show(cr, note)
 
     def _start(self, cr, card, box, layout, state, alpha, zoom):
@@ -496,10 +452,15 @@ class Painter(MotionPainter):
         cr.stroke()
         if zoom >= TITLE_ZOOM:
             label = self.text.layout(
-                cr, "End" if card.kind == "end" else "Start", 13, bold=True)
+                cr, _("End") if card.kind == "end" else _("Start"), 13,
+                bold=True)
             width, height = label.get_pixel_size()
             _rgba(cr, theme.text, alpha)
-            cr.move_to(box.x + 16, box.y + (box.h - height) / 2)
+            if is_rtl():
+                move_text_right(cr, label, box.right - 16,
+                                box.y + (box.h - height) / 2)
+            else:
+                cr.move_to(box.x + 16, box.y + (box.h - height) / 2)
             self._show(cr, label)
         if card.kind == "end":
             self._flow_pin(cr, layout.anchor(card.id, FLOW_IN), alpha)
@@ -517,7 +478,10 @@ class Painter(MotionPainter):
             text = self.text.layout(cr, label, 12, bold=False, width=width)
             w, h = text.get_pixel_size()
             _rgba(cr, theme.text, alpha)
-            cr.move_to(box.right - 16 - w, center - h / 2)
+            if is_rtl():
+                move_text_left(cr, text, box.x + 16, center - h / 2)
+            else:
+                cr.move_to(box.right - 16 - w, center - h / 2)
             self._show(cr, text)
             self._flow_pin(cr, layout.anchor(
                 card.id, pin_anchor_key(pin.key)), alpha)
@@ -574,7 +538,10 @@ class Painter(MotionPainter):
         _rgba(cr, theme.accent if hot else theme.chip,
               1.0 if hot else alpha)
         cr.fill()
-        label = self.text.layout(cr, "Open  ›", 11, bold=True)
+        text = _("Open  ›")
+        if is_rtl():
+            text = text.replace("›", "‹")
+        label = self.text.layout(cr, text, 11, bold=True)
         w, h = label.get_pixel_size()
         _rgba(cr, (1, 1, 1, 1) if hot else theme.text, alpha)
         cr.move_to(rect.x + (rect.w - w) / 2, rect.y + (rect.h - h) / 2)
@@ -585,8 +552,13 @@ class Painter(MotionPainter):
         variables can be wired to."""
         theme = self.theme
         item = row.field
-        left = box.x + 14
-        right = box.right - (18 if row.output is not None else 12)
+        rtl = is_rtl()
+        if rtl:
+            left = box.x + (18 if row.output is not None else 12)
+            right = box.right - 14
+        else:
+            left = box.x + 14
+            right = box.right - (18 if row.output is not None else 12)
         available = (right - left) * 0.62
         if not math.isfinite(available):
             available = 30
@@ -594,20 +566,29 @@ class Painter(MotionPainter):
             cr, item.label, 12, width=max(available, 30))
         label_width, height = label.get_pixel_size()
         _rgba(cr, theme.text, alpha)
-        cr.move_to(left, center - height / 2)
+        if rtl:
+            gap = right - label_width - 8
+            room = gap - left
+            move_text_right(cr, label, right, center - height / 2)
+        else:
+            gap = left + label_width + 8
+            room = right - gap
+            cr.move_to(left, center - height / 2)
         self._show(cr, label)
-        gap = left + label_width + 8
-        room = right - gap
         if room > 12:
             value = item.value or "\u2013"
             shown = self.text.layout(cr, value, 11, width=room,
                                      italic=not item.value)
             _rgba(cr, theme.dim, alpha)
-            cr.move_to(gap, center - height / 2 + 0.5)
+            if rtl:
+                move_text_right(cr, shown, gap, center - height / 2 + 0.5)
+            else:
+                cr.move_to(gap, center - height / 2 + 0.5)
             self._show(cr, shown)
         for stub, edge_x, ports in (
-                (row.input, box.x, item.in_ports),
-                (row.output, box.right, item.out_ports)):
+                (row.input, box.right if rtl else box.x, item.in_ports),
+                (row.output, box.x if rtl else box.right,
+                 item.out_ports)):
             if ports:
                 for index, port in enumerate(ports):
                     point = (edge_x,
@@ -639,21 +620,32 @@ class Painter(MotionPainter):
                            else "") + port.label + size
         if port.unresolved:
             label += "  !"
+        rtl = is_rtl()
         if show_label:
             layout = self.text.layout(
                 cr, label, 12, width=half - indent * INDENT)
             _rgba(cr, theme.warning if port.unresolved else theme.text, alpha)
             width, height = layout.get_pixel_size()
-            if output:
-                x = edge_x - 14 - indent * INDENT - width
+            if rtl:
+                if output:
+                    move_text_left(
+                        cr, layout, edge_x + 14 + indent * INDENT,
+                        center - height / 2)
+                else:
+                    move_text_right(
+                        cr, layout, edge_x - 14, center - height / 2)
             else:
-                x = edge_x + 14
-            cr.move_to(x, center - height / 2)
+                if output:
+                    x = edge_x - 14 - indent * INDENT - width
+                else:
+                    x = edge_x + 14
+                cr.move_to(x, center - height / 2)
             self._show(cr, layout)
         if output and port.parent is not None:
             # A part of a value hangs off the value above it.
-            cr.move_to(edge_x - 8, center - ROW_H / 2)
-            cr.line_to(edge_x - 8, center)
+            line_x = edge_x + 8 if rtl else edge_x - 8
+            cr.move_to(line_x, center - ROW_H / 2)
+            cr.line_to(line_x, center)
             _rgba(cr, color, alpha * 0.7)
             cr.set_line_width(1.0)
             cr.stroke()
@@ -697,9 +689,10 @@ class Painter(MotionPainter):
         if point is None:
             return
         x, y = point
-        cr.move_to(x - 4, y - 5.5)
-        cr.line_to(x + 5.5, y)
-        cr.line_to(x - 4, y + 5.5)
+        direction = -1 if is_rtl() else 1
+        cr.move_to(x - 4 * direction, y - 5.5)
+        cr.line_to(x + 5.5 * direction, y)
+        cr.line_to(x - 4 * direction, y + 5.5)
         cr.close_path()
         _rgba(cr, self.theme.accent if hot else self.theme.flow,
               1.0 if hot else alpha)
@@ -711,8 +704,10 @@ class Painter(MotionPainter):
         x1, y1 = start
         x2, y2 = end
         reach = max(40.0, min(abs(x2 - x1) * 0.5, stretch))
+        direction = -1 if is_rtl() else 1
         cr.move_to(x1, y1)
-        cr.curve_to(x1 + reach, y1, x2 - reach, y2, x2, y2)
+        cr.curve_to(x1 + reach * direction, y1,
+                    x2 - reach * direction, y2, x2, y2)
 
     def _wire_path(self, cr, points):
         """Draw a wire through every waypoint, usually a transient circle."""
@@ -725,22 +720,25 @@ class Painter(MotionPainter):
 
     @staticmethod
     def _elbow(cr, start, end, lane):
-        """A wire that leaves to the right, runs along the gap between two
-        rows of cards and comes back in from the left, with soft corners."""
+        """A wire that leaves sideways, runs along the gap between two rows
+        of cards and comes back in, with soft corners."""
         x1, y1 = start
         x2, y2 = end
-        out = x1 + 18
-        into = x2 - 18
+        direction = -1 if is_rtl() else 1
+        out = x1 + 18 * direction
+        into = x2 - 18 * direction
         radius = 10
         cr.move_to(x1, y1)
-        cr.line_to(out - radius, y1)
+        cr.line_to(out - radius * direction, y1)
         cr.curve_to(out, y1, out, y1, out, y1 + radius)
         cr.line_to(out, lane - radius)
-        cr.curve_to(out, lane, out, lane, out - radius, lane)
-        cr.line_to(into + radius, lane)
+        cr.curve_to(out, lane, out, lane,
+                    out - radius * direction, lane)
+        cr.line_to(into + radius * direction, lane)
         cr.curve_to(into, lane, into, lane, into, lane + radius)
         cr.line_to(into, y2 - radius)
-        cr.curve_to(into, y2, into, y2, into + radius, y2)
+        cr.curve_to(into, y2, into, y2,
+                    into + radius * direction, y2)
         cr.line_to(x2, y2)
 
     @staticmethod
@@ -760,7 +758,9 @@ class Painter(MotionPainter):
         if start is None or end is None:
             return None
         lane = None
-        if end[0] < start[0] + 36:
+        behind = (end[0] > start[0] - 36 if is_rtl()
+                  else end[0] < start[0] + 36)
+        if behind:
             target = layout.boxes.get(edge.dst)
             if target is not None and target.y - V_GAP / 2 > start[1] + 10:
                 lane = target.y - V_GAP / 2

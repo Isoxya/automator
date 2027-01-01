@@ -4,6 +4,7 @@
 from gi.repository import GLib
 
 from isoxya.ai.provider_keys import set_provider_api_key
+from isoxya.i18n import _
 
 
 class AIProviderKeyMixin:
@@ -99,8 +100,8 @@ class AIProviderKeyMixin:
             if provider not in self._api_key_error_shown:
                 self._api_key_error_shown.add(provider)
                 self._show_error(
-                    "Could Not Save API Key",
-                    f"{exc}\n\nThe key could not be saved securely.")
+                    _("Could Not Save API Key"),
+                    _('{exc}\n\nThe key could not be saved securely.').format(exc=(exc)))
             return False
         self._api_key_cache[provider] = key
         return False

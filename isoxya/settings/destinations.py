@@ -5,31 +5,32 @@ Kept headless so the order, icons, and default page can be tested without a
 GTK display.  Each entry is ``(id, title, subtitle, icon_name)``.
 """
 
+from isoxya.i18n import _
 from isoxya.icon_names import Icon
 
 DEFAULT_DESTINATION = "preferences"
 
 DESTINATIONS = (
-    ("preferences", "Preferences",
-     "Execution, variables and debugging defaults",
+    ("preferences", _("Preferences"),
+     _("Execution, variables and debugging defaults"),
      Icon.APP_SETTINGS),
-    ("ai_settings", "AI Settings",
-     "Provider, model and request options",
+    ("ai_settings", _("AI Settings"),
+     _("Provider, model and request options"),
      Icon.AI),
-    ("profile_manager", "Profile Manager",
-     "Built-in browser profiles",
+    ("profile_manager", _("Profile Manager"),
+     _("Built-in browser profiles"),
      Icon.PROFILE_MANAGER),
-    ("extensions", "Extensions",
-     "Custom actions installed from .isy files",
+    ("extensions", _("Extensions"),
+     _("Custom actions installed from .isy files"),
      Icon.EXTENSIONS),
-    ("recorder", "Recorder",
-     "Browser recorder action filters",
+    ("recorder", _("Recorder"),
+     _("Browser recorder action filters"),
      Icon.RECORD),
-    ("shortcuts", "Keyboard Shortcuts",
-     "Keys for common actions",
+    ("shortcuts", _("Keyboard Shortcuts"),
+     _("Keys for common actions"),
      Icon.SHORTCUTS),
-    ("about", "About",
-     "Version and application information",
+    ("about", _("About"),
+     _("Version and application information"),
      Icon.ABOUT),
 )
 

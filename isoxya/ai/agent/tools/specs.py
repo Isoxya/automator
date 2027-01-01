@@ -196,22 +196,38 @@ def _read_specs():
                 "name": "run_log",
                 "description": (
                     "Read the execution journal of the most recent finished "
-                    "run: status, completed and skipped action paths, the "
-                    "failed action, and the error. Start with the failure "
-                    "field, then inspect the action or variable it names."
+                    "run: status, completed and skipped action paths with "
+                    "their outputs, the failed action, the error, and "
+                    "whether final variable/browser snapshots exist. Start "
+                    "with the failure field, then inspect the action or "
+                    "variable it names. Use section='variables' or "
+                    "section='browser' for the end-of-run snapshots."
                 ),
                 "parameters": {
                     "type": "object",
                     "properties": {
+                        "section": {
+                            "type": "string",
+                            "enum": ["timeline", "variables", "browser"],
+                            "description": (
+                                "What to read. Defaults to timeline; "
+                                "variables is paged, browser returns the "
+                                "bounded structural snapshot and any "
+                                "failure DOM excerpt."
+                            ),
+                        },
                         "offset": {
                             "type": "integer",
-                            "description": "Zero-based entry offset.",
+                            "description": (
+                                "Zero-based entry or variable offset."
+                            ),
                         },
                         "limit": {
                             "type": "integer",
                             "description": (
-                                "Maximum action entries. Defaults to 100; "
-                                "at most 1000."
+                                "Maximum entries (timeline, default 100, "
+                                "max 1000) or variables (default 25, "
+                                "max 100)."
                             ),
                         },
                     },

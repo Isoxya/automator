@@ -63,7 +63,7 @@ class VariableAddUiSourceTest(unittest.TestCase):
         self.assertIn("set_title_widget(self.library_switcher)",
                       self.panel_source)
         self.assertIn(
-            'set_title("Project Library")', self.sidebar_source)
+            'set_title(_("Project Library"))', self.sidebar_source)
         self.assertIn("set_title_widget(self.library_switcher)",
                       self.sidebar_source)
         self.assertIn(

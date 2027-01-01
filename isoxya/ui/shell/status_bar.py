@@ -13,16 +13,17 @@ from gi.repository import Adw, Gdk, Gtk
 from isoxya.app.run_outcome import (
     FAILED, RUNNING, RUN_CLASSES, STOPPED, SUCCESS, class_for_outcome,
 )
+from isoxya.i18n import _
 from isoxya.ui.shell.marquee import marquee_distance, marquee_offset
 
 from isoxya.ui.icons import Icon
 
 
 _OUTCOME_TOOLTIPS = {
-    RUNNING: "The automation is running.",
-    SUCCESS: "The last run finished successfully.",
-    FAILED: "The last run failed.",
-    STOPPED: "The last run was stopped.",
+    RUNNING: _("The automation is running."),
+    SUCCESS: _("The last run finished successfully."),
+    FAILED: _("The last run failed."),
+    STOPPED: _("The last run was stopped."),
 }
 
 
@@ -103,7 +104,7 @@ def _copy_status_clicked(host, display=None):
         return
     overlay = getattr(host, "toast_overlay", None)
     if overlay is not None:
-        overlay.add_toast(Adw.Toast.new("Copied status to clipboard"))
+        overlay.add_toast(Adw.Toast.new(_("Copied status to clipboard")))
 
 
 def _status_bar_target_is_control(bar, target):
@@ -201,9 +202,9 @@ def build_run_status_bar(host, *, include_commands=True, include_report=True,
         orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
     host.status_bar_box.add_css_class("status-bar")
 
-    host.play_btn = Gtk.Button(label="Run Automation")
+    host.play_btn = Gtk.Button(label=_("Run Automation"))
     host.play_btn.set_icon_name(Icon.RUN)
-    host.play_btn.set_tooltip_text("Run the automation workflow")
+    host.play_btn.set_tooltip_text(_("Run the automation workflow"))
     host.play_btn.add_css_class("suggested-action")
     host.play_btn.add_css_class("pill")
     host.play_btn.connect("clicked", host.on_play_stop_clicked)
@@ -211,7 +212,7 @@ def build_run_status_bar(host, *, include_commands=True, include_report=True,
 
     host.pause_btn = Gtk.Button(
         icon_name=Icon.PAUSE)
-    host.pause_btn.set_tooltip_text("Pause/Resume Execution")
+    host.pause_btn.set_tooltip_text(_("Pause/Resume Execution"))
     for css_class in ("flat", "circular", "status-square-button"):
         host.pause_btn.add_css_class(css_class)
     host.pause_btn.set_size_request(30, 30)
@@ -223,10 +224,10 @@ def build_run_status_bar(host, *, include_commands=True, include_report=True,
     # After a successful run the pause button is replaced by this one,
     # while the red stop button turns into the "finish" button.  A replay
     # arrow distinguishes "run again" from the run button's play triangle.
-    host.play_again_btn = Gtk.Button(label="Play Again")
+    host.play_again_btn = Gtk.Button(label=_("Play Again"))
     host.play_again_btn.set_icon_name(Icon.REFRESH)
     host.play_again_btn.set_tooltip_text(
-        "Replay the workflow from the start")
+        _("Replay the workflow from the start"))
     host.play_again_btn.add_css_class("pill")
     host.play_again_btn.connect("clicked", host.on_play_again_clicked)
     host.play_again_btn.set_visible(False)
@@ -240,7 +241,7 @@ def build_run_status_bar(host, *, include_commands=True, include_report=True,
     host.retry_failed_btn = Gtk.Button(
         icon_name=Icon.REFRESH)
     host.retry_failed_btn.set_tooltip_text(
-        "Retry from the action that failed")
+        _("Retry from the action that failed"))
     for css_class in ("flat", "circular", "status-square-button"):
         host.retry_failed_btn.add_css_class(css_class)
     host.retry_failed_btn.set_size_request(30, 30)
@@ -251,7 +252,7 @@ def build_run_status_bar(host, *, include_commands=True, include_report=True,
     host.skip_failed_btn = Gtk.Button(
         icon_name=Icon.SKIP)
     host.skip_failed_btn.set_tooltip_text(
-        "Skip the failed action and continue the run")
+        _("Skip the failed action and continue the run"))
     for css_class in ("flat", "circular", "status-square-button"):
         host.skip_failed_btn.add_css_class(css_class)
     host.skip_failed_btn.set_size_request(30, 30)
@@ -267,20 +268,20 @@ def build_run_status_bar(host, *, include_commands=True, include_report=True,
         host.debug_box.add_css_class("debug-box")
         host.debug_box.set_visible(False)
         host.debug_continue_btn = host._debug_button(
-            Icon.RUN, "Continue (F5)", "continue")
+            Icon.RUN, _("Continue (F5)"), "continue")
         host.debug_box.append(host.debug_continue_btn)
         host.step_over_btn = host._debug_button(
-            Icon.STEP_OVER, "Step Over (F10)", "over")
+            Icon.STEP_OVER, _("Step Over (F10)"), "over")
         host.debug_box.append(host.step_over_btn)
         host.step_into_btn = host._debug_button(
-            Icon.STEP_INTO, "Step Into (F11)", "into")
+            Icon.STEP_INTO, _("Step Into (F11)"), "into")
         host.debug_box.append(host.step_into_btn)
         host.step_out_btn = host._debug_button(
-            Icon.STEP_OUT, "Step Out (Shift+F11)", "out")
+            Icon.STEP_OUT, _("Step Out (Shift+F11)"), "out")
         host.debug_box.append(host.step_out_btn)
         host.status_bar_box.append(host.debug_box)
 
-    host.status_label = Gtk.Label(label="Ready")
+    host.status_label = Gtk.Label(label=_("Ready"))
     host.status_label.set_halign(Gtk.Align.FILL)
     host.status_label.set_hexpand(True)
     # Short text is centred in the free space; text wider than the bar is
@@ -302,7 +303,7 @@ def build_run_status_bar(host, *, include_commands=True, include_report=True,
         # The History button reveals the full shared log, including commands
         # from the AI and dialogs, which never pass through the palette.
         host.command_status_label = Gtk.Label(
-            label="No commands in session")
+            label=_("No commands in session"))
         host.command_status_label.add_css_class("command-status")
         host.command_status_label.add_css_class("dim-label")
         host.command_status_label.set_halign(Gtk.Align.FILL)
@@ -311,7 +312,7 @@ def build_run_status_bar(host, *, include_commands=True, include_report=True,
         host.command_status_label.set_single_line_mode(True)
         host.command_status_label.set_wrap(False)
         host.command_status_label.set_tooltip_text(
-            "Commands and browser activity appear here.")
+            _("Commands and browser activity appear here."))
         host.status_bar_box.append(
             _build_status_marquee(
                 host, host.command_status_label, "command_status_marquee"))
@@ -325,14 +326,14 @@ def build_run_status_bar(host, *, include_commands=True, include_report=True,
         host.report_btn = Gtk.Button(
             icon_name=Icon.RECENT)
         host.report_btn.add_css_class("flat")
-        host.report_btn.set_tooltip_text("Show Run Report")
+        host.report_btn.set_tooltip_text(_("Show Run Report"))
         host.report_btn.connect(
             "clicked", host.on_show_run_report_clicked)
         host.status_bar_box.append(host.report_btn)
 
     host.expand_journal_btn = Gtk.Button(icon_name=Icon.JOURNAL)
     host.expand_journal_btn.add_css_class("flat")
-    host.expand_journal_btn.set_tooltip_text("Expand Journal")
+    host.expand_journal_btn.set_tooltip_text(_("Expand Journal"))
     host.expand_journal_btn.connect(
         "clicked", host.on_expand_journal_clicked)
     host.status_bar_box.append(host.expand_journal_btn)
@@ -341,13 +342,13 @@ def build_run_status_bar(host, *, include_commands=True, include_report=True,
         host.history_btn = Gtk.Button(
             icon_name=Icon.HISTORY)
         host.history_btn.add_css_class("flat")
-        host.history_btn.set_tooltip_text("Show Command History")
+        host.history_btn.set_tooltip_text(_("Show Command History"))
         host.history_btn.connect("clicked", host.on_command_history_clicked)
         host.status_bar_box.append(host.history_btn)
 
     host.browser_log_btn = Gtk.Button(icon_name=Icon.GLOBE)
     host.browser_log_btn.add_css_class("flat")
-    host.browser_log_btn.set_tooltip_text("Show Browser Log")
+    host.browser_log_btn.set_tooltip_text(_("Show Browser Log"))
     browser_log_clicked = getattr(host, "on_browser_log_clicked", None)
     if callable(browser_log_clicked):
         host.browser_log_btn.connect("clicked", browser_log_clicked)
@@ -356,7 +357,8 @@ def build_run_status_bar(host, *, include_commands=True, include_report=True,
     # The text marquees handle clicks on the text itself.  This second
     # gesture covers the bar's padding and the gaps between the controls, so
     # every non-button part of the status bar copies the visible status.
-    host.status_bar_box.set_tooltip_text("Click to copy the status text")
+    host.status_bar_box.set_tooltip_text(
+        _("Click to copy the status text"))
     host.status_bar_box.set_cursor_from_name("pointer")
     copy_gesture = Gtk.GestureClick()
     copy_gesture.set_button(1)
@@ -379,6 +381,6 @@ class WindowStatusMixin:
         current_vis = self.journal_revealer.get_reveal_child()
         self.journal_revealer.set_reveal_child(not current_vis)
         if not current_vis:
-            self.expand_journal_btn.set_tooltip_text("Collapse Journal")
+            self.expand_journal_btn.set_tooltip_text(_("Collapse Journal"))
         else:
-            self.expand_journal_btn.set_tooltip_text("Expand Journal")
+            self.expand_journal_btn.set_tooltip_text(_("Expand Journal"))

@@ -2,6 +2,7 @@
 """Settings page for extensions: custom actions from ``.isy`` files."""
 
 import gi
+from isoxya.i18n import _, ngettext
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -66,17 +67,17 @@ class ExtensionsPage:
     def _build_installed_view(self):
         page = Adw.PreferencesPage()
         self.group = Adw.PreferencesGroup()
-        self.group.set_title("Installed Extensions")
+        self.group.set_title(_("Installed Extensions"))
         self.group.set_description(
-            "An extension adds custom actions to the Add Action list. It is "
+            _("An extension adds custom actions to the Add Action list. It is "
             "a .isy file whose actions are built from ordinary "
             "actions, so it can only do what you can see in them. Actions "
-            "that run code are marked.")
+            "that run code are marked."))
         page.add(self.group)
         self.problems_group = Adw.PreferencesGroup()
-        self.problems_group.set_title("Could Not Load")
+        self.problems_group.set_title(_("Could Not Load"))
         self.problems_group.set_description(
-            "These files are in the extensions folder but were not loaded.")
+            _("These files are in the extensions folder but were not loaded."))
         page.add(self.problems_group)
         self.refresh()
         return page
@@ -89,7 +90,7 @@ class ExtensionsPage:
 
         installed = Gtk.ToggleButton()
         installed.add_css_class("flat")
-        installed.set_tooltip_text("Installed extensions")
+        installed.set_tooltip_text(_("Installed extensions"))
         installed.set_child(self._installed_button_content())
         installed.connect(
             "toggled",
@@ -98,8 +99,8 @@ class ExtensionsPage:
 
         browse = Gtk.ToggleButton()
         browse.add_css_class("flat")
-        browse.set_tooltip_text("Browse the extension catalog")
-        browse.set_child(self._button_content(Icon.BROWSER, "Browse"))
+        browse.set_tooltip_text(_("Browse the extension catalog"))
+        browse.set_child(self._button_content(Icon.BROWSER, _("Browse")))
         browse.connect(
             "toggled",
             lambda button: self._on_view_toggled(button, self.PAGE_BROWSE))
@@ -132,7 +133,7 @@ class ExtensionsPage:
         overlay.add_overlay(badge)
         self._count_badge = badge
         box.append(overlay)
-        box.append(Gtk.Label(label="Installed"))
+        box.append(Gtk.Label(label=_("Installed")))
         self._sync_count_badge()
         return box
 
@@ -166,17 +167,17 @@ class ExtensionsPage:
         existing = getattr(self, "_bottom_bar", None)
         if existing is not None:
             return existing
-        add = Gtk.Button(label="Add Extension…")
+        add = Gtk.Button(label=_("Add Extension…"))
         add.add_css_class("suggested-action")
         add.add_css_class("pill")
         add.add_css_class("large-pill-btn")
-        add.set_tooltip_text("Install an extension from a .isy file")
+        add.set_tooltip_text(_("Install an extension from a .isy file"))
         add.connect("clicked", self._on_add)
-        create = Gtk.Button(label="Publish from Open Project…")
+        create = Gtk.Button(label=_("Publish from Open Project…"))
         create.add_css_class("pill")
         create.add_css_class("large-pill-btn")
         create.set_tooltip_text(
-            "Make an extension from the subflows of the open project")
+            _("Make an extension from the subflows of the open project"))
         create.connect("clicked", self._on_publish)
         inner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         inner.set_halign(Gtk.Align.CENTER)
@@ -224,8 +225,8 @@ class ExtensionsPage:
         extensions = self.store.listed()
         if not extensions:
             empty = Adw.ActionRow(
-                title="No extensions installed",
-                subtitle="Add a .isy extension file to get its actions.")
+                title=_("No extensions installed"),
+                subtitle=_("Add a .isy extension file to get its actions."))
             empty.set_activatable(False)
             self.group.add(empty)
             self._rows.append(empty)
@@ -242,11 +243,11 @@ class ExtensionsPage:
             self._problem_rows.append(row)
 
     def _extension_row(self, extension):
+        action_count = len(extension.actions)
+        action_text = ngettext("{count} action", "{count} actions", action_count).format(count=action_count)
         details = [part for part in (
             f"v{extension.version}" if extension.version else "",
-            extension.author,
-            f"{len(extension.actions)} action"
-            f"{'s' if len(extension.actions) != 1 else ''}") if part]
+            extension.author, action_text) if part]
         row = Adw.ExpanderRow(
             title=extension.name, subtitle=" · ".join(details))
         if extension.description:
@@ -259,11 +260,11 @@ class ExtensionsPage:
             line.set_subtitle_lines(2)
             line.set_activatable(False)
             if action.danger:
-                note = Gtk.Label(label="Runs code")
+                note = Gtk.Label(label=_("Runs code"))
                 note.add_css_class("warning")
                 note.set_valign(Gtk.Align.CENTER)
                 note.set_tooltip_text(
-                    "A step inside this action runs code on your computer.")
+                    _("A step inside this action runs code on your computer."))
                 line.add_suffix(note)
             row.add_row(line)
         enabled = Gtk.Switch()
@@ -272,8 +273,8 @@ class ExtensionsPage:
         running = bool(getattr(self.parent_window, "is_running", False))
         enabled.set_sensitive(not running)
         enabled.set_tooltip_text(
-            "Stop the run to change extensions" if running
-            else "Turn the actions of this extension on or off")
+            _("Stop the run to change extensions") if running
+            else _("Turn the actions of this extension on or off"))
         enabled.connect(
             "notify::active",
             lambda switch, _p, ext=extension: self._on_toggle(
@@ -283,7 +284,7 @@ class ExtensionsPage:
         remove.add_css_class("flat")
         remove.add_css_class("error")
         remove.set_valign(Gtk.Align.CENTER)
-        remove.set_tooltip_text("Remove this extension")
+        remove.set_tooltip_text(_("Remove this extension"))
         remove.connect("clicked", lambda _b, ext=extension: self._on_remove(ext))
         remove.set_sensitive(not getattr(self.parent_window, "is_running",
                                          False))
@@ -316,26 +317,26 @@ class ExtensionsPage:
         if getattr(self.parent_window, "is_running", False):
             return
         file_dialogs.open_file(
-            self._dialog_parent(), "Add Extension",
+            self._dialog_parent(), _("Add Extension"),
             filters=file_dialogs.project_filter(
-                "Extensions (*.isy)"),
+                _("Extensions (*.isy)")),
             on_picked=self.install_path,
             on_error=lambda exc: self._show_error(
-                "Could Not Choose a File", str(exc)))
+                _("Could Not Choose a File"), str(exc)))
 
     def install_path(self, path, **_kwargs):
         try:
             extension, previous = self.store.install(path)
         except ExtensionError as exc:
-            self._show_error("Could Not Add Extension", str(exc))
+            self._show_error(_("Could Not Add Extension"), str(exc))
             return None
         if previous is None:
-            self._toast(f'Added "{extension.name}" '
-                        f"({len(extension.actions)} actions).")
+            self._toast(_('Added "{name}" ({len} actions).').format(name=(extension.name), len=(len(extension.actions))))
         else:
-            self._toast(f'Updated "{extension.name}" from '
-                        f'{previous.version or "an unnumbered version"} to '
-                        f'{extension.version or "an unnumbered version"}.')
+            self._toast(_('Updated "{name}" from {previous} to {current}.').format(
+                name=extension.name,
+                previous=previous.version or _("an unnumbered version"),
+                current=extension.version or _("an unnumbered version")))
         self._changed()
         return extension
 
@@ -346,7 +347,7 @@ class ExtensionsPage:
         try:
             self.store.set_enabled(extension.id, enabled)
         except ExtensionError as exc:
-            self._show_error("Could Not Change Extension", str(exc))
+            self._show_error(_("Could Not Change Extension"), str(exc))
         self._changed()
 
     def _on_remove(self, extension):
@@ -354,11 +355,10 @@ class ExtensionsPage:
             return
         dialog = Adw.MessageDialog(
             transient_for=self._dialog_parent(),
-            heading="Remove Extension?",
-            body=f'Remove "{extension.name}"? Projects that use its actions '
-                 "will show them as missing until it is added again.")
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("remove", "Remove")
+            heading=_("Remove Extension?"),
+            body=_('Remove "{name}"? Projects that use its actions will show them as missing until it is added again.').format(name=(extension.name)))
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("remove", _("Remove"))
         dialog.set_response_appearance(
             "remove", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_close_response("cancel")
@@ -376,8 +376,8 @@ class ExtensionsPage:
         records = list(getattr(self.parent_window, "local_subflows", None)
                        or [])
         if not records:
-            self._toast("The open project has no subflows yet. Select cards "
-                        "in the Graph and extract them first.")
+            self._toast(_("The open project has no subflows yet. Select cards "
+                        "in the Graph and extract them first."))
             return
         PublishDialog(self, records).present()
 
@@ -386,10 +386,9 @@ class ExtensionsPage:
             extension = write_extension(
                 path, name, version, author, description, records)
         except ExtensionError as exc:
-            self._show_error("Could Not Make Extension", str(exc))
+            self._show_error(_("Could Not Make Extension"), str(exc))
             return None
-        self._toast(f'Wrote "{extension.name}" with '
-                    f"{len(extension.actions)} actions.")
+        self._toast(_('Wrote "{name}" with {len} actions.').format(name=(extension.name), len=(len(extension.actions))))
         return extension
 
 
@@ -402,35 +401,35 @@ class PublishDialog(Adw.Window):
         self.page = page
         self.records = records
         self.set_default_size(460, 600)
-        self.set_title("Publish as Extension")
+        self.set_title(_("Publish as Extension"))
         toolbar = Adw.ToolbarView()
         self.set_content(toolbar)
         header = Adw.HeaderBar()
         header.set_show_start_title_buttons(False)
         header.set_show_end_title_buttons(False)
-        cancel = Gtk.Button(label="Cancel")
+        cancel = Gtk.Button(label=_("Cancel"))
         cancel.connect("clicked", lambda _b: self.close())
         header.pack_start(cancel)
-        self.make = Gtk.Button(label="Publish…")
+        self.make = Gtk.Button(label=_("Publish…"))
         self.make.add_css_class("suggested-action")
         self.make.connect("clicked", self._on_make)
         header.pack_end(self.make)
         toolbar.add_top_bar(header)
 
         form = Adw.PreferencesPage()
-        about = Adw.PreferencesGroup(title="About")
-        self.name = Adw.EntryRow(title="Name")
-        self.version = Adw.EntryRow(title="Version")
+        about = Adw.PreferencesGroup(title=_("About"))
+        self.name = Adw.EntryRow(title=_("Name"))
+        self.version = Adw.EntryRow(title=_("Version"))
         self.version.set_text("1.0.0")
-        self.author = Adw.EntryRow(title="Author")
-        self.description = Adw.EntryRow(title="Description")
+        self.author = Adw.EntryRow(title=_("Author"))
+        self.description = Adw.EntryRow(title=_("Description"))
         for row in (self.name, self.version, self.author, self.description):
             about.add(row)
         form.add(about)
         actions = Adw.PreferencesGroup(
-            title="Actions",
-            description="Each chosen subflow becomes an action. Its inputs "
-                        "are the action's settings.")
+            title=_("Actions"),
+            description=_("Each chosen subflow becomes an action. Its inputs "
+                        "are the action's settings."))
         self.switches = []
         for record in records:
             switch = Adw.SwitchRow(title=record["name"])
@@ -447,10 +446,10 @@ class PublishDialog(Adw.Window):
                   if switch.get_active()]
         name = self.name.get_text().strip()
         if not name:
-            self.page._toast("Give the extension a name.")
+            self.page._toast(_("Give the extension a name."))
             return
         if not chosen:
-            self.page._toast("Choose at least one subflow.")
+            self.page._toast(_("Choose at least one subflow."))
             return
         details = (name, self.version.get_text(), self.author.get_text(),
                    self.description.get_text(), chosen)
@@ -462,8 +461,8 @@ class PublishDialog(Adw.Window):
                 self.close()
 
         file_dialogs.save_file(
-            self, "Publish Extension",
-            filters=file_dialogs.project_filter("Extensions (*.isy)"),
+            self, _("Publish Extension"),
+            filters=file_dialogs.project_filter(_("Extensions (*.isy)")),
             initial_name=slug(name) + ".isy", on_picked=picked,
             on_error=lambda exc: self.page._show_error(
-                "Could Not Choose a File", str(exc)))
+                _("Could Not Choose a File"), str(exc)))

@@ -26,5 +26,10 @@ build/
 *.AppImage
 *.flatpak
 
+# Localization build outputs are generated, never committed
+*.mo
+*.gmo
+po/*.pot
+
 # Profile archives are user data, never source
 *.wsp

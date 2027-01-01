@@ -7,6 +7,7 @@ from isoxya.settings.defaults import DEFAULT_SELECTORS
 from isoxya.settings.ui_preferences import RECORDER_MODES
 from isoxya.ui.browser.recorder_support import RECORDER_MODE_LABELS
 from isoxya.ui.icons import Icon
+from isoxya.i18n import _
 
 
 class BrowserRecorderMenuHandlersMixin:
@@ -27,7 +28,7 @@ class BrowserRecorderMenuHandlersMixin:
             child = nxt
 
         current = self._current_recorder_mode()
-        header = Gtk.Label(label="Recorder Mode")
+        header = Gtk.Label(label=_("Recorder Mode"))
         header.add_css_class("dim-label")
         header.set_halign(Gtk.Align.START)
         header.set_margin_bottom(2)
@@ -69,7 +70,7 @@ class BrowserRecorderMenuHandlersMixin:
             child = nxt
 
         current = self._current_eyedropper_selector()
-        header = Gtk.Label(label="Eyedropper Selector")
+        header = Gtk.Label(label=_("Eyedropper Selector"))
         header.add_css_class("dim-label")
         header.set_halign(Gtk.Align.START)
         header.set_margin_bottom(2)

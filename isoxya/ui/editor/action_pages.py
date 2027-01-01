@@ -16,6 +16,8 @@ hidden rows are plain data in the project; only their widgets are missing.
 
 from gi.repository import GLib, Gtk
 
+from isoxya.i18n import _, ngettext
+
 PAGE_SIZE = 100
 TAIL_SIZE = 30
 
@@ -227,10 +229,10 @@ def _add_pager(window, page):
     page.more_button.connect(
         "clicked", lambda *_args: load_more(window, page))
     box.append(page.more_button)
-    show_all = Gtk.Button(label="Show all")
+    show_all = Gtk.Button(label=_("Show all"))
     show_all.add_css_class("flat")
     show_all.set_tooltip_text(
-        "Build every hidden action. This can take a while for a long list.")
+        _("Build every hidden action. This can take a while for a long list."))
     show_all.connect(
         "clicked", lambda *_args: load_all(window, page))
     box.append(show_all)
@@ -242,8 +244,14 @@ def _add_pager(window, page):
 def update_pager(page):
     if page.pager is None:
         return
-    page.label.set_text(f"{page.hidden:,} more actions are hidden")
-    page.more_button.set_label(f"Show {min(PAGE_SIZE, page.hidden):,} more")
+    page.label.set_text(ngettext(
+        "{count:,} more action is hidden",
+        "{count:,} more actions are hidden",
+        page.hidden).format(count=page.hidden))
+    shown = min(PAGE_SIZE, page.hidden)
+    page.more_button.set_label(ngettext(
+        "Show {count:,} more", "Show {count:,} more", shown).format(
+            count=shown))
 
 
 def drop_pager(window, page):

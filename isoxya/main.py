@@ -2,6 +2,13 @@
 import os
 import sys
 
+from isoxya import i18n
+from isoxya.i18n import _
+
+# Install the process translation before importing UI modules that create
+# labels at import time.
+i18n.install()
+
 # Inside the Flatpak sandbox only the document portal can reach the user's
 # files.  This must be set before ``gi`` loads GTK's repository.
 if sys.platform.startswith("linux"):
@@ -12,7 +19,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, Gio, GLib
+from gi.repository import Adw, Gio, GLib, Gtk
 
 from isoxya.ui.a11y import describe_icon_controls
 from isoxya.ui.icons import APP_ID, install_icon_theme
@@ -347,8 +354,8 @@ class IsoxyaApp(Adw.Application):
                 return
 
         summary = self._runs_summary()
-        body = ("It stays in the background after you closed it. Open it "
-                "again from your apps, or quit it here.")
+        body = _("It stays in the background after you closed it. Open it "
+                 "again from your apps, or quit it here.")
         if summary.total:
             body = f"{summary.text().capitalize()}. {body}"
         key = (body, bool(summary.attention))
@@ -361,19 +368,19 @@ class IsoxyaApp(Adw.Application):
                 notifier = get_native_notifier(self)
                 if notifier is not None:
                     notifier.notify(
-                        "background", "Isoxya is still running", body,
+                        "background", _("Isoxya is still running"), body,
                         urgent=bool(summary.attention))
             except Exception as exc:
                 print(f"Could not show the background notice: {exc}")
         elif notifications_available():
-            note = Gio.Notification.new("Isoxya is still running")
+            note = Gio.Notification.new(_("Isoxya is still running"))
             note.set_body(body)
             note.set_priority(
                 Gio.NotificationPriority.NORMAL if summary.attention
                 else Gio.NotificationPriority.LOW)
             note.set_default_action("app.show")
-            note.add_button("Open", "app.show")
-            note.add_button("Quit", "app.quit-completely")
+            note.add_button(_("Open"), "app.show")
+            note.add_button(_("Quit"), "app.quit-completely")
             try:
                 self.send_notification("background", note)
             except Exception as exc:
@@ -383,7 +390,7 @@ class IsoxyaApp(Adw.Application):
                 from isoxya.ui import background_portal
                 background_portal.set_status(
                     summary.text().capitalize() if summary.total
-                    else "Running in the background")
+                    else _("Running in the background"))
             except Exception as exc:
                 print(f"Could not update the background status: {exc}")
 
@@ -579,7 +586,7 @@ class IsoxyaApp(Adw.Application):
 
         ask_stop_runs(
             window, count,
-            "Stop and Quit" if self._quitting else "Stop and Close",
+            _("Stop and Quit") if self._quitting else _("Stop and Close"),
             stop_and_go, self.cancel_quit)
         return True
 
@@ -929,6 +936,12 @@ def main():
     from isoxya.app.logging import configure_logging
 
     configure_logging()
+    # GTK derives its default direction from the OS locale, which may be LTR
+    # even when the UI catalog is Arabic.  Mirror the whole shell explicitly
+    # based on the language actually loaded, before any widgets are created.
+    Gtk.Widget.set_default_direction(
+        Gtk.TextDirection.RTL if i18n.is_rtl()
+        else Gtk.TextDirection.LTR)
     # Windows has no application-id activation like GApplication gets from
     # D-Bus, so guard the GUI with a session-wide mutex before doing the rest
     # of the startup work.  On Linux this is a no-op.

@@ -14,70 +14,71 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType, save_to,
 )
 from isoxya.variables import FileValue
+from isoxya.i18n import N_
 
 SQLITE_PARAMS = (
-    Param("database", "Database Variable", ParamType.VARIABLE,
+    Param("database", N_("Database Variable"), ParamType.VARIABLE,
           required=False, default="", ref_prefix="@", placeholder="@database",
           accepts=(FileValue,),
-          help="Optional file value holding the SQLite database, written as "
+          help=N_("Optional file value holding the SQLite database, written as "
                "@name. Leave empty to start a new database and use New "
                "Database Name. The database is staged in a private temporary "
                "file for the call and saved back as a file value; no user "
-               "path is exposed to the workflow."),
-    Param("database_name", "New Database Name", ParamType.TEXT,
+               "path is exposed to the workflow.")),
+    Param("database_name", N_("New Database Name"), ParamType.TEXT,
           required=False, default="database.db", placeholder="database.db",
-          help="Name used when Database Variable is empty. It is display "
-               "metadata on the new file value, not a path on disk."),
-    Param("sql", "SQL", ParamType.CODE,
+          help=N_("Name used when Database Variable is empty. It is display "
+               "metadata on the new file value, not a path on disk.")),
+    Param("sql", N_("SQL"), ParamType.CODE,
           placeholder="SELECT * FROM orders WHERE status = ?",
-          help="One SQL statement. For SQLite_Query use a statement that "
+          help=N_("One SQL statement. For SQLite_Query use a statement that "
                "returns rows, such as SELECT * FROM orders WHERE status = ?. "
                "For SQLite_Execute use INSERT, UPDATE, DELETE, CREATE, or "
                "another write statement. Bind values through Parameters; SQL "
-               "text is not expanded and @variables are not inserted into it."),
-    Param("parameters", "Parameters", ParamType.TEXT,
+               "text is not expanded and @variables are not inserted into it.")),
+    Param("parameters", N_("Parameters"), ParamType.TEXT,
           required=False, default="",
           placeholder='["paid"] or {"status": "paid"}',
-          help="JSON list for ? placeholders, for example [\"paid\", 10], or "
+          help=N_("JSON list for ? placeholders, for example [\"paid\", 10], or "
                "a JSON object for :name placeholders, for example "
                "{\"status\": \"paid\"}. The whole setting may be an "
                "@variable holding the list or object. Leave empty when the "
-               "SQL has no placeholders."),
-    Param("save_database_to", "Save Database Variable",
+               "SQL has no placeholders.")),
+    Param("save_database_to", N_("Save Database Variable"),
           ParamType.VARIABLE, default="database", ref_prefix="@",
           placeholder="@database",
-          help="Variable that receives the updated database as a file value. "
+          help=N_("Variable that receives the updated database as a file value. "
                "Use the same @name as Database Variable to update it in "
-               "place. The default is database."),
+               "place. The default is database.")),
 )
 
 QUERY_SPEC = ActionSpec(
     "SQLite_Query", "Web & Databases",
-    "Run one SQL statement that returns rows and save them as a list of "
+    N_("Run one SQL statement that returns rows and save them as a list of "
     "dictionaries keyed by column name. The database is staged from a file "
-    "value in a private temporary file for the call.",
+    "value in a private temporary file for the call."),
     (*SQLITE_PARAMS,
-     save_to("Save rows into variable name", default="query_result")),
-    catalog_summary="Run a SQLite query and save rows as dictionaries",
-    notes="Writes to 'query_result' by default. SQL is literal text, so bind "
+     save_to(N_("Save rows into variable name"), default="query_result")),
+    catalog_summary=N_("Run a SQLite query and save rows as dictionaries"),
+    notes=N_("Writes to 'query_result' by default. SQL is literal text, so bind "
           "values with ? and a JSON list or :name and a JSON object in "
           "Parameters instead of inserting @variables into the SQL. Database "
           "Variable is a file value; leave it empty to start a new database. "
           "The updated database is saved to Save Database Variable, default "
           "database. This action does not commit, so use SQLite_Execute for "
           "INSERT, UPDATE, DELETE, or schema changes. A SQL error fails the "
-          "action.",
+          "action."),
 )
 
 EXECUTE_SPEC = ActionSpec(
     "SQLite_Execute", "Web & Databases",
-    "Run one SQLite INSERT, UPDATE, DELETE, or schema statement and commit it "
+    N_("Run one SQLite INSERT, UPDATE, DELETE, or schema statement and commit it "
     "immediately. Saves a dictionary with rows_affected and last_insert_id, "
-    "and writes the updated database back as a file value.",
+    "and writes the updated database back as a file value."),
     (*SQLITE_PARAMS,
-     save_to("Save result into variable name", default="execute_result")),
-    catalog_summary="Run and commit a SQLite write statement",
-    notes="Writes a dictionary with 'rows_affected' and 'last_insert_id' to "
+     save_to(N_("Save result into variable name"), default="execute_result")),
+    catalog_summary=N_("Run and commit a SQLite write statement"),
+    notes=N_("Writes a dictionary with 'rows_affected' and 'last_insert_id' to "
           "'execute_result' by default. The database file value is staged in a "
           "private temporary file, the statement is committed, and the bytes "
           "are saved back to Save Database Variable, default database. Use "
@@ -85,7 +86,7 @@ EXECUTE_SPEC = ActionSpec(
           "update it in place. A failure raises and changes from that "
           "statement are not committed. Statements such as INSERT are not "
           "safe to repeat blindly, so enable retries only when the SQL is "
-          "guarded against duplicates.",
+          "guarded against duplicates."),
 )
 
 

@@ -5,18 +5,19 @@ from isoxya.actions.spec import (
     ActionSpec, LOCATOR,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
     "Hover_Over_Element", "Browser - Page Interactions",
-    "Move the mouse pointer over the target element, triggering hover styles "
-    "and mouseenter events. Waits for the element to be visible first.",
+    N_("Move the mouse pointer over the target element, triggering hover styles "
+    "and mouseenter events. Waits for the element to be visible first."),
     LOCATOR,
-    catalog_summary="Hover over an element",
-    notes="Waits up to the project wait timeout for visibility, but does not "
+    catalog_summary=N_("Hover over an element"),
+    notes=N_("Waits up to the project wait timeout for visibility, but does not "
           "require the element to be enabled. Hover state lasts only while the "
           "pointer stays there; a later click or scroll moves it away and may "
           "close the menu. Use Press_Element to click a revealed item. "
-          "No result is stored.",
+          "No result is stored."),
 )
 
 from isoxya.actions.runtime.browser import (

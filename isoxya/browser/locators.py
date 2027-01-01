@@ -7,6 +7,7 @@ contract but silently falling back to XPath in the other.
 """
 
 from isoxya.browser.compat import By
+from isoxya.i18n import _
 
 # Open-shadow-root strategies are internal extensions, not W3C wire values.
 SHADOW_CSS = "shadow css"
@@ -34,11 +35,13 @@ def locator_for(by_name, value):
 
 def missing_element_message(by, value):
     """A lookup failure message that explains shadow-root limits."""
-    message = "Unable to locate element: {%s: %s}" % (by, value)
     if str(by) in (SHADOW_CSS, SHADOW_TEXT):
-        message += (" Open shadow roots were searched; closed shadow roots "
-                    "cannot be searched.")
-    return message
+        return _(
+            "Unable to locate element: {{{by}: {value}}}. Open shadow roots "
+            "were searched; closed shadow roots cannot be searched."
+        ).format(by=by, value=value)
+    return _("Unable to locate element: {{{by}: {value}}}").format(
+        by=by, value=value)
 
 
 __all__ = [

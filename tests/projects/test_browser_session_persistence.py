@@ -145,7 +145,7 @@ class BrowserSessionUiStructureTest(unittest.TestCase):
 
         export = (root / "isoxya" / "ui" / "projects" /
                   "export_dialog.py").read_text(encoding="utf-8")
-        self.assertIn('title="Browser tabs"', export)
+        self.assertIn('title=_("Browser tabs")', export)
         self.assertIn("include_browser_session", export)
 
 

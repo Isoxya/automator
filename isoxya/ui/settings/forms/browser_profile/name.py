@@ -3,6 +3,7 @@
 
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -44,14 +45,14 @@ class BrowserProfileNameMixin:
             return
         if not is_safe_project_name(candidate):
             self._set_name_text(self.project_name or "")
-            body = "Use a single file name without '/' or '\\' characters."
-            report_status_error(self, body, heading="Invalid Project Name")
+            body = _("Use a single file name without '/' or '\\' characters.")
+            report_status_error(self, body, heading=_("Invalid Project Name"))
             error = Adw.MessageDialog(
                 transient_for=self,
-                heading="Invalid Project Name",
+                heading=_("Invalid Project Name"),
                 body=body,
             )
-            error.add_response("ok", "OK")
+            error.add_response("ok", _("OK"))
             error.set_default_response("ok")
             error.set_close_response("ok")
             error.present()

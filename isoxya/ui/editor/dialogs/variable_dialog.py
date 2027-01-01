@@ -4,6 +4,7 @@
 import mimetypes
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -68,16 +69,16 @@ class AddOrEditVariableDialog(Adw.Window):
 
         type_names = list(variable_module.TYPE_MENU_LABELS)
         type_label = (type_names[var_type_idx]
-                      if 0 <= var_type_idx < len(type_names) else "Variable")
+                      if 0 <= var_type_idx < len(type_names) else _("Variable"))
 
         if self.promote:
-            mode_str = "Promote Transient Value"
+            mode_str = _("Promote Transient Value")
         elif self.allow_type_change:
-            mode_str = "Add Variable"
+            mode_str = _("Add Variable")
         elif var_name or is_container_item:
-            mode_str = f"Edit Variable ({type_label})"
+            mode_str = _('Edit Variable ({type_label})').format(type_label=(type_label))
         else:
-            mode_str = f"Add New {type_label} Variable"
+            mode_str = _('Add New {type_label} Variable').format(type_label=(type_label))
         self.set_default_size(460, 260 if self.promote else 440)
         self.set_title(mode_str)
 
@@ -100,7 +101,7 @@ class AddOrEditVariableDialog(Adw.Window):
 
         self.type_dropdown = None
         if self.allow_type_change:
-            lbl_type = Gtk.Label(label="Variable Type:")
+            lbl_type = Gtk.Label(label=_("Variable Type:"))
             lbl_type.set_halign(Gtk.Align.START)
             content_box.append(lbl_type)
 
@@ -110,7 +111,7 @@ class AddOrEditVariableDialog(Adw.Window):
             self.type_dropdown.set_hexpand(True)
             content_box.append(self.type_dropdown)
 
-        lbl_name = Gtk.Label(label="Variable Name:")
+        lbl_name = Gtk.Label(label=_("Variable Name:"))
         lbl_name.set_halign(Gtk.Align.START)
         content_box.append(lbl_name)
 
@@ -119,7 +120,7 @@ class AddOrEditVariableDialog(Adw.Window):
         self.name_entry.set_text(var_name)
         # A name is written into @references and conditions, where a space
         # would end it, so one is stored as an underscore.
-        self.name_entry.set_tooltip_text('Spaces are stored as "_".')
+        self.name_entry.set_tooltip_text(_('Spaces are stored as "_".'))
         content_box.append(self.name_entry)
 
         # The type-specific controls live in their own box so selecting a new
@@ -132,15 +133,15 @@ class AddOrEditVariableDialog(Adw.Window):
             self._build_type_form(var_val)
         else:
             hint = Gtk.Label(
-                label=("Choose the name for the normal variable. References "
-                       "to this value will keep working."))
+                label=(_("Choose the name for the normal variable. References "
+                       "to this value will keep working.")))
             hint.set_wrap(True)
             hint.set_xalign(0)
             hint.add_css_class("dim-label")
             content_box.append(hint)
 
         save_btn = Gtk.Button(
-            label="Promote Variable" if self.promote else "Save Variable")
+            label=_("Promote Variable") if self.promote else _("Save Variable"))
         save_btn.add_css_class("suggested-action")
         save_btn.add_css_class("pill")
         save_btn.set_margin_top(12)
@@ -188,38 +189,38 @@ class AddOrEditVariableDialog(Adw.Window):
         box = self.form_box
 
         if self.type_name == "string":
-            lbl_val = Gtk.Label(label="String Value:")
+            lbl_val = Gtk.Label(label=_("String Value:"))
             lbl_val.set_halign(Gtk.Align.START)
             box.append(lbl_val)
             self.val_entry = Gtk.Entry()
-            self.val_entry.set_placeholder_text("(string)")
+            self.val_entry.set_placeholder_text(_("(string)"))
             self.val_entry.set_text(str(var_val) if var_val is not None else "")
             box.append(self.val_entry)
 
         elif self.type_name == "integer":
-            lbl_val = Gtk.Label(label="Whole number value:")
+            lbl_val = Gtk.Label(label=_("Whole number value:"))
             lbl_val.set_halign(Gtk.Align.START)
             box.append(lbl_val)
             self.val_entry = Gtk.Entry()
-            self.val_entry.set_placeholder_text("(whole number)")
+            self.val_entry.set_placeholder_text(_("(whole number)"))
             self.val_entry.set_text(str(var_val) if var_val is not None else "")
             box.append(self.val_entry)
 
         elif self.type_name == "float":
-            lbl_val = Gtk.Label(label="Decimal number value:")
+            lbl_val = Gtk.Label(label=_("Decimal number value:"))
             lbl_val.set_halign(Gtk.Align.START)
             box.append(lbl_val)
             self.val_entry = Gtk.Entry()
-            self.val_entry.set_placeholder_text("(decimal number)")
+            self.val_entry.set_placeholder_text(_("(decimal number)"))
             self.val_entry.set_text(str(var_val) if var_val is not None else "")
             box.append(self.val_entry)
 
         elif self.type_name == "boolean":
-            lbl_val = Gtk.Label(label="Boolean Value:")
+            lbl_val = Gtk.Label(label=_("Boolean Value:"))
             lbl_val.set_halign(Gtk.Align.START)
             box.append(lbl_val)
 
-            bool_options = ["True", "False"]
+            bool_options = [_("True"), _("False")]
             self.bool_dropdown = Gtk.DropDown.new(
                 Gtk.StringList.new(bool_options), None)
             if isinstance(var_val, bool):
@@ -229,7 +230,7 @@ class AddOrEditVariableDialog(Adw.Window):
             box.append(self.bool_dropdown)
 
         elif self.type_name == "list":
-            lbl_val = Gtk.Label(label="List Items:")
+            lbl_val = Gtk.Label(label=_("List Items:"))
             lbl_val.set_halign(Gtk.Align.START)
             box.append(lbl_val)
 
@@ -251,7 +252,7 @@ class AddOrEditVariableDialog(Adw.Window):
             box.append(self.list_show_more_btn)
 
             add_list_row_btn = Gtk.Button(icon_name=Icon.ADD)
-            add_list_row_btn.set_tooltip_text("Add Item")
+            add_list_row_btn.set_tooltip_text(_("Add Item"))
             add_list_row_btn.set_halign(Gtk.Align.START)
             add_list_row_btn.connect("clicked", lambda b: self.add_list_row(""))
             box.append(add_list_row_btn)
@@ -262,7 +263,7 @@ class AddOrEditVariableDialog(Adw.Window):
                 self.add_list_row("", placeholder=True)
 
         elif self.type_name == "dictionary":
-            lbl_val = Gtk.Label(label="Dictionary Key-Value Pairs:")
+            lbl_val = Gtk.Label(label=_("Dictionary Key-Value Pairs:"))
             lbl_val.set_halign(Gtk.Align.START)
             box.append(lbl_val)
 
@@ -283,7 +284,7 @@ class AddOrEditVariableDialog(Adw.Window):
             box.append(self.dict_show_more_btn)
 
             add_dict_row_btn = Gtk.Button(icon_name=Icon.ADD)
-            add_dict_row_btn.set_tooltip_text("Add Key-Value Pair")
+            add_dict_row_btn.set_tooltip_text(_("Add Key-Value Pair"))
             add_dict_row_btn.set_halign(Gtk.Align.START)
             add_dict_row_btn.connect(
                 "clicked", lambda b: self.add_dict_row("", ""))
@@ -295,7 +296,7 @@ class AddOrEditVariableDialog(Adw.Window):
                 self.add_dict_row("", "", placeholder=True)
 
         elif self.type_name == "secret":
-            lbl_val = Gtk.Label(label="Secret Name:")
+            lbl_val = Gtk.Label(label=_("Secret Name:"))
             lbl_val.set_halign(Gtk.Align.START)
             box.append(lbl_val)
             self.val_entry = Gtk.Entry()
@@ -305,32 +306,32 @@ class AddOrEditVariableDialog(Adw.Window):
             box.append(self.val_entry)
 
             note = Gtk.Label(
-                label="The project stores only this name. The value lives in "
+                label=_("The project stores only this name. The value lives in "
                       "the operating-system keyring or an environment "
-                      "variable.")
+                      "variable."))
             note.set_xalign(0)
             note.set_wrap(True)
             note.add_css_class("dim-label")
             box.append(note)
 
-            lbl_secret = Gtk.Label(label="Secret Value:")
+            lbl_secret = Gtk.Label(label=_("Secret Value:"))
             lbl_secret.set_halign(Gtk.Align.START)
             box.append(lbl_secret)
             self.secret_entry = Gtk.PasswordEntry()
             self.secret_entry.set_show_peek_icon(True)
             self.secret_entry.set_tooltip_text(
-                "Leave empty to keep the stored value")
+                _("Leave empty to keep the stored value"))
             box.append(self.secret_entry)
 
             secret_hint = Gtk.Label(
-                label="Leave empty to keep the stored value")
+                label=_("Leave empty to keep the stored value"))
             secret_hint.set_xalign(0)
             secret_hint.set_wrap(True)
             secret_hint.add_css_class("dim-label")
             box.append(secret_hint)
 
         elif self.type_name == "file":
-            lbl_val = Gtk.Label(label="File Value:")
+            lbl_val = Gtk.Label(label=_("File Value:"))
             lbl_val.set_halign(Gtk.Align.START)
             box.append(lbl_val)
 
@@ -347,23 +348,23 @@ class AddOrEditVariableDialog(Adw.Window):
             self._render_file_preview()
 
             self.replace_file_btn = Gtk.Button(
-                label="Load another file…"
-                if self.selected_file is not None else "Choose file…")
+                label=_("Load another file…")
+                if self.selected_file is not None else _("Choose file…"))
             self.replace_file_btn.connect("clicked", self.on_browse_clicked)
             box.append(self.replace_file_btn)
 
     def on_browse_clicked(self, button):
         file_dialogs.open_file(
-            self, "Select File", on_picked=self.on_file_picked)
+            self, _("Select File"), on_picked=self.on_file_picked)
 
     def on_file_picked(self, path):
         try:
             self.selected_file = variable_module.file_from_path(path)
         except Exception as exc:
-            self._show_error("Could Not Read File", str(exc))
+            self._show_error(_("Could Not Read File"), str(exc))
             return
         if getattr(self, "replace_file_btn", None) is not None:
-            self.replace_file_btn.set_label("Load another file…")
+            self.replace_file_btn.set_label(_("Load another file…"))
         self._render_file_preview()
 
     def _render_file_preview(self):
@@ -376,7 +377,7 @@ class AddOrEditVariableDialog(Adw.Window):
 
         value = self.selected_file
         if value is None:
-            empty = Gtk.Label(label="No file chosen yet.")
+            empty = Gtk.Label(label=_("No file chosen yet."))
             empty.set_xalign(0)
             empty.add_css_class("dim-label")
             box.append(empty)
@@ -397,14 +398,15 @@ class AddOrEditVariableDialog(Adw.Window):
                 preview.add_css_class("ws-file-preview-text")
                 box.append(preview)
             else:
-                placeholder = Gtk.Label(label="No text preview available.")
+                placeholder = Gtk.Label(label=_("No text preview available."))
                 placeholder.set_xalign(0)
                 placeholder.add_css_class("dim-label")
                 box.append(placeholder)
 
         metadata = Gtk.Label(
-            label=f"{value.name} · {_fmt_size(value.size)} · "
-                  f"{mime_type or 'unknown type'}")
+            label=_("{name} · {size} · {kind}").format(
+                name=value.name, size=_fmt_size(value.size),
+                kind=mime_type or _("unknown type")))
         metadata.set_xalign(0)
         metadata.set_wrap(True)
         metadata.add_css_class("dim-label")
@@ -449,8 +451,7 @@ class AddOrEditVariableDialog(Adw.Window):
             button.set_visible(False)
             return
         button.set_label(
-            f"Show {min(remaining, VARIABLE_DIALOG_PAGE_SIZE)} more "
-            f"({remaining} remaining)")
+            _('Show {min} more ({remaining} remaining)').format(min=(min(remaining, VARIABLE_DIALOG_PAGE_SIZE)), remaining=(remaining)))
         button.set_visible(True)
 
     def _show_list_page(self):
@@ -473,7 +474,7 @@ class AddOrEditVariableDialog(Adw.Window):
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         entry = Gtk.Entry()
         entry.set_placeholder_text(
-            "Text, number, true/false, or JSON for a list/dictionary")
+            _("Text, number, true/false, or JSON for a list/dictionary"))
         entry.set_text(item_str)
         entry.set_hexpand(True)
         entry._original_value = original
@@ -496,13 +497,13 @@ class AddOrEditVariableDialog(Adw.Window):
                      placeholder=False):
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         k_entry = Gtk.Entry()
-        k_entry.set_placeholder_text("Key")
+        k_entry.set_placeholder_text(_("Key"))
         k_entry.set_text(key_str)
         k_entry.set_hexpand(True)
 
         v_entry = Gtk.Entry()
         v_entry.set_placeholder_text(
-            "Text, number, true/false, or JSON for a list/dictionary")
+            _("Text, number, true/false, or JSON for a list/dictionary"))
         v_entry.set_text(val_str)
         v_entry.set_hexpand(True)
         v_entry._original_value = original
@@ -527,7 +528,7 @@ class AddOrEditVariableDialog(Adw.Window):
         report_status_error(self, body, heading=heading)
         dialog = Adw.MessageDialog(
             transient_for=self, heading=heading, body=body)
-        dialog.add_response("ok", "OK")
+        dialog.add_response("ok", _("OK"))
         dialog.present()
         return dialog
 
@@ -547,15 +548,14 @@ class AddOrEditVariableDialog(Adw.Window):
         problem = (variable_module.name_problem(name)
                    if name and name != self.old_name else "")
         if problem:
-            self._show_error("Invalid Variable Name", problem)
+            self._show_error(_("Invalid Variable Name"), problem)
             return
 
         # Adding/renaming onto an existing sibling would silently destroy it.
         if name and name != self.old_name and self.name_exists and self.name_exists(name):
             self._show_error(
-                "Name Already Exists",
-                f"'{name}' already exists here. Choose a different name "
-                "instead of overwriting it.")
+                _("Name Already Exists"),
+                _("'{name}' already exists here. Choose a different name instead of overwriting it.").format(name=(name)))
             return
 
         if self.promote:
@@ -600,11 +600,11 @@ class AddOrEditVariableDialog(Adw.Window):
                     if not key:
                         if txt.strip():
                             raise variable_module.VariableError(
-                                "A dictionary item needs a key.")
+                                _("A dictionary item needs a key."))
                         continue
                     if key in parsed_val:
                         raise variable_module.VariableError(
-                            f'Dictionary key "{key}" is used more than once.')
+                            _('Dictionary key "{key}" is used more than once.').format(key=(key)))
                     parsed_val[key] = _row_value(txt, original)
                 # Keep unloaded pairs; an edited/new row wins on a collision.
                 parsed_val = merge_dict_page(
@@ -613,7 +613,7 @@ class AddOrEditVariableDialog(Adw.Window):
                 key = self.val_entry.get_text().strip()
                 if not key:
                     raise variable_module.VariableError(
-                        "A secret variable needs a secret name.")
+                        _("A secret variable needs a secret name."))
                 typed_value = self.secret_entry.get_text()
                 if typed_value:
                     set_secret(key, typed_value)
@@ -622,7 +622,7 @@ class AddOrEditVariableDialog(Adw.Window):
                 parsed_val = self.selected_file
                 if parsed_val is None:
                     raise variable_module.VariableError(
-                        "Choose a file for this variable.")
+                        _("Choose a file for this variable."))
             else:
                 parsed_val = ""
 
@@ -633,7 +633,7 @@ class AddOrEditVariableDialog(Adw.Window):
                 self.on_saved(self.old_name, name, parsed_val)
             self.close()
         except SecretError as e:
-            self._show_error("Secret Storage", str(e))
+            self._show_error(_("Secret Storage"), str(e))
         except Exception as e:
             self._show_error(
-                "Invalid Format", f"Failed to parse variable value: {e}")
+                _("Invalid Format"), _('Failed to parse variable value: {e}').format(e=(e)))

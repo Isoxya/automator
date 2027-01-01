@@ -17,6 +17,8 @@ from isoxya.graph.grid import ACTION_COLUMNS, action_grid, pack, unit_span
 from isoxya.graph.level import (
     CHILD_ROW_LIMIT, END, INPUTS, OUTPUTS, SOURCE, START, TransientToken,
 )
+from isoxya.graph.wire_hit import _curve_distance, _curve_point
+from isoxya.i18n import is_rtl
 
 CARD_W = 250
 TITLE_H = 30
@@ -136,6 +138,8 @@ class Layout:
     # The same centres by variable root, so a wire can be routed through
     # the circle that names it.
     token_roots: dict = field(default_factory=dict)
+    # Whether the layout flows right to left for an RTL interface.
+    rtl: bool = False
 
     def anchor(self, card_id, key):
         return self.anchors.get((card_id, key))
@@ -281,16 +285,21 @@ def card_size(card):
     return width, height
 
 
-def menu_rect(box):
-    """The menu button at the right of a card's title."""
-    return Box(box.right - 10 - MENU_W, box.y + (TITLE_H - MENU_H) / 2,
-               MENU_W, MENU_H)
+def menu_rect(box, rtl=None):
+    """The menu button at the trailing edge of a card's title."""
+    if rtl is None:
+        rtl = is_rtl()
+    x = box.x + 10 if rtl else box.right - 10 - MENU_W
+    return Box(x, box.y + (TITLE_H - MENU_H) / 2, MENU_W, MENU_H)
 
 
-def open_rect(box):
-    """The Open button of a block, left of the menu button."""
-    return Box(box.right - 10 - MENU_W - MENU_GAP - OPEN_W,
-               box.y + (TITLE_H - OPEN_H) / 2, OPEN_W, OPEN_H)
+def open_rect(box, rtl=None):
+    """The Open button of a block, beside the menu button."""
+    if rtl is None:
+        rtl = is_rtl()
+    x = (box.x + 10 + MENU_W + MENU_GAP if rtl
+         else box.right - 10 - MENU_W - MENU_GAP - OPEN_W)
+    return Box(x, box.y + (TITLE_H - OPEN_H) / 2, OPEN_W, OPEN_H)
 
 
 def data_top(card, box):
@@ -756,6 +765,20 @@ def layout_level(level, wrap_width=WRAP_WIDTH, positions=None):
         reach = max(reach, placer.boxes[END].right)
 
     placer.sort_variable_columns(groups, fixed, level)
+    rtl = is_rtl()
+    layout.rtl = rtl
+    if rtl:
+        auto_width = max(
+            [box.right for box in placer.boxes.values()]
+            + [point[0] + TOKEN_SLOT / 2
+               for point in placer.token_positions.values()]
+            + [MARGIN]) + MARGIN
+        for card_id, box in list(placer.boxes.items()):
+            placer.boxes[card_id] = Box(
+                auto_width - box.x - box.w, box.y, box.w, box.h)
+        for token_id, point in list(placer.token_positions.items()):
+            placer.token_positions[token_id] = (
+                auto_width - point[0], point[1])
 
     order = [START]
     order += [card_id for card_id in (INPUTS, SOURCE) if card_id in cards]
@@ -778,7 +801,7 @@ def layout_level(level, wrap_width=WRAP_WIDTH, positions=None):
         if saved is not None:
             box = Box(saved[0], saved[1], box.w, box.h)
         layout.boxes[card_id] = box
-        anchor_card(layout, card, box)
+        anchor_card(layout, card, box, rtl)
 
     for token in tokens:
         point = _saved_point(token.id, positions)
@@ -807,7 +830,10 @@ def layout_level(level, wrap_width=WRAP_WIDTH, positions=None):
     return layout
 
 
-def anchor_card(layout, card, box):
+def anchor_card(layout, card, box, rtl=None):
+    if rtl is None:
+        rtl = layout.rtl
+    in_x, out_x = (box.right, box.x) if rtl else (box.x, box.right)
     layout.rows[card.id] = rows = card_rows(card)
     top = data_top(card, box)
     for row in rows:
@@ -818,37 +844,37 @@ def anchor_card(layout, card, box):
             # the row, so a condition with two variables has two wire ends.
             for index, port in enumerate(row.field.in_ports):
                 layout.anchors[(card.id, port.key)] = (
-                    box.x, center + pin_offset(
+                    in_x, center + pin_offset(
                         index, len(row.field.in_ports)))
             for index, port in enumerate(row.field.out_ports):
                 layout.anchors[(card.id, port.key)] = (
-                    box.right, center + pin_offset(
+                    out_x, center + pin_offset(
                         index, len(row.field.out_ports)))
             if not row.field.in_ports and row.field.in_stub is not None:
                 layout.anchors[(card.id, row.field.in_stub.key)] = (
-                    box.x, center)
+                    in_x, center)
             if not row.field.out_ports and row.field.out_stub is not None:
                 layout.anchors[(card.id, row.field.out_stub.key)] = (
-                    box.right, center)
+                    out_x, center)
         else:
             if row.input is not None:
-                layout.anchors[(card.id, row.input.key)] = (box.x, center)
+                layout.anchors[(card.id, row.input.key)] = (in_x, center)
             if row.output is not None:
                 layout.anchors[(card.id, row.output.key)] = (
-                    box.right, center)
+                    out_x, center)
         top += height
     middle = box.y + (box.h / 2 if card.kind in ("start", "end")
                       else TITLE_H / 2)
     if card.flows:
-        layout.anchors[(card.id, FLOW_IN)] = (box.x, middle)
+        layout.anchors[(card.id, FLOW_IN)] = (in_x, middle)
     if card.kind == "branch":
         base = box.y + header_height(card)
         for index, pin in enumerate(card.pins):
             layout.anchors[(card.id, pin_anchor_key(pin.key))] = (
-                box.right, base + index * ROW_H + ROW_H / 2)
+                out_x, base + index * ROW_H + ROW_H / 2)
     elif card.pins:
         layout.anchors[(card.id, pin_anchor_key(card.pins[0].key))] = (
-            box.right, middle)
+            out_x, middle)
 
 
 @dataclass(frozen=True)
@@ -868,41 +894,6 @@ def _near(point, x, y):
         (point[0] - x) ** 2 + (point[1] - y) ** 2 <= PIN_HIT ** 2)
 
 
-def _curve_point(start, end, t):
-    """The point on a wire's Bezier, matching the painter's curve."""
-    x1, y1 = start
-    x2, y2 = end
-    reach = max(40.0, min(abs(x2 - x1) * 0.5, 240))
-    c1x, c1y = x1 + reach, y1
-    c2x, c2y = x2 - reach, y2
-    back = 1 - t
-    x = (back ** 3 * x1 + 3 * back * back * t * c1x
-         + 3 * back * t * t * c2x + t ** 3 * x2)
-    y = (back ** 3 * y1 + 3 * back * back * t * c1y
-         + 3 * back * t * t * c2y + t ** 3 * y2)
-    return x, y
-
-
-def _segment_distance(a, b, x, y):
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    length = dx * dx + dy * dy
-    if length <= 0:
-        return math.hypot(a[0] - x, a[1] - y)
-    t = max(0.0, min(1.0, ((x - a[0]) * dx + (y - a[1]) * dy) / length))
-    return math.hypot(a[0] + t * dx - x, a[1] + t * dy - y)
-
-
-def _curve_distance(start, end, x, y):
-    """How far a point is from a drawn wire."""
-    previous = start
-    closest = float("inf")
-    for step in range(1, 25):
-        point = _curve_point(start, end, step / 24)
-        closest = min(closest, _segment_distance(previous, point, x, y))
-        previous = point
-    return closest
-
-
 def _wire_hit(level, layout, x, y):
     """The data wire under the point, if any."""
     for edge in getattr(level, "data_edges", ()):
@@ -915,7 +906,7 @@ def _wire_hit(level, layout, x, y):
                 and min(ys) - PIN_HIT <= y <= max(ys) + PIN_HIT):
             continue
         for start, end in zip(points, points[1:]):
-            if _curve_distance(start, end, x, y) <= PIN_HIT:
+            if _curve_distance(start, end, x, y, layout.rtl) <= PIN_HIT:
                 return Hit("wire", "", edge)
     return None
 
@@ -967,11 +958,12 @@ def hit_test(level, layout, x, y):
         # Variable cards have no menu.  Only an instance with no wires can
         # be removed, and only then is the trash button there to click.
         if not level.card_connected(card_id) \
-                and menu_rect(box).contains(x, y):
+                and menu_rect(box, layout.rtl).contains(x, y):
             return Hit("trash", card_id)
-    elif card.kind not in ("start", "end") and menu_rect(box).contains(x, y):
+    elif card.kind not in ("start", "end") \
+            and menu_rect(box, layout.rtl).contains(x, y):
         return Hit("menu", card_id)
-    if card.openable and open_rect(box).contains(x, y):
+    if card.openable and open_rect(box, layout.rtl).contains(x, y):
         return Hit("open", card_id)
     if card.kind == "branch":
         base = box.y + header_height(card)
@@ -993,7 +985,8 @@ def hit_test(level, layout, x, y):
         row_top += height
     if row is not None:
         half = box.x + box.w / 2
-        port = row.input if x < half else row.output
+        incoming = x > half if layout.rtl else x < half
+        port = row.input if incoming else row.output
         if port is not None:
             return Hit("port", card_id, port.key, port)
     return Hit("card", card_id)

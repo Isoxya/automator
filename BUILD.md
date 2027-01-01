@@ -50,7 +50,8 @@ pacman -S --needed \
   mingw-w64-ucrt-x86_64-nsis \
   mingw-w64-ucrt-x86_64-python-urllib3 \
   mingw-w64-ucrt-x86_64-python-pillow \
-  mingw-w64-ucrt-x86_64-cantarell-fonts
+  mingw-w64-ucrt-x86_64-cantarell-fonts \
+  mingw-w64-ucrt-x86_64-gettext
 ```
 
 - The CEF 134 Windows x64 minimal archive.  The build downloads the pinned
@@ -118,7 +119,7 @@ podman run --rm -it --privileged \
   -v "$PWD:/work:Z" -w /work \
   registry.fedoraproject.org/fedora-toolbox:45 bash
 
-dnf install -y flatpak flatpak-builder python3 which tar gzip
+dnf install -y flatpak flatpak-builder python3 which tar gzip gettext
 flatpak remote-add --if-not-exists flathub \
   https://flathub.org/repo/flathub.flatpakrepo
 flatpak install -y --noninteractive flathub \
@@ -211,6 +212,49 @@ python3 -m isoxya.main
   already retries document paths and rewrites them between
   `$XDG_RUNTIME_DIR/doc`, `/run/flatpak/doc`, and `by-app/<app-id>`.
 
+
+## Translations
+
+Isoxya uses GNU gettext with the `io.github.isoxya.automator` domain.
+English is the source language and fallback; there is no `en.po` catalog.
+The initial translator catalogs are Arabic (`po/ar.po`) and French
+(`po/fr.po`).  `po/LINGUAS` lists the languages built and installed.
+
+Translatable Python files must import the helper from `isoxya.i18n`:
+
+```python
+from isoxya.i18n import _, ngettext
+```
+
+Mark complete static messages with `_()` and plural forms with `ngettext()`,
+then add each source file to `po/POTFILES.in`.  Do not wrap machine identifiers,
+AI prompts, logs, or project data.
+
+To refresh the template and catalogs after changing marked strings, configure
+Meson and run its gettext maintainer targets:
+
+```sh
+meson setup _build
+meson compile -C _build io.github.isoxya.automator-pot
+meson compile -C _build io.github.isoxya.automator-update-po
+```
+
+`io.github.isoxya.automator-pot` writes `po/io.github.isoxya.automator.pot`;
+the update target merges it into each `.po` file.  `msgfmt --check` validates
+a catalog:
+
+```sh
+msgfmt --check -o /tmp/isoxya.mo po/ar.po
+```
+
+Installed launchers point `ISOXYA_LOCALEDIR` at the share locale directory.
+For a development checkout, compile or install catalogs into a locale tree
+and point the variable at its root (the directory containing
+`<lang>/LC_MESSAGES/io.github.isoxya.automator.mo`):
+
+```sh
+ISOXYA_LOCALEDIR=/path/to/share/locale LANGUAGE=fr python3 -m isoxya.main
+```
 
 ## Testing
 

@@ -16,6 +16,7 @@ from isoxya.ui.shell.bottom_console import (
 from isoxya.ui.shell.errors import report_status_error
 
 from isoxya.ui.icons import Icon
+from isoxya.i18n import _
 
 
 class BrowserPanelMixin:
@@ -33,7 +34,7 @@ class BrowserPanelMixin:
         # Built before `populate_browser_header` because that is what packs it,
         # immediately left of the profile avatar.
         self.browser_sidebar_back_btn = Gtk.Button(icon_name=Icon.BACK)
-        self.browser_sidebar_back_btn.set_tooltip_text("Return to the Actions Editor")
+        self.browser_sidebar_back_btn.set_tooltip_text(_("Return to the Actions Editor"))
         self.browser_sidebar_back_btn.add_css_class("panel-exit")
         self.browser_sidebar_back_btn.connect(
             "clicked", self.on_browser_sidebar_back_clicked
@@ -66,7 +67,7 @@ class BrowserPanelMixin:
         self.browser_resize_handle.set_can_target(True)
         self.browser_resize_handle.set_cursor_from_name("col-resize")
         self.browser_resize_handle.set_tooltip_text(
-            "Drag to resize the Browser Panel")
+            _("Drag to resize the Browser Panel"))
         self.browser_resize_handle.set_visible(False)
 
         self.browser_resize_drag = Gtk.GestureDrag()
@@ -353,11 +354,11 @@ class BrowserPanelMixin:
             if not hasattr(self, btn_name):
                 if btn_name == "back_btn":
                     self.back_btn = Gtk.Button(icon_name=Icon.BACK)
-                    self.back_btn.set_tooltip_text("Go Back")
+                    self.back_btn.set_tooltip_text(_("Go Back"))
                     self.back_btn.connect("clicked", self.on_browser_back)
                 elif btn_name == "forward_btn":
                     self.forward_btn = Gtk.Button(icon_name=Icon.FORWARD)
-                    self.forward_btn.set_tooltip_text("Go Forward")
+                    self.forward_btn.set_tooltip_text(_("Go Forward"))
                     self.forward_btn.connect("clicked", self.on_browser_forward)
             btn = getattr(self, btn_name)
             p = btn.get_parent()
@@ -375,7 +376,7 @@ class BrowserPanelMixin:
 
         if not hasattr(self, "url_entry"):
             self.url_entry = Gtk.Entry()
-            self.url_entry.set_placeholder_text("Enter URL and press Enter...")
+            self.url_entry.set_placeholder_text(_("Enter URL and press Enter..."))
             self.url_entry.connect("activate", self.on_url_activated)
         else:
             p = self.url_entry.get_parent()
@@ -395,11 +396,11 @@ class BrowserPanelMixin:
             if not hasattr(self, btn_name):
                 if btn_name == "detach_btn":
                     self.detach_btn = Gtk.Button(icon_name=Icon.DETACH)
-                    self.detach_btn.set_tooltip_text("Detach Panel into Separate Window")
+                    self.detach_btn.set_tooltip_text(_("Detach Panel into Separate Window"))
                     self.detach_btn.connect("clicked", self.on_detach_toggle_clicked)
                 elif btn_name == "browser_overview_btn":
                     self.browser_overview_btn = Gtk.Button(icon_name=Icon.OVERVIEW)
-                    self.browser_overview_btn.set_tooltip_text("Manage Tabs (Overview)")
+                    self.browser_overview_btn.set_tooltip_text(_("Manage Tabs (Overview)"))
                     self.browser_overview_btn.connect("clicked", self.on_browser_overview_clicked)
             btn = getattr(self, btn_name)
             p = btn.get_parent()
@@ -425,7 +426,7 @@ class BrowserPanelMixin:
         avatar mirrors the letters used in the profile manager.
         """
         button = Gtk.MenuButton()
-        button.set_tooltip_text("Switch Built-in Browser Profile")
+        button.set_tooltip_text(_("Switch Built-in Browser Profile"))
         button.add_css_class("flat")
 
         avatar = Adw.Avatar()
@@ -478,13 +479,10 @@ class BrowserPanelMixin:
         if btn is not None:
             if active and configured and active != configured:
                 btn.set_tooltip_text(
-                    f"Configured profile: {configured}\n"
-                    f"Active tab profile: {active}\n"
-                    "The next profile switch will rebuild the tabs.")
+                    _('Configured profile: {configured}\nActive tab profile: {active}\nThe next profile switch will rebuild the tabs.').format(configured=(configured), active=(active)))
             else:
                 btn.set_tooltip_text(
-                    f"Built-in Browser Profile: {current}\n"
-                    "Click to switch profiles")
+                    _('Built-in Browser Profile: {current}\nClick to switch profiles').format(current=(current)))
         self._browser_profile_menu_stale = True
 
     def _rebuild_browser_profile_menu(self):
@@ -527,7 +525,7 @@ class BrowserPanelMixin:
             index = 1 if names and profiles.is_incognito(names[0]) else 0
             names.insert(index, current)
 
-        header = Gtk.Label(label="Built-in Browser Profile")
+        header = Gtk.Label(label=_("Built-in Browser Profile"))
         header.add_css_class("dim-label")
         header.set_halign(Gtk.Align.START)
         header.set_margin_bottom(2)
@@ -592,15 +590,15 @@ class BrowserPanelMixin:
 
     def _show_browser_profile_busy(self):
         """Tell the user a profile cannot be swapped mid-run."""
-        body = ("Stop the running automation before switching the browser "
-                "profile, so a run is never split across two profiles.")
-        report_status_error(self, body, heading="Automation Running")
+        body = (_("Stop the running automation before switching the browser "
+                "profile, so a run is never split across two profiles."))
+        report_status_error(self, body, heading=_("Automation Running"))
         dialog = Adw.MessageDialog(
             transient_for=self,
-            heading="Automation Running",
+            heading=_("Automation Running"),
             body=body,
         )
-        dialog.add_response("ok", "OK")
+        dialog.add_response("ok", _("OK"))
         dialog.set_default_response("ok")
         dialog.set_close_response("ok")
         dialog.present()
@@ -615,7 +613,7 @@ class BrowserPanelMixin:
         log_button = getattr(self, "browser_log_btn", button)
         if log_button is not None:
             log_button.set_tooltip_text(
-                "Hide Browser Log" if showing else "Show Browser Log")
+                _("Hide Browser Log") if showing else _("Show Browser Log"))
 
     def on_browser_expand_log_clicked(self, button):
         """Compatibility alias for the moved status-bar button."""
@@ -628,14 +626,14 @@ class BrowserPanelMixin:
         if label is not None:
             label.set_text(value)
             label.set_tooltip_text(
-                value or "Commands and browser activity appear here.")
+                value or _("Commands and browser activity appear here."))
             if value:
                 label.remove_css_class("dim-label")
             else:
                 label.add_css_class("dim-label")
         log_status = getattr(self, "browser_log_status_label", None)
         if log_status is not None:
-            log_status.set_text(value or "No browser activity")
+            log_status.set_text(value or _("No browser activity"))
 
     def log_browser_message(self, msg):
         text = str(msg or "")
@@ -688,7 +686,7 @@ class BrowserPanelMixin:
                     self._append_recorded_action(
                         {"name": "Open_URL", "url": url,
                          "children": None, "collapsed": False},
-                        f"Recorded navigation to {url}")
+                        _('Recorded navigation to {url}').format(url=(url)))
 
     def on_web_uri_changed(self, web_view, pspec):
         # A background tab still has a URL worth remembering, even though only
@@ -710,7 +708,7 @@ class BrowserPanelMixin:
             is_webkit = hasattr(web_view, "get_user_content_manager")
             if load_event == LoadEvent.STARTED:
                 if is_active:
-                    self._set_browser_status_text("Loading page...")
+                    self._set_browser_status_text(_("Loading page..."))
             elif load_event == LoadEvent.COMMITTED:
                 # Every new document starts with capture disabled.  Re-arm as
                 # soon as the document exists instead of waiting for FINISHED,
@@ -727,7 +725,7 @@ class BrowserPanelMixin:
                         self._apply_browser_capture_mode(web_view)
             elif load_event == LoadEvent.FINISHED:
                 if is_active:
-                    self._set_browser_status_text("Page load complete")
+                    self._set_browser_status_text(_("Page load complete"))
                     self.update_browser_nav_buttons()
                 # Re-apply the panel's viewport choice once the document exists.
                 # This also covers a view created before its tab had a size.

@@ -9,6 +9,7 @@ it testable without GTK or WebKit.
 
 import json
 import re
+from isoxya.i18n import _
 
 DEFAULT_SELECTOR = "XPath"
 MAX_FRAME_DEPTH = 20
@@ -198,7 +199,7 @@ def parse_hidden_element_list_payload(raw):
         element_id = str(item.get("id") or "").strip()[:240]
         if not element_id:
             continue
-        label = str(item.get("label") or "").strip() or "Hidden element"
+        label = str(item.get("label") or "").strip() or _("Hidden element")
         entries.append((
             element_id,
             label[:160],

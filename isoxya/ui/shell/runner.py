@@ -5,8 +5,11 @@ import queue
 import time
 import traceback
 import uuid
+from isoxya.actions.localization import action_title
 from isoxya.actions.runtime.execution.journal import discard_journal
+from isoxya.actions.runtime.execution.snapshots import record_final_snapshot as _snap_final
 from isoxya.actions.runtime.debug import DebugController
+from isoxya.i18n import _, ngettext
 from isoxya.actions.runtime.interpreter import (
     execute_actions, execute_skipped_action, next_index_after_skip,
     resume_actions,
@@ -26,7 +29,6 @@ from isoxya.ui.shell.run_success import RunSuccessMixin
 from isoxya.ui.shell.run_test import WindowTestRunMixin
 from isoxya.ui.animation import flash
 from gi.repository import Adw, GLib
-
 from isoxya.app.events import (
     ActionStarted, Highlight, RunFailed, RunFinished, RunPaused, RunStarted,
     StatusUpdate, UserPrompt, VariablesUpdated,
@@ -52,7 +54,6 @@ from isoxya.ui.shell.status_bar import (
 )
 
 from isoxya.ui.icons import Icon
-
 from isoxya.ui.shell.run_button_state import show_run_in_progress
 
 class WindowRunnerMixin(
@@ -117,7 +118,7 @@ class WindowRunnerMixin(
                 # page.  An assistant-started document run stops the old
                 # browser itself, so it must not cancel the run that asked
                 # for it.
-                cancel("A user run took the browser.")
+                cancel(_("A user run took the browser."))
         process = getattr(self, "active_process", None)
         if process is not None:
             try:
@@ -155,7 +156,7 @@ class WindowRunnerMixin(
                     self.current_running_action = action
                     name = (action or {}).get("name")
                     if getattr(self, "is_running", False) and name:
-                        self.status_label.set_text(f"Running: {name}")
+                        self.status_label.set_text(_("Running: {name}").format(name=name))
                     highlight_action = action
                     rebuild_journal = True
                 elif isinstance(event, StatusUpdate):
@@ -190,7 +191,7 @@ class WindowRunnerMixin(
                         self, "refresh_journal_view", None)
                     if callable(refresh_journal):
                         refresh_journal()
-                    self.status_label.set_text("Running automation...")
+                    self.status_label.set_text(_("Running automation..."))
                 elif isinstance(event, RunFailed):
                     # Retrying or skipping cannot recover an exhausted run
                     # budget; Stop is the only useful exit.
@@ -216,7 +217,7 @@ class WindowRunnerMixin(
                     if self.run_failed_pending:
                         announce_editor_run(
                             self, ATTENTION,
-                            f"{safe_line(event.message)} Retry or skip it.")
+                            _("{message} Retry or skip it.").format(message=safe_line(event.message)))
                     self._notify_test_run_finished(event)
                     if callable(getattr(self, "_persist_run_history", None)):
                         self._persist_run_history()
@@ -241,10 +242,10 @@ class WindowRunnerMixin(
                                 and self._failure_alert_enabled()):
                             announce_editor_run(
                                 self, NOTICE_FAILED,
-                                safe_line(failure_message) or "It failed.")
+                                safe_line(failure_message) or _("It failed."))
                         else:
                             announce_editor_run(
-                                self, NOTICE_STOPPED, "Stopped.")
+                                self, NOTICE_STOPPED, _("Stopped."))
                     else:
                         if outcome == SUCCESS:
                             restarted = self._apply_success_behavior(
@@ -258,7 +259,7 @@ class WindowRunnerMixin(
                             if outcome == FAILED:
                                 announce_editor_run(
                                     self, NOTICE_FAILED,
-                                    safe_line(event.message) or "It failed.")
+                                    safe_line(event.message) or _("It failed."))
                             else:
                                 announce_editor_run(
                                     self, NOTICE_SUCCESS,
@@ -335,8 +336,8 @@ class WindowRunnerMixin(
             step_out = getattr(self, "step_out_btn", None)
             if step_out is not None:
                 step_out.set_sensitive(event.depth > 0)
-            name = (event.action or {}).get("name", "action")
-            self.status_label.set_text(f"Paused before {name}")
+            name = action_title((event.action or {}).get("name") or _("action"))
+            self.status_label.set_text(_("Paused before {action}").format(action=name))
             self.pause_btn.set_icon_name(Icon.RUN)
         elif box is not None:
             box.set_visible(False)
@@ -395,10 +396,9 @@ class WindowRunnerMixin(
         with self.pause_cond:
             self.is_paused = False
             self.pause_cond.notify_all()
-        self.play_btn.set_label("Stop Automation")
+        self.play_btn.set_label(_("Stop Automation"))
         self.play_btn.set_icon_name(Icon.STOP)
-        self.play_btn.set_tooltip_text(
-            "Stop the run and return to edit mode")
+        self.play_btn.set_tooltip_text(_("Stop the run and return to edit mode"))
         self.play_btn.remove_css_class("suggested-action")
         self.play_btn.add_css_class("destructive-action")
         self._set_recovery_buttons(not timed_out)
@@ -413,7 +413,7 @@ class WindowRunnerMixin(
         # surface for an automation run.
         message = redact_text(str(message or ""))
         report_status_error(
-            self, message, heading="Execution Failed", run_failure=True)
+            self, message, heading=_("Execution Failed"), run_failure=True)
         self.refresh_journal_view()
         notify = getattr(self, "_notify_run_ui_observer", None)
         if callable(notify):
@@ -458,14 +458,14 @@ class WindowRunnerMixin(
             started_at=time.time()))
 
         driver = None
-        finish_msg = "Web automation workflow executed successfully!"
+        finish_msg = _("Web automation workflow executed successfully!")
         failure = None
         try:
             if continuation is not None:
                 # The failed run already resolved its secret references, and
                 # the continuation restores the pre-action snapshot itself.
                 driver = self.active_driver if reuse_driver else None
-                driver, _ = resume_actions(continuation, driver)
+                driver, _unused = resume_actions(continuation, driver)
                 self.active_driver = driver
             else:
                 # Resolve SecretRef values only for the run.  The saved
@@ -482,7 +482,7 @@ class WindowRunnerMixin(
                     if journal is not None:
                         journal.record_variables(
                             snapshot_vars(self.runtime_variables))
-                driver, _ = execute_actions(
+                driver, _unused = execute_actions(
                     self, actions, self.runtime_variables, driver,
                     start_index=start_index, track_recovery=True,
                     run_id=getattr(self, "run_id", ""),
@@ -490,27 +490,29 @@ class WindowRunnerMixin(
                     journal=journal, run_report=report,
                     debug=getattr(self, "debug_controller", None))
             if self.stop_requested:
-                finish_msg = "Automation stopped by user."
+                finish_msg = _("Automation stopped by user.")
             else:
                 skipped = getattr(self, "skipped_count", 0)
                 if skipped:
-                    noun = "action" if skipped == 1 else "actions"
-                    finish_msg += f" ({skipped} {noun} skipped)"
+                    finish_msg = ngettext("{message} ({count} action skipped)", "{message} ({count} actions skipped)", skipped).format(
+                        message=finish_msg, count=skipped)
         except Exception as e:
             if self.stop_requested:
-                finish_msg = "Automation stopped by user."
+                finish_msg = _("Automation stopped by user.")
             else:
-                finish_msg = f"Execution failed: {e}"
+                finish_msg = _("Execution failed: {error}").format(error=e)
                 failure = e
         finally:
             self.active_process = None
             # A browser started inside a failed block is only reachable through active_driver.
             driver = driver or self.active_driver
             if self.stop_requested:
+                if journal is not None:
+                    _snap_final(journal, snapshot_vars(self.runtime_variables), driver, "stopped")
                 self._quit_driver_once(driver)
                 self.runtime_variables = copy.deepcopy(self.variables)
                 self.ui_queue.put(VariablesUpdated(snapshot_vars(self.runtime_variables)))
-                finish_msg = "Automation stopped. Runtime state reset."
+                finish_msg = _("Automation stopped. Runtime state reset.")
                 if journal is not None:
                     journal.finish("stopped")
                 self._finish_run_report("stopped", finish_msg)
@@ -536,6 +538,7 @@ class WindowRunnerMixin(
                     attempt=getattr(failure, "attempt", 1),
                     path=failed_path,
                     depth=failed_path.count("."))
+                _snap_final(journal, snapshot_vars(self.runtime_variables), driver, "failed")
             self._capture_failure_artifacts(driver)
             self._finish_run_report("failed", finish_msg, error=failure)
             self.ui_queue.put(RunFailed(
@@ -549,6 +552,7 @@ class WindowRunnerMixin(
             return
 
         if journal is not None and not self.stop_requested:
+            _snap_final(journal, snapshot_vars(self.runtime_variables), driver, "success")
             journal.finish("success")
         if not self.stop_requested:
             self._finish_run_report("success", finish_msg)
@@ -573,7 +577,7 @@ class WindowRunnerMixin(
             return
         if self.failed_run_index is None or self.failed_run_snapshot is None:
             self.toast_overlay.add_toast(Adw.Toast.new(
-                "Cannot retry: the failed action was not recorded."))
+                _("Cannot retry: the failed action was not recorded.")))
             return
         continuation = getattr(
             self.failed_run_error, "retry_continuation", None)
@@ -586,7 +590,7 @@ class WindowRunnerMixin(
             return
         if self.failed_run_index is None or self.failed_run_snapshot is None:
             self.toast_overlay.add_toast(Adw.Toast.new(
-                "Cannot skip: the failed action was not recorded."))
+                _("Cannot skip: the failed action was not recorded.")))
             return
         self._start_recovery(
             self.failed_run_index, self.failed_run_snapshot,
@@ -641,7 +645,7 @@ class WindowRunnerMixin(
         self.runtime_variables = copy.deepcopy(snapshot)
         self.runtime_snapshot = copy.deepcopy(snapshot)
         self.ui_queue.put(VariablesUpdated(snapshot_vars(self.runtime_variables)))
-        self.status_label.set_text("Resuming automation...")
+        self.status_label.set_text(_("Resuming automation..."))
         set_status_bar_outcome(
             getattr(self, "status_bar_box", None), RUNNING)
         self.stop_requested = False
@@ -650,9 +654,9 @@ class WindowRunnerMixin(
         self.pause_btn.set_sensitive(True)
         self.pause_btn.set_icon_name(Icon.PAUSE)
         self.play_again_btn.set_visible(False)
-        self.play_btn.set_label("Stop Automation")
+        self.play_btn.set_label(_("Stop Automation"))
         self.play_btn.set_icon_name(Icon.STOP)
-        self.play_btn.set_tooltip_text("Stop the running automation")
+        self.play_btn.set_tooltip_text(_("Stop the running automation"))
         self.play_btn.remove_css_class("suggested-action")
         self.play_btn.add_css_class("destructive-action")
         self.current_running_action = None
@@ -733,9 +737,9 @@ class WindowRunnerMixin(
         self.pause_btn.set_sensitive(False)
         self.pause_btn.set_icon_name(Icon.PAUSE)
         self.play_again_btn.set_visible(False)
-        self.play_btn.set_label("Run Automation")
+        self.play_btn.set_label(_("Run Automation"))
         self.play_btn.set_icon_name(Icon.RUN)
-        self.play_btn.set_tooltip_text("Run the automation workflow")
+        self.play_btn.set_tooltip_text(_("Run the automation workflow"))
         self.play_btn.remove_css_class("destructive-action")
         self.play_btn.add_css_class("suggested-action")
         self._sync_status_bar_mode()
@@ -758,11 +762,11 @@ class WindowRunnerMixin(
         self.failed_run_error = None
         self.stop_requested = True
         self._force_stop_active_work()
-        self._finish_run_report(
-            "stopped", "Automation stopped. Runtime state reset.")
+        stopped_message = _("Automation stopped. Runtime state reset.")
+        self._finish_run_report("stopped", stopped_message)
         report_status, report_duration, report_path = self._run_report_fields()
         self.ui_queue.put(RunFinished(
-            "Automation stopped. Runtime state reset.", stopped=True,
+            stopped_message, stopped=True,
             run_id=getattr(self, "run_id", ""),
             status=report_status,
             duration=report_duration,
@@ -787,7 +791,7 @@ class WindowRunnerMixin(
         try:
             outcome = carry_out(command_target(self), r"run\document")
         except CommandError as exc:
-            report_status_error(self, str(exc), heading="Run")
+            report_status_error(self, str(exc), heading=_("Run"))
             return False
         request = (
             outcome.run_request
@@ -813,7 +817,7 @@ class WindowRunnerMixin(
         actions = list(actions) if isinstance(actions, list) else []
         if not actions:
             self.toast_overlay.add_toast(
-                Adw.Toast.new("No actions to run! Please add actions first."))
+                Adw.Toast.new(_("No actions to run! Please add actions first.")))
             return False
         scope = str(request.get("scope") or "document")
         scoped = scope != "document"
@@ -821,9 +825,9 @@ class WindowRunnerMixin(
         if problems:
             detail = " ".join(problems[:5])
             if len(problems) > 5:
-                detail += f" …and {len(problems) - 5} more."
+                detail = _("{problems} …and {count} more.").format(problems=detail, count=len(problems) - 5)
             report_status_error(
-                self, detail, heading="Action Settings Needed")
+                self, detail, heading=_("Action Settings Needed"))
             return False
         if not _viewport_checked and on_finish is None:
             names = viewport_warning_actions(
@@ -919,7 +923,7 @@ class WindowRunnerMixin(
         self.runtime_snapshot = copy.deepcopy(self.runtime_variables)
         # A new run replaces any idle error that was still on the bar.
         self._status_error_text = ""
-        self.status_label.set_text("Starting automation...")
+        self.status_label.set_text(_("Starting automation..."))
         set_status_bar_outcome(
             getattr(self, "status_bar_box", None), RUNNING)
         self._sync_status_bar_mode()
@@ -958,7 +962,7 @@ class WindowRunnerMixin(
         if self.run_complete:
             clear_status_bar_outcome(
                 getattr(self, "status_bar_box", None))
-            self._exit_run_mode("Run finished. Back to editing.")
+            self._exit_run_mode(_("Run finished. Back to editing."))
             return
         if self.run_failed_pending:
             self._stop_failed_run()

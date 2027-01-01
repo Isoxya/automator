@@ -5,6 +5,7 @@ import copy
 import os
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -12,6 +13,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GLib
 
 from isoxya.app.helpers import start_daemon_thread
+from isoxya.ui.settings.forms.ai_capabilities import AICapabilitiesMixin
 from isoxya.ui.settings.forms.ai_prompt import PromptEditorDialog
 from isoxya.ui.settings.forms.ai_provider_keys import AIProviderKeyMixin
 from isoxya.ui.dialog_helpers import _call_on_saved
@@ -20,7 +22,7 @@ from isoxya.ui.shell.errors import report_status_error
 from isoxya.ui.icons import Icon
 
 
-class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
+class AISettingsDialog(AIProviderKeyMixin, AICapabilitiesMixin, Adw.Window):
     """Provider, model and request options for the AI actions.
 
     The settings are application-wide: every project uses the provider that
@@ -29,7 +31,7 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
     """
 
     # Shown in the model dropdown when the provider has not been asked yet.
-    NO_MODELS_LABEL = "No models yet — press Fetch Models"
+    NO_MODELS_LABEL = _("No models yet — press Fetch Models")
 
     def __init__(self, parent, config_dict, on_saved, host=None):
         super().__init__(transient_for=parent, modal=True)
@@ -51,7 +53,7 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
         self._init_api_key_state()
 
         self.set_default_size(560, 680)
-        self.set_title("AI Settings")
+        self.set_title(_("AI Settings"))
 
         toolbar_view = Adw.ToolbarView()
         self.set_content(toolbar_view)
@@ -67,6 +69,7 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
         self._build_custom_provider_group(page)
         self._build_options_group(page)
         self._build_agent_group(page)
+        self._build_capabilities_group(page)
         self._build_retry_group(page)
         self._build_prompt_group(page)
         self._build_ai_actions_group(page)
@@ -90,30 +93,30 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
         from isoxya.ai.config import PROVIDERS, provider_ids
 
         group = Adw.PreferencesGroup()
-        group.set_title("Provider")
+        group.set_title(_("Provider"))
         group.set_description(
-            "Where the prompts are sent. Local providers keep prompts on "
-            "this machine; hosted providers send them to their API.")
+            _("Where the prompts are sent. Local providers keep prompts on "
+            "this machine; hosted providers send them to their API."))
 
         self.provider_ids = provider_ids()
         labels = [PROVIDERS[p]["label"] for p in self.provider_ids]
         self.provider_row = Adw.ComboRow()
-        self.provider_row.set_title("Provider")
+        self.provider_row.set_title(_("Provider"))
         self.provider_row.set_model(Gtk.StringList.new(labels))
         self.provider_row.connect("notify::selected", self._on_provider_changed)
         group.add(self.provider_row)
 
         self.url_row = Adw.EntryRow()
-        self.url_row.set_title("Server URL")
-        self.url_row.set_tooltip_text("The address of the AI server")
+        self.url_row.set_title(_("Server URL"))
+        self.url_row.set_tooltip_text(_("The address of the AI server"))
         self.url_row.connect("changed", lambda *_: self._on_setting_changed())
         group.add(self.url_row)
 
         self.api_key_row = Adw.PasswordEntryRow()
-        self.api_key_row.set_title("API Key")
+        self.api_key_row.set_title(_("API Key"))
         self.api_key_row.set_tooltip_text(
-            "The API key for the selected hosted provider. Stored securely "
-            "in the operating-system keyring.")
+            _("The API key for the selected hosted provider. Stored securely "
+            "in the operating-system keyring."))
         self.api_key_row.connect("changed", self._on_api_key_changed)
         # Adw.EntryRow emits "apply" when editing finishes, before a focused
         # window closes.  Flush then so a key typed just before closing is
@@ -123,14 +126,14 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
         group.add(self.api_key_row)
 
         self.model_row = Adw.ComboRow()
-        self.model_row.set_title("Model")
+        self.model_row.set_title(_("Model"))
         self.model_row.connect("notify::selected", self._on_model_changed)
         group.add(self.model_row)
 
-        self.fetch_btn = Gtk.Button(label="Fetch Models")
+        self.fetch_btn = Gtk.Button(label=_("Fetch Models"))
         self.fetch_btn.set_valign(Gtk.Align.CENTER)
         self.fetch_btn.add_css_class("flat")
-        self.fetch_btn.set_tooltip_text("Ask the provider which models it has")
+        self.fetch_btn.set_tooltip_text(_("Ask the provider which models it has"))
         self.fetch_btn.connect("clicked", self.on_fetch_models)
         self.model_row.add_suffix(self.fetch_btn)
 
@@ -140,19 +143,19 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
         """Offer JSON manifests for OpenAI- and Anthropic-compatible APIs."""
         from isoxya.ai.providers import registry
         group = Adw.PreferencesGroup()
-        group.set_title("Custom Providers")
+        group.set_title(_("Custom Providers"))
         group.set_description(
-            "Add an OpenAI- or Anthropic-compatible service from a JSON "
+            _("Add an OpenAI- or Anthropic-compatible service from a JSON "
             "manifest. You can import a file here or place one in the "
-            "provider folder and press Reload.")
+            "provider folder and press Reload."))
         self.import_provider_row = Adw.ActionRow()
-        self.import_provider_row.set_title("Import Provider JSON…")
+        self.import_provider_row.set_title(_("Import Provider JSON…"))
         self.import_provider_row.set_subtitle(
-            "OpenAI-compatible or Anthropic-compatible manifest")
+            _("OpenAI-compatible or Anthropic-compatible manifest"))
         self.import_provider_row.set_activatable(True)
         self.import_provider_row.set_tooltip_text(
-            "Choose a .json provider manifest. It is validated and copied "
-            "into the provider folder.")
+            _("Choose a .json provider manifest. It is validated and copied "
+            "into the provider folder."))
         import_icon = Gtk.Image.new_from_icon_name(
             Icon.OPEN)
         import_icon.set_valign(Gtk.Align.CENTER)
@@ -161,12 +164,12 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
             "activated", lambda *_: self._import_provider_json())
         group.add(self.import_provider_row)
         self.provider_folder_row = Adw.ActionRow()
-        self.provider_folder_row.set_title("Provider JSON Folder")
+        self.provider_folder_row.set_title(_("Provider JSON Folder"))
         self.provider_folder_row.set_subtitle(
             str(registry.user_provider_dir()))
         self.provider_folder_row.set_activatable(True)
         self.provider_folder_row.set_tooltip_text(
-            "Open the folder that holds your provider manifests")
+            _("Open the folder that holds your provider manifests"))
         self.provider_folder_row.connect(
             "activated", lambda *_: self._open_provider_folder())
         reload_button = Gtk.Button.new_from_icon_name(
@@ -174,12 +177,12 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
         reload_button.set_valign(Gtk.Align.CENTER)
         reload_button.add_css_class("flat")
         reload_button.set_tooltip_text(
-            "Reload provider manifests from this folder")
+            _("Reload provider manifests from this folder"))
         reload_button.connect("clicked", self._reload_custom_providers)
         self.provider_folder_row.add_suffix(reload_button)
         group.add(self.provider_folder_row)
         self.provider_errors_row = Adw.ActionRow()
-        self.provider_errors_row.set_title("Provider JSON Errors")
+        self.provider_errors_row.set_title(_("Provider JSON Errors"))
         self.provider_errors_row.set_visible(False)
         group.add(self.provider_errors_row)
         page.add(group)
@@ -195,7 +198,7 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
             self.provider_errors_row.set_subtitle(errors[0][:240])
         else:
             self.provider_errors_row.set_subtitle(
-                f"{len(errors)} files were skipped")
+                _('{len} files were skipped').format(len=(len(errors))))
         self.provider_errors_row.set_tooltip_text("\n\n".join(errors))
 
     def _open_provider_folder(self):
@@ -206,19 +209,19 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
             Gio.AppInfo.launch_default_for_uri(
                 Gio.File.new_for_path(str(folder)).get_uri(), None)
         except Exception as exc:
-            self._show_error("Could Not Open Provider Folder", str(exc))
+            self._show_error(_("Could Not Open Provider Folder"), str(exc))
 
     def _import_provider_json(self):
         from isoxya.ui import file_dialogs
         file_filter = file_dialogs.filter_spec(
-            "Provider JSON (*.json)", ["*.json"])
+            _("Provider JSON (*.json)"), ["*.json"])
         self._provider_file_dialog = file_dialogs.open_file(
             self._transient_for(),
-            "Import Provider JSON",
+            _("Import Provider JSON"),
             file_filter,
             on_picked=self._add_provider_json,
             on_error=lambda exc: self._show_error(
-                "Could Not Import Provider", str(exc)),
+                _("Could Not Import Provider"), str(exc)),
         )
         return self._provider_file_dialog
 
@@ -227,15 +230,16 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
         try:
             info = registry.install_provider_manifest(path)
         except Exception as exc:
-            self._show_error("Could Not Add Provider", str(exc))
+            self._show_error(_("Could Not Add Provider"), str(exc))
             return
         self._refresh_provider_choices(select=info["id"])
         self._refresh_provider_errors()
         self.provider_folder_row.set_subtitle(
             str(registry.user_provider_dir()))
         self.import_provider_row.set_subtitle(
-            f"Added {info.get('label') or info['id']} from "
-            f"{os.path.basename(str(path))}")
+            _("Added {name} from {filename}").format(
+                name=info.get('label') or info['id'],
+                filename=os.path.basename(str(path))))
 
     def _reload_custom_providers(self, _button=None):
         from isoxya.ai.providers import registry
@@ -243,7 +247,7 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
         try:
             registry.reload_providers()
         except Exception as exc:
-            self._show_error("Could Not Reload Providers", str(exc))
+            self._show_error(_("Could Not Reload Providers"), str(exc))
             return
         added = [p for p in registry.provider_ids() if p not in before]
         self._refresh_provider_choices(select=added[-1] if added else None)
@@ -287,14 +291,14 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
 
     def _build_options_group(self, page):
         group = Adw.PreferencesGroup()
-        group.set_title("Request Options")
-        group.set_description("Sent to the provider with every request.")
+        group.set_title(_("Request Options"))
+        group.set_description(_("Sent to the provider with every request."))
 
-        self.temperature_row = self._spin_row("Temperature", 0.0, 2.0, 0.05, digits=2)
-        self.top_p_row = self._spin_row("Top P", 0.0, 1.0, 0.05, digits=2)
-        self.top_k_row = self._spin_row("Top K", 1, 1000, 1, digits=0)
-        self.num_predict_row = self._spin_row("Max Tokens", -1, 1048576, 128, digits=0)
-        self.timeout_row = self._spin_row("Timeout (seconds)", 5, 3600, 5, digits=0)
+        self.temperature_row = self._spin_row(_("Temperature"), 0.0, 2.0, 0.05, digits=2)
+        self.top_p_row = self._spin_row(_("Top P"), 0.0, 1.0, 0.05, digits=2)
+        self.top_k_row = self._spin_row(_("Top K"), 1, 1000, 1, digits=0)
+        self.num_predict_row = self._spin_row(_("Max Tokens"), -1, 1048576, 128, digits=0)
+        self.timeout_row = self._spin_row(_("Timeout (seconds)"), 5, 3600, 5, digits=0)
 
         for row in (self.temperature_row, self.top_p_row, self.top_k_row,
                     self.num_predict_row, self.timeout_row):
@@ -305,41 +309,41 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
 
     def _build_agent_group(self, page):
         group = Adw.PreferencesGroup()
-        group.set_title("Agent")
+        group.set_title(_("Agent"))
         group.set_description(
-            "How the agent loops between model replies and tool calls.")
+            _("How the agent loops between model replies and tool calls."))
 
         self.max_rounds_row = self._spin_row(
-            "Max Rounds", 0, 10000, 1, digits=0)
-        self.max_rounds_row.set_subtitle("0 means unlimited")
+            _("Max Rounds"), 0, 10000, 1, digits=0)
+        self.max_rounds_row.set_subtitle(_("0 means unlimited"))
         self.max_rounds_row.set_tooltip_text(
-            "Maximum model/tool rounds before the agent must summarize. "
-            "0 means unlimited.")
+            _("Maximum model/tool rounds before the agent must summarize. "
+            "0 means unlimited."))
         self.max_rounds_row.connect(
             "notify::value", lambda *_: self._on_setting_changed())
         group.add(self.max_rounds_row)
 
         self.round_delay_row = self._spin_row(
-            "Round Delay (seconds)", 0, 600, 0.5, digits=1)
+            _("Round Delay (seconds)"), 0, 600, 0.5, digits=1)
         self.round_delay_row.set_subtitle(
-            "Wait before each new model round")
+            _("Wait before each new model round"))
         self.round_delay_row.set_tooltip_text(
-            "Spaces out model requests in the agent loop. Increase this on "
+            _("Spaces out model requests in the agent loop. Increase this on "
             "free API tiers that rate-limit rapid requests. The first "
-            "request is not delayed.")
+            "request is not delayed."))
         self.round_delay_row.connect(
             "notify::value", lambda *_: self._on_setting_changed())
         group.add(self.round_delay_row)
 
         self.max_tokens_per_minute_row = self._spin_row(
-            "Max Tokens per Minute", 0, 10_000_000, 1000, digits=0)
+            _("Max Tokens per Minute"), 0, 10_000_000, 1000, digits=0)
         self.max_tokens_per_minute_row.set_subtitle(
-            "0 disables the app-side limiter")
+            _("0 disables the app-side limiter"))
         self.max_tokens_per_minute_row.set_tooltip_text(
-            "Keep prompt and answer tokens below your provider's per-minute "
+            _("Keep prompt and answer tokens below your provider's per-minute "
             "cap. The agent reserves room before each model request, then "
             "waits when the last 60 seconds are too full. Set this a little "
-            "below the provider's published limit.")
+            "below the provider's published limit."))
         self.max_tokens_per_minute_row.connect(
             "notify::value", lambda *_: self._on_setting_changed())
         group.add(self.max_tokens_per_minute_row)
@@ -349,46 +353,46 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
     def _build_retry_group(self, page):
         """The same optional retry controls every action exposes."""
         group = Adw.PreferencesGroup()
-        group.set_title("Retry")
+        group.set_title(_("Retry"))
         group.set_description(
-            "Automatically retry a model request after a transient failure. "
-            "A completed tool call is never repeated by these retries.")
+            _("Automatically retry a model request after a transient failure. "
+            "A completed tool call is never repeated by these retries."))
 
         expander = Adw.ExpanderRow()
-        expander.set_title("Retry (optional)")
+        expander.set_title(_("Retry (optional)"))
         expander.set_subtitle(
-            "Automatically retry this model request after a transient "
-            "failure")
+            _("Automatically retry this model request after a transient "
+            "failure"))
         expander.set_expanded(False)
         self.retry_expander = expander
 
         self.retry_attempts_row = self._spin_row(
-            "Retry Attempts", 0, 100, 1, digits=0)
+            _("Retry Attempts"), 0, 100, 1, digits=0)
         self.retry_attempts_row.set_subtitle(
-            "Extra requests after the first failure; 0 disables retries")
+            _("Extra requests after the first failure; 0 disables retries"))
         self.retry_attempts_row.set_tooltip_text(
-            "Extra requests after the first failure; this is not the total "
-            "number of requests. 0 disables automatic retries.")
+            _("Extra requests after the first failure; this is not the total "
+            "number of requests. 0 disables automatic retries."))
         self.retry_delay_row = self._spin_row(
-            "Retry Delay (seconds)", 0, 3600, 0.5, digits=1)
+            _("Retry Delay (seconds)"), 0, 3600, 0.5, digits=1)
         self.retry_delay_row.set_subtitle(
-            "Wait before the first retry")
+            _("Wait before the first retry"))
         self.retry_delay_row.set_tooltip_text(
-            "Seconds to wait before the first retry. Later retries multiply "
-            "this by the backoff and are capped by Retry Max Delay.")
+            _("Seconds to wait before the first retry. Later retries multiply "
+            "this by the backoff and are capped by Retry Max Delay."))
         self.retry_backoff_row = self._spin_row(
-            "Retry Backoff", 1, 10, 0.1, digits=1)
+            _("Retry Backoff"), 1, 10, 0.1, digits=1)
         self.retry_backoff_row.set_subtitle(
-            "Multiplier applied after each failed attempt")
+            _("Multiplier applied after each failed attempt"))
         self.retry_backoff_row.set_tooltip_text(
-            "Multiplier applied to Retry Delay after each failed attempt. "
-            "2 doubles the wait each time; the minimum is 1.")
+            _("Multiplier applied to Retry Delay after each failed attempt. "
+            "2 doubles the wait each time; the minimum is 1."))
         self.retry_max_delay_row = self._spin_row(
-            "Retry Max Delay (seconds)", 0, 3600, 1, digits=0)
+            _("Retry Max Delay (seconds)"), 0, 3600, 1, digits=0)
         self.retry_max_delay_row.set_subtitle(
-            "Upper limit for any single wait")
+            _("Upper limit for any single wait"))
         self.retry_max_delay_row.set_tooltip_text(
-            "Upper limit in seconds for any single wait between attempts.")
+            _("Upper limit in seconds for any single wait between attempts."))
 
         for row in (self.retry_attempts_row, self.retry_delay_row,
                     self.retry_backoff_row, self.retry_max_delay_row):
@@ -396,11 +400,11 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
             expander.add_row(row)
 
         self.retry_on_row = Adw.EntryRow()
-        self.retry_on_row.set_title("Retry On")
+        self.retry_on_row.set_title(_("Retry On"))
         self.retry_on_row.set_tooltip_text(
-            "Comma-separated words or glob patterns matched against the "
+            _("Comma-separated words or glob patterns matched against the "
             "error, e.g. timeout, http 5*, 429. Leave empty to retry every "
-            "transient error.")
+            "transient error."))
         self.retry_on_row.connect(
             "changed", lambda *_: self._on_setting_changed())
         expander.add_row(self.retry_on_row)
@@ -410,23 +414,23 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
 
     def _build_prompt_group(self, page):
         group = Adw.PreferencesGroup()
-        group.set_title("Prompts")
+        group.set_title(_("Prompts"))
         group.set_description(
-            "The instructions each mode starts with. The current project and "
+            _("The instructions each mode starts with. The current project and "
             "browser state is appended automatically. Leave a prompt at its "
-            "default to receive app updates.")
+            "default to receive app updates."))
 
         self.prompt_rows = {}
         for mode, title, description in (
-                ("build", "Build Mode Prompt",
-                 "Instructions for creating and editing the project."),
-                ("agent", "Agent Mode Prompt",
-                 "Instructions for working directly in the browser.")):
+                ("build", _("Build Mode Prompt"),
+                 _("Instructions for creating and editing the project.")),
+                ("agent", _("Agent Mode Prompt"),
+                 _("Instructions for working directly in the browser."))):
             row = Adw.ActionRow()
             row.set_title(title)
             row.set_subtitle(description)
             row.set_activatable(True)
-            row.set_tooltip_text(f"Edit the {title.lower()}")
+            row.set_tooltip_text(_('Edit the {lower}').format(lower=(title.lower())))
             icon = Gtk.Image.new_from_icon_name(Icon.EDIT)
             icon.set_valign(Gtk.Align.CENTER)
             row.add_suffix(icon)
@@ -440,17 +444,17 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
 
     def _build_ai_actions_group(self, page):
         group = Adw.PreferencesGroup()
-        group.set_title("AI Actions")
+        group.set_title(_("AI Actions"))
         group.set_description(
-            "The default system prompt for Prompt_AI and "
+            _("The default system prompt for Prompt_AI and "
             "Extract_Fields_with_AI. An action's own system prompt takes "
-            "precedence. Build and Agent mode use the prompts above.")
+            "precedence. Build and Agent mode use the prompts above."))
 
         self.system_prompt_row = Adw.EntryRow()
-        self.system_prompt_row.set_title("Default System Prompt")
+        self.system_prompt_row.set_title(_("Default System Prompt"))
         self.system_prompt_row.set_tooltip_text(
-            "Instructions that frame Prompt_AI and Extract_Fields_with_AI, "
-            "e.g. 'Answer in one sentence.'")
+            _("Instructions that frame Prompt_AI and Extract_Fields_with_AI, "
+            "e.g. 'Answer in one sentence.'"))
         self.system_prompt_row.connect(
             "changed", lambda *_: self._on_setting_changed())
         group.add(self.system_prompt_row)
@@ -480,11 +484,11 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
             customized = bool(
                 str(self._prompt_overrides.get(mode) or "").strip())
             if mode == "build":
-                detail = "Instructions for creating and editing the project."
+                detail = _("Instructions for creating and editing the project.")
             else:
-                detail = "Instructions for working directly in the browser."
-            state = "Customized" if customized else "Default"
-            row.set_subtitle(f"{state} — {detail}")
+                detail = _("Instructions for working directly in the browser.")
+            state = _("Customized") if customized else _("Default")
+            row.set_subtitle(_("{state} — {detail}").format(state=state, detail=detail))
 
     def _open_prompt_editor(self, mode):
         mode = "agent" if str(mode).lower() == "agent" else "build"
@@ -526,6 +530,8 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
                 active, str(cfg.get("api_key") or "")))
             self.system_prompt_row.set_text(str(cfg.get("system_prompt") or ""))
             self._sync_prompt_overrides()
+            for key, row in self.capability_rows.items():
+                row.set_active(self._config_enabled(cfg, key))
             for row, key in ((self.temperature_row, "temperature"),
                              (self.top_p_row, "top_p"),
                              (self.top_k_row, "top_k"),
@@ -610,17 +616,17 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
         options = info.get("options") or {}
         self.api_key_row.set_visible(bool(info.get("api_key")))
         self.api_key_row.set_title(
-            str(info.get("api_key_label") or "API Key"))
+            str(info.get("api_key_label") or _("API Key")))
         self.api_key_row.set_tooltip_text(str(
             info.get("api_key_tooltip")
-            or "The API key for the selected provider. Stored securely in "
-               "the operating-system keyring."))
+            or _("The API key for the selected provider. Stored securely in "
+               "the operating-system keyring.")))
         self.top_k_row.set_visible(bool(options.get("top_k", False)))
         self.num_predict_row.set_visible(
             bool(options.get("max_tokens", True)))
-        self.url_row.set_title(str(info.get("url_label") or "Server URL"))
+        self.url_row.set_title(str(info.get("url_label") or _("Server URL")))
         self.url_row.set_tooltip_text(str(
-            info.get("url_tooltip") or "The address of the AI server"))
+            info.get("url_tooltip") or _("The address of the AI server")))
         self._sync_model_option_widgets()
 
     def _sync_model_option_widgets(self):
@@ -874,6 +880,8 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
         cfg["retry_max_delay"] = round(
             float(self.retry_max_delay_row.get_value()), 2)
         cfg["retry_on"] = self.retry_on_row.get_text().strip()
+        for key, row in self.capability_rows.items():
+            cfg[key] = bool(row.get_active())
         # Return a snapshot, never the live dict: the save handler owns the
         # live one and must not have it mutated out from under it mid-write.
         snapshot = copy.deepcopy(cfg)
@@ -911,8 +919,8 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
         from isoxya.ai.client import list_model_catalog
 
         if not self.url_row.get_text().strip():
-            self._show_error("No Server URL",
-                             "Enter the address of the AI server first.")
+            self._show_error(_("No Server URL"),
+                             _("Enter the address of the AI server first."))
             return
 
         # A key typed just before this click may still be waiting for the
@@ -925,11 +933,11 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
                             for name in info.get("api_key_env") or [])):
             label = str(info.get("label") or "provider")
             self._show_error(
-                "No API Key",
-                f"Enter the {label} API key first.")
+                _("No API Key"),
+                _('Enter the {label} API key first.').format(label=(label)))
             return
         button.set_sensitive(False)
-        button.set_label("Fetching…")
+        button.set_label(_("Fetching…"))
         generation = self._model_generation
 
         def work():
@@ -945,11 +953,11 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
 
     def _finish_fetch(self, models, error, button, generation=None):
         button.set_sensitive(True)
-        button.set_label("Fetch Models")
+        button.set_label(_("Fetch Models"))
         if generation is not None and generation != self._model_generation:
             return False
         if error:
-            self._show_error("Could Not Fetch Models", error)
+            self._show_error(_("Could Not Fetch Models"), error)
             return False
         first = ""
         for item in models or []:
@@ -961,8 +969,8 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
                 break
         if not first:
             self._show_error(
-                "No Models Found",
-                f"{self.url_row.get_text().strip()} did not report any models.")
+                _("No Models Found"),
+                _('{strip} did not report any models.').format(strip=(self.url_row.get_text().strip())))
             return False
         current = self._selected_model()
         self._set_model_choices(models, current or first)
@@ -973,7 +981,7 @@ class AISettingsDialog(AIProviderKeyMixin, Adw.Window):
             getattr(self, "parent_window", None) or self, body, heading=heading)
         dialog = Adw.MessageDialog(transient_for=self._transient_for(),
                                    heading=heading, body=body)
-        dialog.add_response("ok", "OK")
+        dialog.add_response("ok", _("OK"))
         dialog.set_default_response("ok")
         dialog.set_close_response("ok")
         dialog.present()

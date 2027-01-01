@@ -5,76 +5,77 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType, save_to,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Run_Shell_Command_Script", "Scripting",
-        "Run a local command or script and save its standard output as text. "
+        N_("Run a local command or script and save its standard output as text. "
         "Commands run as an argument list by default, or through the system "
         "shell when Use Shell is enabled; a timeout or Stop kills the whole "
-        "process group.",
+        "process group."),
         (
-            Param("command", "Shell Command / Script", ParamType.CODE,
+            Param("command", N_("Shell Command / Script"), ParamType.CODE,
                   placeholder="python3 script.py", danger=True,
-                  help="With Use Shell off, the text is split into an "
+                  help=N_("With Use Shell off, the text is split into an "
                        "argument list with shell-style quoting, so pipes and "
                        "redirection are passed as literal arguments. With Use "
                        "Shell on, it goes to the system shell and gains "
                        "pipes, redirection, globbing, and expansion. The "
                        "whole setting may be an @variable holding the command "
-                       "text."),
-            Param("shell", "Use Shell", ParamType.BOOLEAN,
+                       "text.")),
+            Param("shell", N_("Use Shell"), ParamType.BOOLEAN,
                   required=False, default=False, danger=True,
-                  help="False splits the command into an argument list and "
+                  help=N_("False splits the command into an argument list and "
                        "runs it directly, so shell metacharacters are "
                        "literal. True runs the command through the system "
                        "shell, enabling pipes, redirection, globbing, and "
                        "shell expansion. Enable only for commands that need "
-                       "shell syntax."),
-            Param("cwd", "Working Directory", ParamType.DISK_PATH,
+                       "shell syntax.")),
+            Param("cwd", N_("Working Directory"), ParamType.DISK_PATH,
                   required=False, default="", placeholder="~/projects/my-app",
-                  help="Working directory for the process. Empty uses the "
+                  help=N_("Working directory for the process. Empty uses the "
                        "app's working directory; '~' is expanded and a "
                        "relative path resolves from the app's working "
                        "directory. A missing directory makes the command fail "
-                       "to start."),
-            Param("env", "Extra Environment (JSON)", ParamType.JSON,
+                       "to start.")),
+            Param("env", N_("Extra Environment (JSON)"), ParamType.JSON,
                   required=False, default="",
                   placeholder='{"API_BASE": "https://example.test"}',
-                  help="JSON object of variables merged into the inherited "
+                  help=N_("JSON object of variables merged into the inherited "
                        "environment; values are converted to strings and null "
                        "becomes an empty string. Use {} or leave empty to "
-                       "inherit the environment unchanged."),
-            Param("stdin", "Standard Input", ParamType.MULTILINE,
+                       "inherit the environment unchanged.")),
+            Param("stdin", N_("Standard Input"), ParamType.MULTILINE,
                   required=False, default="",
                   placeholder="Ada Lovelace\n42",
-                  help="Text written to the command's standard input; leave "
+                  help=N_("Text written to the command's standard input; leave "
                        "empty to give it an immediate end of input. The whole "
-                       "setting may be an @variable that holds the text."),
-            Param("timeout", "Timeout (seconds)", ParamType.NUMBER,
+                       "setting may be an @variable that holds the text.")),
+            Param("timeout", N_("Timeout (seconds)"), ParamType.NUMBER,
                   required=False, default=30.0, placeholder="30",
-                  help="Seconds before the process group is stopped and the "
+                  help=N_("Seconds before the process group is stopped and the "
                        "action fails; 0 waits indefinitely and empty falls "
                        "back to 30. The timer starts after the command "
-                       "starts. Default 30."),
-            save_to("Save output into variable name", accepts=(str,),
+                       "starts. Default 30.")),
+            save_to(N_("Save output into variable name"), accepts=(str,),
                      default="shell_output"),
-            Param("save_stderr", "Save stderr into variable name",
+            Param("save_stderr", N_("Save stderr into variable name"),
                   ParamType.VARIABLE, required=False, default="",
                   accepts=(str,),
-                  help="Variable name, without @, that receives stderr as "
+                  help=N_("Variable name, without @, that receives stderr as "
                        "text. Leave empty to discard stderr unless the "
                        "command exits non-zero, when it is included in the "
-                       "warning."),
-            Param("save_exit_code", "Save exit code into variable name",
+                       "warning.")),
+            Param("save_exit_code", N_("Save exit code into variable name"),
                   ParamType.VARIABLE, required=False, default="",
                   accepts=(int,),
-                  help="Variable name, without @, that receives the integer "
+                  help=N_("Variable name, without @, that receives the integer "
                        "exit code. Leave empty to discard the code; a "
-                       "non-zero exit still logs a warning."),
+                       "non-zero exit still logs a warning.")),
         ),
-        catalog_summary="Run a local shell command and capture stdout",
+        catalog_summary=N_("Run a local shell command and capture stdout"),
         danger=True,
-        notes="Writes trimmed stdout to 'shell_output' by default; stderr and "
+        notes=N_("Writes trimmed stdout to 'shell_output' by default; stderr and "
               "the integer exit code are saved only when their variable names "
               "are set. A non-zero exit code only logs a warning and does not "
               "fail the action, while a timeout raises an error and Stop "
@@ -82,7 +83,7 @@ SPEC = ActionSpec(
               "with the app user's permissions and environment plus any extra "
               "variables, so treat it as arbitrary code execution with no "
               "sandbox. Commands with side effects may be unsafe to repeat; "
-              "check the exit code before retrying.",
+              "check the exit code before retrying."),
     )
 
 import json

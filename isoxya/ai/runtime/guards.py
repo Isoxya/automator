@@ -130,6 +130,10 @@ class GuardState:
     transient_noted: bool = False
     transient_note_at: int = -1
 
+    batch_read_streak: int = 0
+    batch_read_note_at: int = -1
+    batch_thought_streak: int = 0
+
     retry_counters: dict = field(default_factory=dict)
 
     def copy(self):
@@ -164,6 +168,9 @@ class GuardState:
             "transient_failures": self.transient_failures,
             "transient_noted": self.transient_noted,
             "transient_note_at": self.transient_note_at,
+            "batch_read_streak": self.batch_read_streak,
+            "batch_read_note_at": self.batch_read_note_at,
+            "batch_thought_streak": self.batch_thought_streak,
             "retry_counters": dict(self.retry_counters or {}),
         }
 
@@ -220,6 +227,11 @@ class GuardState:
             transient_failures=max(0, _int(data.get("transient_failures"))),
             transient_noted=transient_noted,
             transient_note_at=max(-1, transient_note_at),
+            batch_read_streak=max(0, _int(data.get("batch_read_streak"))),
+            batch_read_note_at=max(
+                -1, _int(data.get("batch_read_note_at"), -1)),
+            batch_thought_streak=max(
+                0, _int(data.get("batch_thought_streak"))),
             retry_counters={
                 _text(key): max(0, _int(value))
                 for key, value in counters.items()

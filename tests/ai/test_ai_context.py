@@ -5,7 +5,11 @@ import unittest
 from unittest import mock
 
 from isoxya.ai import context
-from isoxya.ai.client import build_agent_messages
+from isoxya.ai.client import (
+    TOOL_RESULT_AGING_MIN_TOKENS, build_agent_messages,
+)
+from isoxya.ai.config import DEFAULT_AI_CONFIG, normalize_config
+from isoxya.projects.core.chat import _validate_chat
 
 
 class ContextWindowTest(unittest.TestCase):
@@ -90,6 +94,145 @@ class SplitForCompactionTest(unittest.TestCase):
 
     def test_an_empty_conversation_has_nothing_to_split(self):
         self.assertEqual(context.split_for_compaction([], 100), ([], []))
+
+
+class CompactionBudgetTest(unittest.TestCase):
+    def test_a_large_window_uses_the_absolute_compaction_budget(self):
+        self.assertEqual(context.DEFAULT_COMPACT_AFTER_TOKENS, 40_000)
+        self.assertEqual(DEFAULT_AI_CONFIG["compact_after_tokens"], 40_000)
+        self.assertEqual(DEFAULT_AI_CONFIG["tool_result_context_tokens"], 16_000)
+        defaults = normalize_config({})
+        self.assertEqual(defaults["compact_after_tokens"], 40_000)
+        self.assertEqual(defaults["tool_result_context_tokens"], 16_000)
+        config = {
+            "model": "large",
+            "model_metadata": {"large": {"context_window": 1_048_576}},
+        }
+        self.assertEqual(context.auto_compact_threshold(config), 40_000)
+        config["compact_after_tokens"] = 50_000
+        self.assertEqual(context.auto_compact_threshold(config), 50_000)
+
+    def test_a_small_window_still_uses_the_window_fraction(self):
+        config = {
+            "model": "small",
+            "model_metadata": {"small": {"context_window": 10_000}},
+        }
+        self.assertEqual(context.auto_compact_threshold(config), 8_000)
+
+    def test_a_long_turn_without_a_new_user_message_does_not_keep_old_history(self):
+        chat = [
+            {"role": "user", "content": "start"},
+            {"role": "assistant", "content": "A" * 9000},
+            {"role": "tool", "name": "inspect", "content": "recent result",
+             "status": "done"},
+        ]
+        older, recent = context.split_for_compaction(chat, keep_tokens=500)
+        self.assertEqual([entry["content"] for entry in older],
+                         ["start", "A" * 9000])
+        self.assertEqual([entry["content"] for entry in recent],
+                         ["recent result"])
+
+    def test_the_split_keeps_a_tool_batch_together(self):
+        chat = [
+            {"role": "user", "content": "start"},
+            {"role": "assistant", "content": "A" * 6000},
+            {"role": "tool", "id": "one", "name": "inspect",
+             "arguments": {"kind": "x"}, "content": "a" * 900,
+             "status": "done", "batch": "b"},
+            {"role": "tool", "id": "two", "name": "inspect",
+             "arguments": {"kind": "y"}, "content": "b" * 900,
+             "status": "done", "batch": "b"},
+        ]
+        first = context.message_tokens(chat[2])
+        second = context.message_tokens(chat[3])
+        older, recent = context.split_for_compaction(
+            chat, keep_tokens=second + max(1, first // 2))
+        self.assertEqual(len(older), 2)
+        self.assertEqual([entry["id"] for entry in recent], ["one", "two"])
+
+
+class ToolResultAgingTest(unittest.TestCase):
+    def _tool_chat(self, count=5):
+        return [{
+            "role": "tool",
+            "id": f"call_{index}",
+            "name": "inspect",
+            "arguments": {"kind": "action", "id": index},
+            "content": f"{index}:" + "x" * 1997,
+            "status": "done",
+        } for index in range(count)]
+
+    def test_old_large_tool_results_are_abbreviated_for_the_model_only(self):
+        chat = self._tool_chat()
+        messages = build_agent_messages(chat, tool_result_tokens=500)
+        results = [
+            message for message in messages if message.get("role") == "tool"
+        ]
+        self.assertEqual(len(results), 5)
+        self.assertTrue(results[-1]["content"].startswith("4:"))
+        self.assertIn("Earlier inspect result omitted", results[0]["content"])
+        for entry in chat:
+            self.assertIn("x" * 100, entry["content"])
+
+    def test_a_newer_plan_is_protected_from_aging(self):
+        chat = [{
+            "role": "tool",
+            "id": "plan",
+            "name": "update_plan",
+            "arguments": {"goal": "keep me"},
+            "content": "PLAN:" + "p" * 1600,
+            "status": "done",
+        }] + self._tool_chat(4)
+        messages = build_agent_messages(chat, tool_result_tokens=500)
+        plan = next(
+            message for message in messages
+            if message.get("role") == "tool"
+            and message.get("tool_name") == "update_plan")
+        self.assertTrue(plan["content"].startswith("PLAN:" + "p" * 100))
+
+    def test_a_result_below_the_minimum_is_kept_even_when_over_budget(self):
+        self.assertEqual(TOOL_RESULT_AGING_MIN_TOKENS, 512)
+        chat = self._tool_chat(5)
+        chat[0]["content"] = "0:" + "s" * 1497
+        messages = build_agent_messages(chat, tool_result_tokens=500)
+        results = [
+            message for message in messages if message.get("role") == "tool"
+        ]
+        self.assertTrue(results[0]["content"].startswith("0:"))
+        self.assertIn("Earlier inspect result omitted", results[1]["content"])
+
+    def test_a_small_tool_history_is_left_unchanged(self):
+        messages = build_agent_messages(
+            self._tool_chat(2), tool_result_tokens=700)
+        results = [
+            message for message in messages if message.get("role") == "tool"
+        ]
+        self.assertTrue(all(not result["content"].startswith("[Earlier")
+                            for result in results))
+
+    def test_trailing_context_follows_the_stable_system_prefix(self):
+        messages = build_agent_messages(
+            [{"role": "user", "content": "do it"}],
+            "STATIC PROMPT",
+            trailing_context="CURRENT CONTEXT")
+        self.assertEqual(messages[0], {
+            "role": "system", "content": "STATIC PROMPT"})
+        self.assertEqual(messages[-1], {
+            "role": "user", "content": "CURRENT CONTEXT"})
+
+    def test_usage_survives_chat_validation(self):
+        chat = _validate_chat([{
+            "role": "assistant",
+            "content": "done",
+            "usage": {
+                "input": 20,
+                "output": 5,
+                "cached": 12,
+                "ignored": "value",
+            },
+        }])
+        self.assertEqual(chat[0]["usage"], {
+            "input": 20, "output": 5, "cached": 12})
 
 
 class TranscriptTest(unittest.TestCase):

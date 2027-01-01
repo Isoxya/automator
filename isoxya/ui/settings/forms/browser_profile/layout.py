@@ -4,6 +4,7 @@
 import copy
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -110,8 +111,8 @@ class BrowserProfileLayoutMixin:
 
         self.set_default_size(560, 640)
         self.set_title(title or (
-            "Configure" if mode == self.MODE_PROJECT
-            else "Preferences"))
+            _("Configure") if mode == self.MODE_PROJECT
+            else _("Preferences")))
 
         toolbar_view = Adw.ToolbarView()
         self.set_content(toolbar_view)
@@ -138,15 +139,15 @@ class BrowserProfileLayoutMixin:
         self.subflow_inputs_group = None
         if self.mode == self.MODE_PROJECT:
             project_group = Adw.PreferencesGroup()
-            project_group.set_title("Subflow" if self.is_subflow else "Project")
+            project_group.set_title(_("Subflow") if self.is_subflow else _("Project"))
             project_group.set_description(
-                "Name and description for this subflow."
+                _("Name and description for this subflow.")
                 if self.is_subflow
-                else "Name and protection for the open project.")
+                else _("Name and protection for the open project."))
             self.project_group = project_group
 
             name_row = Adw.EntryRow()
-            name_row.set_title("Name")
+            name_row.set_title(_("Name"))
             name_row.set_text(project_name or "")
             name_row.set_show_apply_button(True)
             name_row.connect("apply", self.on_name_applied)
@@ -161,10 +162,10 @@ class BrowserProfileLayoutMixin:
                 self._build_subflow_description_row(project_group)
 
             lock_row = Adw.SwitchRow()
-            lock_row.set_title("Lock Editing")
+            lock_row.set_title(_("Lock Editing"))
             lock_row.set_subtitle(
-                "Actions and variables become read-only, so a working automation "
-                "cannot be damaged by a stray click, drag or delete.")
+                _("Actions and variables become read-only, so a working automation "
+                "cannot be damaged by a stray click, drag or delete."))
             lock_row.set_active(self._project_locked)
             lock_row.connect("notify::active", self.on_lock_switch_toggled)
             self.lock_switch = lock_row
@@ -180,10 +181,10 @@ class BrowserProfileLayoutMixin:
         # use the built-in browser now; only its profile and the default
         # locator method remain user choices.
         browser_group = Adw.PreferencesGroup()
-        browser_group.set_title("Browser")
+        browser_group.set_title(_("Browser"))
         browser_group.set_description(
-            "Uses Isoxya's built-in browser. Each profile keeps its own "
-            "cookies and site data.")
+            _("Uses Isoxya's built-in browser. Each profile keeps its own "
+            "cookies and site data."))
         self.browser_group = browser_group
 
         # The browser selector is not user-facing: the built-in browser is the
@@ -198,18 +199,18 @@ class BrowserProfileLayoutMixin:
         browser_labels = [item["label"] for item in self.available_browsers]
         self.browser_model = Gtk.StringList.new(browser_labels)
         self.browser_dropdown = Adw.ComboRow()
-        self.browser_dropdown.set_title("Browser")
+        self.browser_dropdown.set_title(_("Browser"))
         self.browser_dropdown.set_model(self.browser_model)
         self.browser_dropdown.set_selected(0)
         self.browser_dropdown.connect(
             "notify::selected", self.on_browser_row_changed)
 
-        self.profile_model = Gtk.StringList.new(["Default"])
+        self.profile_model = Gtk.StringList.new([_("Default")])
         self.profile_dropdown = Adw.ComboRow()
-        self.profile_dropdown.set_title("Profile")
+        self.profile_dropdown.set_title(_("Profile"))
         self.profile_dropdown.set_subtitle(
-            "Cookies and site data are kept separately for each profile. "
-            "Incognito is never saved.")
+            _("Cookies and site data are kept separately for each profile. "
+            "Incognito is never saved."))
         self.profile_dropdown.set_use_subtitle(True)
         self.profile_dropdown.set_model(self.profile_model)
         self.profile_dropdown.connect(
@@ -217,20 +218,20 @@ class BrowserProfileLayoutMixin:
         if self.mode == self.MODE_PROJECT and not self.is_subflow:
             self.browser_group.add(self.profile_dropdown)
             resolution_row = Adw.EntryRow()
-            resolution_row.set_title("Project Resolution")
+            resolution_row.set_title(_("Project Resolution"))
             resolution_row.set_text(project_resolution_label(self.config_dict))
             resolution_row.set_show_apply_button(True)
             resolution_row.set_tooltip_text(
-                "Width × Height in pixels for the fixed browser viewport and "
-                "coordinate actions. Press Enter or Apply to change it.")
+                _("Width × Height in pixels for the fixed browser viewport and "
+                "coordinate actions. Press Enter or Apply to change it."))
             resolution_row.connect("apply", self.on_resolution_applied)
             self.resolution_row = resolution_row
             self.browser_group.add(resolution_row)
 
         selector_row = Adw.ComboRow()
-        selector_row.set_title("Default Selector")
+        selector_row.set_title(_("Default Selector"))
         selector_row.set_subtitle(
-            "Locator method actions use when they do not choose one")
+            _("Locator method actions use when they do not choose one"))
         self.selectors_list = list(DEFAULT_SELECTORS)
         self.selector_model = Gtk.StringList.new(self.selectors_list)
         self.selector_dropdown = selector_row
@@ -249,9 +250,9 @@ class BrowserProfileLayoutMixin:
             # tab can choose a profile in the "When Called" group instead.
             # Keep only the selector that those actions use.
             selector_group = Adw.PreferencesGroup()
-            selector_group.set_title("Action Defaults")
+            selector_group.set_title(_("Action Defaults"))
             selector_group.set_description(
-                "How elements are located by default inside this subflow.")
+                _("How elements are located by default inside this subflow."))
             selector_group.add(selector_row)
             self.selector_group = selector_group
         elif self.mode == self.MODE_PROJECT:
@@ -262,32 +263,32 @@ class BrowserProfileLayoutMixin:
         # keep the common controls short while leaving every retry or restart
         # limit one click away.
         behavior_group = Adw.PreferencesGroup()
-        behavior_group.set_title("Run Behavior")
+        behavior_group.set_title(_("Run Behavior"))
         behavior_group.set_description(
-            "Expand a row to choose what happens after a run fails or "
-            "succeeds.")
+            _("Expand a row to choose what happens after a run fails or "
+            "succeeds."))
         self.behavior_group = behavior_group
 
         failure_expander = Adw.ExpanderRow()
-        failure_expander.set_title("When a Run Fails")
+        failure_expander.set_title(_("When a Run Fails"))
         self.failure_expander = failure_expander
         behavior_group.add(failure_expander)
 
         success_expander = Adw.ExpanderRow()
-        success_expander.set_title("When a Run Succeeds")
+        success_expander.set_title(_("When a Run Succeeds"))
         self.success_expander = success_expander
         behavior_group.add(success_expander)
 
         notifications_group = Adw.PreferencesGroup()
-        notifications_group.set_title("Notifications")
+        notifications_group.set_title(_("Notifications"))
         notifications_group.set_description(
-            "Desktop notices and sounds for this project's runs.")
+            _("Desktop notices and sounds for this project's runs."))
         self.notifications_group = notifications_group
 
         failure_row = Adw.ComboRow()
-        failure_row.set_title("Behavior")
+        failure_row.set_title(_("Behavior"))
         failure_row.set_subtitle(
-            "Ask, end the run, skip the action, or restart the run")
+            _("Ask, end the run, skip the action, or restart the run"))
         failure_row.set_use_subtitle(True)
         self.failure_values = list(FAILURE_BEHAVIORS)
         self.failure_model = Gtk.StringList.new(
@@ -308,14 +309,14 @@ class BrowserProfileLayoutMixin:
 
         retry_row = Adw.SpinRow.new_with_range(0, MAX_FAILURE_RETRIES, 1)
         retry_row.set_digits(0)
-        retry_row.set_title("Maximum Retries")
+        retry_row.set_title(_("Maximum Retries"))
         retry_row.set_subtitle(
-            "How many times to restart the run before ending; 0 means "
-            "unlimited")
+            _("How many times to restart the run before ending; 0 means "
+            "unlimited"))
         retry_row.set_tooltip_text(
-            "A restart repeats the whole workflow, so actions must be "
+            _("A restart repeats the whole workflow, so actions must be "
             "safe to run more than once. Action-level Retry Unsafe "
-            "Actions still applies.")
+            "Actions still applies."))
         retry_row.set_value(failure_max_retries(self.config_dict))
         retry_row.connect("notify::value", self._on_setting_changed)
         self.failure_retry_count_row = retry_row
@@ -324,10 +325,10 @@ class BrowserProfileLayoutMixin:
         window_row = Adw.SpinRow.new_with_range(
             0, MAX_FAILURE_RETRY_WINDOW, 5)
         window_row.set_digits(0)
-        window_row.set_title("Retry Window (seconds)")
+        window_row.set_title(_("Retry Window (seconds)"))
         window_row.set_subtitle(
-            "How long after the first failure an automatic restart is "
-            "allowed; 0 means no time limit")
+            _("How long after the first failure an automatic restart is "
+            "allowed; 0 means no time limit"))
         window_row.set_value(failure_retry_window(self.config_dict))
         window_row.connect("notify::value", self._on_setting_changed)
         self.failure_retry_window_row = window_row
@@ -338,11 +339,11 @@ class BrowserProfileLayoutMixin:
             # for Retry or Skip before it ends.  The editor always waits.
             wait_row = Adw.SpinRow.new_with_range(0, MAX_FAILURE_WAIT, 5)
             wait_row.set_digits(0)
-            wait_row.set_title("Wait for a Decision (seconds)")
+            wait_row.set_title(_("Wait for a Decision (seconds)"))
             wait_row.set_subtitle(
-                "How long a run started from the project manager waits for "
+                _("How long a run started from the project manager waits for "
                 "Retry or Skip before it ends as failed; 0 waits until you "
-                "decide")
+                "decide"))
             wait_row.set_value(failure_wait(self.config_dict))
             wait_row.connect("notify::value", self._on_setting_changed)
             self.failure_wait_row = wait_row
@@ -351,9 +352,9 @@ class BrowserProfileLayoutMixin:
         self._sync_failure_retry_sensitivity()
 
         success_row = Adw.ComboRow()
-        success_row.set_title("Behavior")
+        success_row.set_title(_("Behavior"))
         success_row.set_subtitle(
-            "End the run or restart it automatically")
+            _("End the run or restart it automatically"))
         success_row.set_use_subtitle(True)
         self.success_values = list(SUCCESS_BEHAVIORS)
         self.success_model = Gtk.StringList.new(
@@ -375,13 +376,13 @@ class BrowserProfileLayoutMixin:
         restart_row = Adw.SpinRow.new_with_range(
             0, MAX_SUCCESS_RESTARTS, 1)
         restart_row.set_digits(0)
-        restart_row.set_title("Maximum Restarts")
+        restart_row.set_title(_("Maximum Restarts"))
         restart_row.set_subtitle(
-            "How many times to restart after success before ending; "
-            "0 means unlimited")
+            _("How many times to restart after success before ending; "
+            "0 means unlimited"))
         restart_row.set_tooltip_text(
-            "Unlimited restarts can repeat actions that are not safe to "
-            "run more than once.")
+            _("Unlimited restarts can repeat actions that are not safe to "
+            "run more than once."))
         restart_row.set_value(success_max_restarts(self.config_dict))
         restart_row.connect("notify::value", self._on_setting_changed)
         self.success_restart_count_row = restart_row
@@ -390,10 +391,10 @@ class BrowserProfileLayoutMixin:
         restart_window_row = Adw.SpinRow.new_with_range(
             0, MAX_SUCCESS_RESTART_WINDOW, 5)
         restart_window_row.set_digits(0)
-        restart_window_row.set_title("Restart Window (seconds)")
+        restart_window_row.set_title(_("Restart Window (seconds)"))
         restart_window_row.set_subtitle(
-            "How long after the first restart an automatic restart is "
-            "allowed; 0 means no time limit")
+            _("How long after the first restart an automatic restart is "
+            "allowed; 0 means no time limit"))
         restart_window_row.set_value(
             success_restart_window(self.config_dict))
         restart_window_row.connect(
@@ -403,9 +404,9 @@ class BrowserProfileLayoutMixin:
         self._sync_success_restart_sensitivity()
 
         notify_success_row = Adw.SwitchRow()
-        notify_success_row.set_title("Notify on Success")
+        notify_success_row.set_title(_("Notify on Success"))
         notify_success_row.set_subtitle(
-            "Play a notification and sound when a run succeeds")
+            _("Play a notification and sound when a run succeeds"))
         notify_success_row.set_active(
             notify_on_success(self.config_dict))
         notify_success_row.connect(
@@ -414,9 +415,9 @@ class BrowserProfileLayoutMixin:
         notifications_group.add(notify_success_row)
 
         notify_failure_row = Adw.SwitchRow()
-        notify_failure_row.set_title("Notify on Failure")
+        notify_failure_row.set_title(_("Notify on Failure"))
         notify_failure_row.set_subtitle(
-            "Play a notification and sound when a run fails")
+            _("Play a notification and sound when a run fails"))
         notify_failure_row.set_active(
             notify_on_failure(self.config_dict))
         notify_failure_row.connect(
@@ -441,17 +442,17 @@ class BrowserProfileLayoutMixin:
         self.execution_group = None
         if self.mode == self.MODE_APP:
             execution_group = Adw.PreferencesGroup()
-            execution_group.set_title("Execution")
+            execution_group.set_title(_("Execution"))
             execution_group.set_description(
-                "Safety and recovery options for long-running workflows. "
-                "These apply to every project. 0 means unlimited.")
+                _("Safety and recovery options for long-running workflows. "
+                "These apply to every project. 0 means unlimited."))
             self.execution_group = execution_group
 
             self.max_loop_row = Adw.SpinRow.new_with_range(0, 1000000, 1000)
             self.max_loop_row.set_digits(0)
-            self.max_loop_row.set_title("Maximum Loop Iterations")
+            self.max_loop_row.set_title(_("Maximum Loop Iterations"))
             self.max_loop_row.set_subtitle(
-                "Stops Repeat, While, and For Each loops that run too long")
+                _("Stops Repeat, While, and For Each loops that run too long"))
             try:
                 self.max_loop_row.set_value(int(
                     self.config_dict.get("max_loop_iterations", 10000)))
@@ -463,10 +464,10 @@ class BrowserProfileLayoutMixin:
 
             self.run_timeout_row = Adw.SpinRow.new_with_range(0, 86400, 60)
             self.run_timeout_row.set_digits(0)
-            self.run_timeout_row.set_title("Run Timeout (seconds)")
+            self.run_timeout_row.set_title(_("Run Timeout (seconds)"))
             self.run_timeout_row.set_subtitle(
-                "Stops a run that exceeds this many seconds; 0 means no "
-                "deadline")
+                _("Stops a run that exceeds this many seconds; 0 means no "
+                "deadline"))
             try:
                 self.run_timeout_row.set_value(int(
                     self.config_dict.get("run_timeout", 0)))
@@ -477,11 +478,11 @@ class BrowserProfileLayoutMixin:
             execution_group.add(self.run_timeout_row)
 
             journal_row = Adw.SwitchRow()
-            journal_row.set_title("Save Run Journal")
+            journal_row.set_title(_("Save Run Journal"))
             journal_row.set_subtitle(
-                "Allow resuming after a crash. Off by default; journals are "
+                _("Allow resuming after a crash. Off by default; journals are "
                 "written after every completed action and can contain "
-                "variable values, including secrets.")
+                "variable values, including secrets."))
             self.run_journal_row = journal_row
             journal_row.set_active(bool(
                 self.config_dict.get("run_journal", False)))
@@ -489,11 +490,11 @@ class BrowserProfileLayoutMixin:
             execution_group.add(journal_row)
 
             self.failure_snapshots_row = Adw.SwitchRow()
-            self.failure_snapshots_row.set_title("Capture Failure Snapshot")
+            self.failure_snapshots_row.set_title(_("Capture Failure Snapshot"))
             self.failure_snapshots_row.set_subtitle(
-                "Save a screenshot and page HTML with the run report when an "
+                _("Save a screenshot and page HTML with the run report when an "
                 "action fails. Off by default; snapshots can contain "
-                "secrets.")
+                "secrets."))
             self.failure_snapshots_row.set_active(bool(
                 self.config_dict.get("failure_snapshots", False)))
             self.failure_snapshots_row.connect(
@@ -503,12 +504,12 @@ class BrowserProfileLayoutMixin:
 
         if self.mode == self.MODE_APP:
             getting_group = Adw.PreferencesGroup()
-            getting_group.set_title("Getting Started")
+            getting_group.set_title(_("Getting Started"))
             tour_row = Adw.SwitchRow()
-            tour_row.set_title("Interface Tour")
+            tour_row.set_title(_("Interface Tour"))
             tour_row.set_subtitle(
-                "Guide me through the project manager, editor and settings. "
-                "Turns itself off when the tour is finished.")
+                _("Guide me through the project manager, editor and settings. "
+                "Turns itself off when the tour is finished."))
             self._tour_syncing = True
             tour_row.set_active(not onboarding_done())
             self._tour_syncing = False
@@ -520,16 +521,16 @@ class BrowserProfileLayoutMixin:
 
         if self.mode == self.MODE_APP and self.ui_config is not None:
             variables_group = Adw.PreferencesGroup()
-            variables_group.set_title("Variables")
+            variables_group.set_title(_("Variables"))
             variables_group.set_description(
-                "Applies to every project; the open project is not changed.")
+                _("Applies to every project; the open project is not changed."))
             self.variables_group = variables_group
 
             thumbnail_row = Adw.SwitchRow()
-            thumbnail_row.set_title("Show File and Folder Thumbnails")
+            thumbnail_row.set_title(_("Show File and Folder Thumbnails"))
             thumbnail_row.set_subtitle(
-                "Show preview images and file-type icons beside file and "
-                "folder variables in the variables sidebar.")
+                _("Show preview images and file-type icons beside file and "
+                "folder variables in the variables sidebar."))
             thumbnail_row.set_active(bool(self.ui_config.get(
                 "show_variable_thumbnails",
                 DEFAULT_UI_PREFERENCES["show_variable_thumbnails"])))
@@ -540,17 +541,17 @@ class BrowserProfileLayoutMixin:
             page.add(variables_group)
 
             debug_group = Adw.PreferencesGroup()
-            debug_group.set_title("Debugging")
+            debug_group.set_title(_("Debugging"))
             debug_group.set_description(
-                "Applies to every project; the open project is not changed.")
+                _("Applies to every project; the open project is not changed."))
             self.debug_group = debug_group
 
             debug_row = Adw.SwitchRow()
-            debug_row.set_title("Debug Options")
+            debug_row.set_title(_("Debug Options"))
             debug_row.set_subtitle(
-                "Show breakpoint toggles, the paused-run step toolbar, and "
+                _("Show breakpoint toggles, the paused-run step toolbar, and "
                 "run reports. Turning this off hides them and stops writing "
-                "run reports.")
+                "run reports."))
             debug_row.set_active(bool(self.ui_config.get(
                 "debug_options", DEFAULT_UI_PREFERENCES["debug_options"])))
             debug_row.connect(
@@ -565,15 +566,15 @@ class BrowserProfileLayoutMixin:
             # Only the application-wide defaults can be reset; a single project
             # has no "reset" that would not also wipe the user's work.
             reset_group = Adw.PreferencesGroup()
-            reset_group.set_title("Reset")
+            reset_group.set_title(_("Reset"))
             self.reset_group = reset_group
 
             settings_row = Adw.ActionRow()
-            settings_row.set_title("Restore Default Settings")
+            settings_row.set_title(_("Restore Default Settings"))
             settings_row.set_subtitle(
-                "Resets AI, execution, recorder, and interface settings and "
-                "removes saved AI keys. Projects and profiles are kept.")
-            settings_btn = Gtk.Button(label="Restore")
+                _("Resets AI, execution, recorder, and interface settings and "
+                "removes saved AI keys. Projects and profiles are kept."))
+            settings_btn = Gtk.Button(label=_("Restore"))
             settings_btn.add_css_class("destructive-action")
             settings_btn.set_valign(Gtk.Align.CENTER)
             settings_btn.connect("clicked", self.on_reset_settings_clicked)
@@ -583,10 +584,10 @@ class BrowserProfileLayoutMixin:
             self.reset_settings_button = settings_btn
 
             reset_row = Adw.ActionRow()
-            reset_row.set_title("Reset Application to Defaults")
+            reset_row.set_title(_("Reset Application to Defaults"))
             reset_row.set_subtitle(
-                "Deletes all app data after saving a backup to Downloads.")
-            reset_btn = Gtk.Button(label="Reset")
+                _("Deletes all app data after saving a backup to Downloads."))
+            reset_btn = Gtk.Button(label=_("Reset"))
             reset_btn.add_css_class("destructive-action")
             reset_btn.set_valign(Gtk.Align.CENTER)
             reset_btn.connect("clicked", self.on_reset_clicked)
@@ -608,9 +609,9 @@ class BrowserProfileLayoutMixin:
     def _build_subflow_description_row(self, group):
         """A multi-line description editor for the open subflow."""
         row = Adw.ExpanderRow()
-        row.set_title("Description")
+        row.set_title(_("Description"))
         row.set_subtitle(
-            "Explain what this subflow does and when to call it.")
+            _("Explain what this subflow does and when to call it."))
         row.set_title_lines(1)
         row.set_subtitle_lines(2)
 
@@ -694,25 +695,25 @@ class BrowserProfileLayoutMixin:
     @staticmethod
     def _subflow_value_type(value):
         if isinstance(value, bool):
-            return "True or false"
+            return _("True or false")
         if isinstance(value, int):
-            return "Whole number"
+            return _("Whole number")
         if isinstance(value, float):
-            return "Decimal number"
+            return _("Decimal number")
         if isinstance(value, dict):
-            return "Dictionary"
+            return _("Dictionary")
         if isinstance(value, list):
-            return "List"
-        return "Text"
+            return _("List")
+        return _("Text")
 
     def _build_subflow_inputs_group(self):
         """Choose the variables a Call_Subflow block may set."""
         group = Adw.PreferencesGroup()
-        group.set_title("Subflow Inputs")
+        group.set_title(_("Subflow Inputs"))
         group.set_description(
-            "Choose which variables Call_Subflow can set. Unselected "
+            _("Choose which variables Call_Subflow can set. Unselected "
             "variables stay available inside the subflow but are not exposed "
-            "to the calling project.")
+            "to the calling project."))
 
         chosen = (set(self.subflow_variables)
                   if self.subflow_inputs is None
@@ -728,11 +729,11 @@ class BrowserProfileLayoutMixin:
             self.subflow_input_switches[str(name)] = row
 
             description_row = Adw.EntryRow()
-            description_row.set_title("Description")
+            description_row.set_title(_("Description"))
             description_row.set_text(
                 self.subflow_input_descriptions.get(str(name), ""))
             description_row.set_tooltip_text(
-                f"Describe the Call_Subflow argument \"{name}\".")
+                _('Describe the Call_Subflow argument "{name}".').format(name=(name)))
             description_row.set_show_apply_button(True)
             description_row.set_visible(str(name) in chosen)
             description_row.connect(
@@ -743,9 +744,9 @@ class BrowserProfileLayoutMixin:
             self.subflow_input_description_rows[str(name)] = description_row
 
         if not self.subflow_input_switches:
-            empty = Adw.ActionRow(title="No variables yet")
+            empty = Adw.ActionRow(title=_("No variables yet"))
             empty.set_subtitle(
-                "Add a variable in the Edit view to make it available here.")
+                _("Add a variable in the Edit view to make it available here."))
             empty.set_activatable(False)
             group.add(empty)
         return group

@@ -6,15 +6,15 @@ import time
 
 from gi.repository import GLib
 
-from isoxya.ai.agent.prompts import build_system_prompt
 from isoxya.ai.agent.tools.specs import tool_specs
 from isoxya.ai import retry as ai_retry
-from isoxya.ai.config import normalize_config, tool_calls_require_signatures
+from isoxya.ai.config import normalize_config
 from isoxya.app.helpers import start_daemon_thread
 from isoxya.secrets import redact_text
 
 from isoxya.ui.ai.common import prepare_calls_on_main
 from isoxya.ui.icons import Icon
+from isoxya.i18n import _
 
 
 
@@ -81,11 +81,11 @@ class AIResumeMixin:
         label = getattr(self, "ai_resume_label", None)
         icon = getattr(self, "ai_resume_icon", None)
         if kind == "retry":
-            text, icon_name = "Retry", Icon.REFRESH
-            tooltip = "Retry the AI after a failure"
+            text, icon_name = _("Retry"), Icon.REFRESH
+            tooltip = _("Retry the AI after a failure")
         else:
-            text, icon_name = "Continue", Icon.RUN
-            tooltip = "Continue where the AI stopped"
+            text, icon_name = _("Continue"), Icon.RUN
+            tooltip = _("Continue where the AI stopped")
         if label is not None:
             label.set_text(text)
         else:
@@ -212,7 +212,6 @@ class AIResumeMixin:
             return False
 
         from isoxya.ai.agent import loop as agent_module
-        from isoxya.ai import client as ai_module
 
         run_id = getattr(self, "_ai_run_id", 0) + 1
         self._ai_run_id = run_id
@@ -244,6 +243,7 @@ class AIResumeMixin:
         self._ai_checkpoint(force=True)
 
         config = normalize_config(getattr(self, "ai_config", None) or {})
+        config["prompt_cache_key"] = self._ai_prompt_cache_key(config)
         policy = self._ai_runtime_policy(config)
         trace = self._ai_new_trace(run_id)
         guard_state = (
@@ -289,11 +289,8 @@ class AIResumeMixin:
                             call, run_id, cancel, message=message)
                     except agent_module.AgentCancelled:
                         raise
-                provider_messages = ai_module.build_agent_messages(
-                    self.ai_chat,
-                    build_system_prompt(self, self._ai_mode()),
-                    unsigned_tool_results_as_text=(
-                        tool_calls_require_signatures(self.ai_config)))
+                provider_messages = self._ai_provider_messages(
+                    self.ai_chat, config=config)
                 tools = tool_specs(self._ai_mode())
                 run_context = self._ai_run_context(
                     run_id, self._ai_mode(), provider_messages, tools,
@@ -477,8 +474,9 @@ class AIResumeMixin:
                     self._ai_set_run_status("interrupted", error)
                     self._ai_retry_pending = True
                     self._set_ai_status(
-                        f"{explanation}\n\nRetrying in {delay:.1f}s "
-                        f"({retries + 1}/{policy.attempts})…")
+                        _("{explanation}\n\nRetrying in {delay:.1f}s ({attempt}/{attempts})…").format(
+                            explanation=explanation, delay=delay,
+                            attempt=retries + 1, attempts=policy.attempts))
                     GLib.timeout_add(
                         max(1, int(round(delay * 1000))),
                         self._ai_resume_interrupted)
@@ -489,31 +487,31 @@ class AIResumeMixin:
                     self._ai_retry_pending = False
                     run["retries"] = retries + 1
                     self._ai_set_run_status("error", error)
-                    hint = ("Press Retry to try again."
+                    hint = (_("Press Retry to try again.")
                             if retryable
-                            else "Fix the cause in AI Settings, then press "
-                                 "Retry.")
+                            else _("Fix the cause in AI Settings, then press "
+                                 "Retry."))
                     self._set_ai_status(
-                        f"{explanation}\n\n{hint}")
+                        _('{explanation}\n\n{hint}').format(explanation=(explanation), hint=(hint)))
             else:
                 self._ai_finalize_pending_tools(
-                    "cancelled", "The run was interrupted.")
+                    "cancelled", _("The run was interrupted."))
                 self.ai_run = None
                 self._set_ai_status(explanation)
         elif cancelled:
             self._ai_mark_assistant_complete(run_id)
-            self._ai_finalize_pending_tools("cancelled", "Stopped by user.")
+            self._ai_finalize_pending_tools("cancelled", _("Stopped by user."))
             self.ai_run = None
             self._ai_stopped_kind = "continue"
             # The queued messages stay in the conversation, but stopping
             # must not immediately start another run for them.
             self._ai_clear_pending_user_messages()
-            self._set_ai_status("The answer was stopped.")
+            self._set_ai_status(_("The answer was stopped."))
         else:
             self._ai_mark_assistant_complete(run_id)
             self._ai_finalize_pending_tools(
                 "cancelled",
-                "The run finished before this tool produced a result.")
+                _("The run finished before this tool produced a result."))
             content = ""
             if isinstance(result, dict):
                 content = str(result.get("content") or "").strip()
@@ -531,6 +529,7 @@ class AIResumeMixin:
                 )
                 self._ai_mark_assistant_complete(run_id)
             self._set_ai_status(None)
+        self._ai_attach_run_usage(result, run_id)
         if not self._ai_has_active_run():
             self._ai_clear_page_guard(run_id)
         self._ai_checkpoint(force=True)

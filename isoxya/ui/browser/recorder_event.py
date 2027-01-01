@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Turn a recorded page event into the action it describes."""
+from isoxya.i18n import _
 
 
 def recorded_point(data):
@@ -38,7 +39,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = f"Recorded left click at ({x}, {y})"
+            message = _('Recorded left click at ({x}, {y})').format(x=(x), y=(y))
         else:
             action_obj = {
                 "name": "Press_Element",
@@ -47,7 +48,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = f"Recorded click on {selector}"
+            message = _('Recorded click on {selector}').format(selector=(selector))
 
     elif ev_type == "type":
         val = data.get("value", "")
@@ -61,7 +62,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = "Recorded typing"
+            message = _("Recorded typing")
         else:
             action_obj = {
                 "name": "Type_Text",
@@ -71,7 +72,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = f"Recorded typing into {selector}"
+            message = _('Recorded typing into {selector}').format(selector=(selector))
 
     elif ev_type == "keytext":
         if not coordinate_mode:
@@ -86,7 +87,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
             "children": None,
             "collapsed": False
         }
-        message = "Recorded typing"
+        message = _("Recorded typing")
 
     elif ev_type == "keypress":
         key_name = data.get("key", "ENTER")
@@ -98,7 +99,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = f"Recorded key press ({key_name})"
+            message = _('Recorded key press ({key_name})').format(key_name=(key_name))
         else:
             action_obj = {
                 "name": "Press_Key",
@@ -108,7 +109,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = f"Recorded key press ({key_name}) on {selector}"
+            message = _('Recorded key press ({key_name}) on {selector}').format(key_name=(key_name), selector=(selector))
 
     elif ev_type in ("select", "check", "fileinput"):
         if coordinate_mode:
@@ -123,8 +124,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = (f"Recorded dropdown option selection on "
-                       f"{selector}")
+            message = (_('Recorded dropdown option selection on {selector}').format(selector=(selector)))
         elif ev_type == "check":
             action_obj = {
                 "name": "Check_Box",
@@ -133,7 +133,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = f"Recorded checkbox toggle on {selector}"
+            message = _('Recorded checkbox toggle on {selector}').format(selector=(selector))
         else:
             action_obj = {
                 "name": "Upload_File",
@@ -143,7 +143,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = f"Recorded file input on {selector}"
+            message = _('Recorded file input on {selector}').format(selector=(selector))
 
     elif ev_type == "scroll":
         sx = int(data.get("dx", 0))
@@ -157,7 +157,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
             "children": None,
             "collapsed": False
         }
-        message = f"Recorded scroll by ({sx}, {sy})"
+        message = _('Recorded scroll by ({sx}, {sy})').format(sx=(sx), sy=(sy))
 
     elif ev_type == "dblclick":
         if coordinate_mode:
@@ -170,7 +170,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
             "children": None,
             "collapsed": False
         }
-        message = f"Recorded double-click on {selector}"
+        message = _('Recorded double-click on {selector}').format(selector=(selector))
 
     elif ev_type == "contextmenu":
         if coordinate_mode:
@@ -185,7 +185,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = f"Recorded right click at ({x}, {y})"
+            message = _('Recorded right click at ({x}, {y})').format(x=(x), y=(y))
         else:
             action_obj = {
                 "name": "Right_Click_Element",
@@ -194,7 +194,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = f"Recorded right-click on {selector}"
+            message = _('Recorded right-click on {selector}').format(selector=(selector))
 
     elif ev_type == "hover":
         if coordinate_mode:
@@ -208,7 +208,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = f"Recorded hover at ({x}, {y})"
+            message = _('Recorded hover at ({x}, {y})').format(x=(x), y=(y))
         else:
             action_obj = {
                 "name": "Hover_Over_Element",
@@ -217,7 +217,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = f"Recorded hover over {selector}"
+            message = _('Recorded hover over {selector}').format(selector=(selector))
 
     elif ev_type in ("hide", "show"):
         if not selector:
@@ -231,7 +231,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
             "collapsed": False
         }
         verb = "hiding" if hiding else "showing"
-        message = f"Recorded {verb} {selector}"
+        message = _('Recorded {verb} {selector}').format(verb=(verb), selector=(selector))
 
     elif ev_type == "dragstart":
         # Remember the drag source; the matching ``drop`` event completes
@@ -263,8 +263,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = (f"Recorded drag from ({sx}, {sy}) "
-                       f"to ({tx}, {ty})")
+            message = (_('Recorded drag from ({sx}, {sy}) to ({tx}, {ty})').format(sx=(sx), sy=(sy), tx=(tx), ty=(ty)))
         elif source:
             action_obj = {
                 "name": "Drag_and_Drop_Element",
@@ -275,8 +274,7 @@ def recorded_action_for_event(data, coordinate_mode, drag_source=None):
                 "children": None,
                 "collapsed": False
             }
-            message = (f"Recorded drag from {source['locator']} "
-                       f"to {selector}")
+            message = (_('Recorded drag from {value} to {selector}').format(value=(source['locator']), selector=(selector)))
         drag_source = None
 
     return action_obj, message, drag_source

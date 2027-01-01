@@ -16,11 +16,13 @@ list, or the contents of one block that was opened.
 """
 from dataclasses import dataclass, field
 
+from isoxya.actions.localization import param_label
 from isoxya.actions.registry import get_spec
 from isoxya.actions.spec import ParamType
 from isoxya.graph import ports as kinds
 from isoxya.graph.model import IN, OUT, DataEdge, FlowEdge, Port
 from isoxya.graph.variable_layout import add_auto_variable_cards
+from isoxya.i18n import _
 
 START = "@start"
 END = "@end"
@@ -117,7 +119,9 @@ def build_fields(members):
             output = kinds.is_output_param(param)
             in_ports = [p for p in member.inputs if param.key in p.params]
             out_ports = [p for p in member.outputs if param.key in p.params]
-            label = param.label if head else f"{member.title}: {param.label}"
+            param_text = param_label(param)
+            label = param_text if head else _("{action}: {param}").format(
+                action=member.title, param=param_text)
             row = FieldRow(param.key, label,
                            field_value(member.action, param), member.id,
                            in_ports, out_ports)
@@ -280,10 +284,10 @@ class Level:
 def _readable_pin(member):
     role = member.role
     if role == "else":
-        return "else"
+        return _("else")
     if role == "else_if":
-        return "else if"
-    return "then"
+        return _("else if")
+    return _("then")
 
 
 class _LevelBuilder:
@@ -409,7 +413,7 @@ class _LevelBuilder:
             card.pins.append(pin)
             branches.append((pin, self.units(member.children)))
         if not has_else:
-            pin = Pin(IMPLICIT_ELSE, "else", "")
+            pin = Pin(IMPLICIT_ELSE, _("else"), "")
             card.pins.append(pin)
             branches.append((pin, []))
         return branches
@@ -627,7 +631,7 @@ def _crumbs(container):
             chain.append((node.id, node.title))
         node = node.parent
     chain.reverse()
-    return [("", "Project")] + chain
+    return [("", _("Project"))] + chain
 
 
 def _entry_attr(entry, key, default=None):
@@ -956,10 +960,10 @@ def build_level(graph, container_id="", expanded=(), card_instances=None,
         expanded_cards)
     level = builder.level
     builder.pseudo(START, "start",
-                   "Start" if container is None else "Start of block")
+                   _("Start") if container is None else _("Start of block"))
     if container is not None:
-        builder.pseudo(INPUTS, "inputs", "Inputs")
-        builder.pseudo(OUTPUTS, "outputs", "Outputs")
+        builder.pseudo(INPUTS, "inputs", _("Inputs"))
+        builder.pseudo(OUTPUTS, "outputs", _("Outputs"))
     items = container.children if container is not None else graph.top
     level.units = builder.units(items)
     exits = builder.flow(level.units, [(START, NEXT)])
@@ -980,7 +984,7 @@ def build_level(graph, container_id="", expanded=(), card_instances=None,
     _prune_auto_variable_cards(builder)
     _add_transient_tokens(builder)
     builder.pseudo(END, "end",
-                   "End" if container is None else "End of block")
+                   _("End") if container is None else _("End of block"))
     if container is not None:
         # Cards that nothing connects to would only be clutter.
         for card_id in (INPUTS, OUTPUTS):

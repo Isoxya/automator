@@ -24,6 +24,7 @@ from isoxya.ui.palette.rows import CommandRowsMixin
 from isoxya.ui.shell.errors import report_status_error
 
 from isoxya.ui.icons import Icon
+from isoxya.i18n import _
 
 
 class CommandPaletteMixin(CommandRowsMixin, CommandCompletionsMixin):
@@ -60,7 +61,7 @@ class CommandPaletteMixin(CommandRowsMixin, CommandCompletionsMixin):
         # The field, with the magnifying glass at the start and the way out
         # at the end, both of them inside the field.
         self.command_entry = Gtk.Entry()
-        self.command_entry.set_placeholder_text("Search commands…")
+        self.command_entry.set_placeholder_text(_("Search commands…"))
         self.command_entry.set_hexpand(True)
         self.command_entry.set_icon_from_icon_name(
             Gtk.EntryIconPosition.PRIMARY, Icon.SEARCH)
@@ -177,14 +178,14 @@ class CommandPaletteMixin(CommandRowsMixin, CommandCompletionsMixin):
         if total > shown:
             self.command_note.set_visible(True)
             self.command_note.set_text(
-                f"Showing {shown} of {total} matches. Type to narrow.")
+                _('Showing {shown} of {total} matches. Type to narrow.').format(shown=(shown), total=(total)))
         elif runnable is None and not shown:
             self.command_note.set_visible(True)
             if written:
-                self.command_note.set_text(f"Nothing matches \"{written}\".")
+                self.command_note.set_text(_('Nothing matches "{written}".').format(written=(written)))
             else:
                 self.command_note.set_text(
-                    "Write a command, or pick one from the list.")
+                    _("Write a command, or pick one from the list."))
         else:
             self.command_note.set_visible(False)
         return False

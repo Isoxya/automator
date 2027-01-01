@@ -6,6 +6,7 @@ from gi.repository import Adw, GLib
 from isoxya.app import reset as app_reset
 from isoxya.app.application_state import ApplicationState
 from isoxya.command_engine.builders import settings_command
+from isoxya.i18n import _
 from isoxya.ui.dialog_helpers import _run_bg
 from isoxya.ui.shell.errors import report_status_error
 
@@ -54,7 +55,7 @@ class WindowLockMixin:
         """
         if not self.edits_locked():
             return False
-        toast = Adw.Toast.new("This project is locked. Unlock it to edit.")
+        toast = Adw.Toast.new(_("This project is locked. Unlock it to edit."))
         self.toast_overlay.add_toast(toast)
         return True
 
@@ -63,7 +64,8 @@ class WindowLockMixin:
         locked = self.edits_locked()
         self.lock_btn.set_icon_name(Icon.LOCKED if locked else Icon.UNLOCKED)
         self.lock_btn.set_tooltip_text(
-            "Unlock Editing on This Project" if locked else "Lock Editing on This Project"
+            _("Unlock Editing on This Project") if locked
+            else _("Lock Editing on This Project")
         )
         self.lock_btn.remove_css_class("warning")
         if locked:
@@ -81,24 +83,30 @@ class WindowLockMixin:
 
     def on_toggle_project_lock_clicked(self, button, use_command=False):
         locking = not self.edits_locked()
-        heading = "Lock This Project?" if locking else "Unlock This Project?"
+        heading = (
+            _("Lock This Project?") if locking else _("Unlock This Project?"))
         body = (
-            "Actions and variables become read-only, so a working automation "
-            "cannot be damaged by a stray click, drag or delete. Running the "
-            "automation and the embedded browser keep working."
+            _(
+                "Actions and variables become read-only, so a working "
+                "automation cannot be damaged by a stray click, drag or "
+                "delete. Running the automation and the embedded browser keep "
+                "working."
+            )
             if locking else
-            "Editing becomes possible again. Any change you make is saved to "
-            "the project file like usual."
+            _(
+                "Editing becomes possible again. Any change you make is saved "
+                "to the project file like usual."
+            )
         )
         dialog = Adw.MessageDialog(
             transient_for=self,
             heading=heading,
             body=body,
         )
-        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("cancel", _("Cancel"))
         # Only the chosen action is added, so only it gets an appearance.
         confirm_id = "lock" if locking else "unlock"
-        dialog.add_response(confirm_id, "Lock" if locking else "Unlock")
+        dialog.add_response(confirm_id, _("Lock") if locking else _("Unlock"))
         dialog.set_response_appearance(
             confirm_id,
             Adw.ResponseAppearance.SUGGESTED if locking
@@ -129,8 +137,8 @@ class WindowLockMixin:
             # (save_app_state reports the failure and keeps the flag set).
             self.save_app_state()
             toast = Adw.Toast.new(
-                "Project locked. Editing is disabled." if locking
-                else "Project unlocked. Editing is enabled."
+                _("Project locked. Editing is disabled.") if locking
+                else _("Project unlocked. Editing is enabled.")
             )
             self.toast_overlay.add_toast(toast)
 
@@ -148,7 +156,7 @@ class WindowLockMixin:
             return
         if self.is_running:
             self.toast_overlay.add_toast(Adw.Toast.new(
-                "Stop the automation before restoring settings."))
+                _("Stop the automation before restoring settings.")))
             return
 
         settings_window = getattr(self, "_settings_window", None)
@@ -169,9 +177,11 @@ class WindowLockMixin:
         if not app_reset.reset_app_settings():
             report_status_error(
                 self,
-                "Isoxya could not write the application settings. "
-                "Nothing was changed.",
-                heading="Could Not Restore Settings",
+                _(
+                    "Isoxya could not write the application settings. "
+                    "Nothing was changed."
+                ),
+                heading=_("Could Not Restore Settings"),
             )
             return
 
@@ -185,9 +195,12 @@ class WindowLockMixin:
             providers = ", ".join(provider for provider, _error in key_errors)
             report_status_error(
                 self,
-                "Settings were restored, but Isoxya could not remove the "
-                f"saved API keys for: {providers}. Clear them in AI Settings.",
-                heading="Could Not Remove AI Keys",
+                _(
+                    "Settings were restored, but Isoxya could not remove the "
+                    "saved API keys for: {providers}. Clear them in AI "
+                    "Settings."
+                ).format(providers=providers),
+                heading=_("Could Not Remove AI Keys"),
             )
 
         if hasattr(self, "var_list_box"):
@@ -222,7 +235,7 @@ class WindowLockMixin:
         # half-reset project, so the reset waits for the run to stop.
         if self.is_running:
             self.toast_overlay.add_toast(Adw.Toast.new(
-                "Stop the automation before resetting the application."))
+                _("Stop the automation before resetting the application.")))
             return
         if getattr(self, "_reset_in_progress", False):
             return
@@ -257,7 +270,7 @@ class WindowLockMixin:
         # off the GTK main loop so the window keeps painting and responding.
         self._reset_in_progress = True
         toast = Adw.Toast.new(
-            "Backing up application data before resetting…")
+            _("Backing up application data before resetting…"))
         toast.set_timeout(0)
         self._reset_toast = toast
         self.toast_overlay.add_toast(toast)
@@ -330,9 +343,11 @@ class WindowLockMixin:
         self._reset_in_progress = False
         self._dismiss_reset_toast()
         self._show_error_dialog(
-            "Could Not Back Up Application Data",
-            "The application was not reset because its data could not be "
-            f"backed up first:\n\n{exc}",
+            _("Could Not Back Up Application Data"),
+            _(
+                "The application was not reset because its data could not be "
+                "backed up first:\n\n{error}"
+            ).format(error=exc),
         )
 
     def _dismiss_reset_toast(self):
@@ -348,27 +363,31 @@ class WindowLockMixin:
     def _show_reset_result(self, result):
         """Tell the user what was deleted and where the backup is."""
         lines = [
-            "Isoxya has been reset to its defaults.",
-            "Subflows, projects, browser profiles, settings, and saved "
-            "secrets were deleted.",
+            _("Isoxya has been reset to its defaults."),
+            _(
+                "Subflows, projects, browser profiles, settings, and saved "
+                "secrets were deleted."
+            ),
         ]
         if result.backup:
-            lines.append("A backup was saved to:\n" + result.backup)
+            lines.append(_("A backup was saved to:\n{path}").format(
+                path=result.backup))
         else:
-            lines.append("There was no application data to back up.")
+            lines.append(_("There was no application data to back up."))
         if result.errors:
-            lines.append("Some items could not be deleted:")
+            lines.append(_("Some items could not be deleted:"))
             lines.extend(
-                f"{path}: {error}" for path, error in result.errors)
+                _("{path}: {error}").format(path=path, error=error)
+                for path, error in result.errors)
             report_status_error(
                 self, "\n".join(lines[-len(result.errors) - 1:]),
-                heading="Application Reset")
+                heading=_("Application Reset"))
         dialog = Adw.MessageDialog(
             transient_for=self,
-            heading="Application Reset",
+            heading=_("Application Reset"),
             body="\n\n".join(lines),
         )
-        dialog.add_response("ok", "OK")
+        dialog.add_response("ok", _("OK"))
         dialog.set_default_response("ok")
         dialog.set_close_response("ok")
         dialog.present()

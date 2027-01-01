@@ -7,26 +7,27 @@ from isoxya.actions.spec import (
 from isoxya.actions.registry import action
 
 from isoxya.actions.ai.params import ai_settings_params
+from isoxya.i18n import N_
 SPEC = ActionSpec(
         "Prompt_AI", "AI",
-        "Send a prompt to the selected AI provider and save the answer as "
+        N_("Send a prompt to the selected AI provider and save the answer as "
         "text. Uses the provider and model from AI Settings unless this "
-        "action overrides them, and can attach images or text files.",
+        "action overrides them, and can attach images or text files."),
         (
-            Param("prompt", "Prompt", ParamType.MULTILINE,
+            Param("prompt", N_("Prompt"), ParamType.MULTILINE,
                   placeholder="Summarise @page_text in three lines.",
-                  help="Prompt text. Write @variable outside quotes to insert "
+                  help=N_("Prompt text. Write @variable outside quotes to insert "
                        "its value; tokens inside single or double quotes are "
                        "left literal, as are tokens that do not name an "
                        "existing variable. The system prompt from AI Settings "
-                       "is also applied.",
+                       "is also applied."),
                   section="Prompt"),
             *ai_settings_params("Leave empty for no attachments."),
-            save_to("Save answer into variable name", accepts=(str,),
+            save_to(N_("Save answer into variable name"), accepts=(str,),
                      default="ai_response", section="Output"),
         ),
-        catalog_summary="Send a prompt to an AI provider and save the answer",
-        notes="Writes to 'ai_response' by default. A provider or model set "
+        catalog_summary=N_("Send a prompt to an AI provider and save the answer"),
+        notes=N_("Writes to 'ai_response' by default. A provider or model set "
               "here overrides AI Settings; if neither the action nor AI "
               "Settings names a model, the action fails before sending. The "
               "prompt replaces @variable tokens outside quotes, and unknown "
@@ -35,7 +36,7 @@ SPEC = ActionSpec(
               "request that may cost money or hit rate limits, and a retry "
               "sends the prompt again. Prompts and attachments leave the "
               "machine, so do not include secrets unless the provider is "
-              "trusted.",
+              "trusted."),
     )
 
 

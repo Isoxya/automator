@@ -5,17 +5,18 @@ from isoxya.actions.spec import (
     ActionSpec,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
     "Switch_to_Parent_Frame", "Browser - Navigation & Tabs",
-    "Move the page context up one frame level, from an iframe back to its "
-    "parent document. Does nothing when already at the top-level page.",
+    N_("Move the page context up one frame level, from an iframe back to its "
+    "parent document. Does nothing when already at the top-level page."),
     (),
-    catalog_summary="Leave the current iframe one level",
-    notes="One call moves up exactly one frame; repeat it for nested frames. "
+    catalog_summary=N_("Leave the current iframe one level"),
+    notes=N_("One call moves up exactly one frame; repeat it for nested frames. "
           "Navigating, refreshing, or switching tabs also returns directly to "
           "the top page. After returning, selectors are evaluated against the "
-          "parent document. No result is stored.",
+          "parent document. No result is stored."),
 )
 
 from isoxya.actions.runtime.browser import require_driver

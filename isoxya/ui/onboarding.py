@@ -20,6 +20,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, GLib, Gtk
 
 from isoxya.app.shortcut_registry import primary_label
+from isoxya.i18n import _
 
 from isoxya.ui.icons import APP_ID, Icon
 
@@ -144,18 +145,18 @@ class TourOverlay:
         self.rows_box.set_margin_top(6)
         card.append(self.rows_box)
 
-        self.skip_btn = Gtk.Button(label="Skip")
+        self.skip_btn = Gtk.Button(label=_("Skip"))
         self.skip_btn.add_css_class("flat")
         self.skip_btn.add_css_class("tour-flat")
-        self.skip_btn.set_tooltip_text("Close the tour (Esc)")
+        self.skip_btn.set_tooltip_text(_("Close the tour (Esc)"))
         self.skip_btn.connect("clicked", lambda *_args: self._skip())
 
-        self.back_btn = Gtk.Button(label="Back")
+        self.back_btn = Gtk.Button(label=_("Back"))
         self.back_btn.add_css_class("flat")
         self.back_btn.add_css_class("tour-flat")
         self.back_btn.connect("clicked", lambda *_args: self._back())
 
-        self.next_btn = Gtk.Button(label="Next")
+        self.next_btn = Gtk.Button(label=_("Next"))
         self.next_btn.add_css_class("tour-next")
         self.next_btn.connect("clicked", lambda *_args: self._advance())
 
@@ -229,7 +230,7 @@ class TourOverlay:
         last = self.index == len(self.steps) - 1
         self.back_btn.set_sensitive(self.index > 0)
         self.skip_btn.set_visible(not last)
-        self.next_btn.set_label("Done" if last else "Next")
+        self.next_btn.set_label(_("Done") if last else _("Next"))
         self.dim.queue_draw()
         # Give view switches and sidebar revealers time to settle, then stop
         # the timer so the highlight and text stop tracking every frame.
@@ -591,32 +592,32 @@ def manager_steps(manager):
         widget for widget in (create, open_file) if widget is not None)
     return [
         TourStep(
-            title="Welcome to Isoxya",
-            body=("Automate any website without writing code. You build a "
-                  "list of actions, then run it in a real browser."),
+            title=_("Welcome to Isoxya"),
+            body=_("Automate any website without writing code. You build a "
+                   "list of actions, then run it in a real browser."),
             icon=Icon.APP,
             icon_size=96,
             hero=True,
             rows=(
-                (Icon.ADD, "Build",
-                 "Chain steps: open pages, click, type, read data."),
-                (Icon.RECORD, "Record",
-                 "Browse as usual and Isoxya writes the steps."),
-                (Icon.AI, "Ask AI",
-                 "Describe the task and let the AI draft it."),
-                (Icon.RUN, "Run",
-                 "Replay it any time and review the results."),
+                (Icon.ADD, _("Build"),
+                 _("Chain steps: open pages, click, type, read data.")),
+                (Icon.RECORD, _("Record"),
+                 _("Browse as usual and Isoxya writes the steps.")),
+                (Icon.AI, _("Ask AI"),
+                 _("Describe the task and let the AI draft it.")),
+                (Icon.RUN, _("Run"),
+                 _("Replay it any time and review the results.")),
             ),
         ),
         TourStep(
-            title="Your projects live here",
-            body=("A project is one automation: its actions, variables and "
-                  "settings, saved in a single file."),
+            title=_("Your projects live here"),
+            body=_("A project is one automation: its actions, variables and "
+                   "settings, saved in a single file."),
             rows=(
-                (Icon.NEW, "Create New",
-                 "Start an empty project in the editor."),
-                (Icon.OPEN, "Open File",
-                 "Open an existing .isy project."),
+                (Icon.NEW, _("Create New"),
+                 _("Start an empty project in the editor.")),
+                (Icon.OPEN, _("Open File"),
+                 _("Open an existing .isy project.")),
             ),
             targets=targets,
         ),
@@ -635,61 +636,62 @@ def editor_steps(editor):
 
     return [
         TourStep(
-            title="Library, Settings & Projects",
-            body="Three buttons on the left of the header.",
+            title=_("Library, Settings & Projects"),
+            body=_("Three buttons on the left of the header."),
             rows=(
-                (Icon.SIDEBAR, "Library",
-                 "Opens your variables and files."),
-                (Icon.APP_SETTINGS, "Settings",
-                 "AI provider, browser profiles, shortcuts."),
-                (Icon.PROJECTS, "Projects",
-                 "Create, open or switch projects."),
+                (Icon.SIDEBAR, _("Library"),
+                 _("Opens your variables and files.")),
+                (Icon.APP_SETTINGS, _("Settings"),
+                 _("AI provider, browser profiles, shortcuts.")),
+                (Icon.PROJECTS, _("Projects"),
+                 _("Create, open or switch projects.")),
             ),
             targets=_targets("var_sidebar_toggle_btn", "settings_btn",
                              "projects_btn"),
         ),
         TourStep(
-            title="Four ways to work",
-            body="Switch views here; each one edits the same project.",
+            title=_("Four ways to work"),
+            body=_("Switch views here; each one edits the same project."),
             rows=(
-                (Icon.SETTINGS, "Configure",
-                 "Name, browser profile and what happens on failure."),
-                (Icon.ACTIONS, "Edit",
-                 "The action list, run from top to bottom."),
-                (Icon.GRAPH, "Graph",
-                 "Arrange, connect and edit actions as cards."),
-                (Icon.AI, "Prompt",
-                 "Ask the AI to build or change actions."),
+                (Icon.SETTINGS, _("Configure"),
+                 _("Name, browser profile and what happens on failure.")),
+                (Icon.ACTIONS, _("Edit"),
+                 _("The action list, run from top to bottom.")),
+                (Icon.GRAPH, _("Graph"),
+                 _("Arrange, connect and edit actions as cards.")),
+                (Icon.AI, _("Prompt"),
+                 _("Ask the AI to build or change actions.")),
             ),
             targets=_targets("center_view_switcher"),
         ),
         TourStep(
-            title="Browser & Search",
-            body="Two buttons on the right of the header.",
+            title=_("Browser & Search"),
+            body=_("Two buttons on the right of the header."),
             rows=(
-                (Icon.BROWSER, "Browser",
-                 "Opens the live page your actions control."),
-                (Icon.SEARCH, "Search",
-                 f"{primary_label('command_palette') or 'The palette'} "
-                 "finds any command by name."),
+                (Icon.BROWSER, _("Browser"),
+                 _("Opens the live page your actions control.")),
+                (Icon.SEARCH, _("Search"),
+                 _("{shortcut} finds any command by name.").format(
+                     shortcut=(primary_label("command_palette")
+                               or _("The palette")))),
             ),
             targets=_targets("browser_sidebar_toggle_btn", "search_btn"),
         ),
         TourStep(
-            title="Run Automation",
-            body="Runs your actions from top to bottom.",
+            title=_("Run Automation"),
+            body=_("Runs your actions from top to bottom."),
             rows=(
-                (Icon.RUN, "Live",
-                 "The running action is highlighted."),
-                (Icon.JOURNAL, "Journal",
-                 "Review what passed, failed or was skipped."),
+                (Icon.RUN, _("Live"),
+                 _("The running action is highlighted.")),
+                (Icon.JOURNAL, _("Journal"),
+                 _("Review what passed, failed or was skipped.")),
             ),
             targets=_targets("play_btn"),
         ),
         TourStep(
-            title="Open anything to learn it",
-            body=("Configure, Edit, Prompt, the Library, the Browser and "
-                  "Settings each show a short tutorial the first time you "
-                  "open them."),
+            title=_("Open anything to learn it"),
+            body=_("Configure, Edit, Prompt, the Library, the Browser and "
+                   "Settings each show a short tutorial the first time you "
+                   "open them."),
         ),
     ]

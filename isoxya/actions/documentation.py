@@ -6,13 +6,18 @@ the collection here makes it easy to check that every action's notes and
 setting help land in one place, without importing GTK to test it.
 """
 
+from isoxya.actions.localization import (
+    param_help, param_label, param_placeholder,
+)
+from isoxya.i18n import _
+
 
 def _entries(params):
     entries = []
     for param in params:
-        text = param.help or param.placeholder
+        text = param_help(param) or param_placeholder(param)
         if text:
-            entries.append((param.label, text))
+            entries.append((param_label(param), text))
     return entries
 
 
@@ -20,7 +25,7 @@ def documentation_entries(spec):
     """Return ``(title, text)`` pairs for one action's own documentation."""
     entries = []
     if spec.notes:
-        entries.append(("Overview", spec.notes))
+        entries.append((_("Overview"), _(spec.notes)))
     entries.extend(
         _entries(
             param for param in spec.params_with_retry

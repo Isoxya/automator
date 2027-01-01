@@ -265,7 +265,7 @@ class SettingsModuleLayoutTest(unittest.TestCase):
                         "destinations.py").read_text(encoding="utf-8")
         source = (PACKAGE_ROOT / "ui" / "settings" / "window.py").read_text(
             encoding="utf-8")
-        self.assertIn('("about", "About"', destinations)
+        self.assertIn('("about", _("About")', destinations)
         self.assertIn("def _dest_about", source)
 
     def test_about_page_uses_application_metadata(self):

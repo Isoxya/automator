@@ -6,6 +6,7 @@ import shutil
 import tempfile
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -51,14 +52,14 @@ class ExtensionStorePage:
         controls = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.search_entry = Gtk.SearchEntry()
         self.search_entry.set_placeholder_text(
-            "Name, author, or description")
+            _("Name, author, or description"))
         self.search_entry.set_hexpand(True)
         self.search_entry.connect("search-changed", self._on_search_changed)
         self.refresh_button = Gtk.Button(icon_name=Icon.REFRESH)
         self.refresh_button.add_css_class("flat")
         self.refresh_button.set_valign(Gtk.Align.CENTER)
         self.refresh_button.set_tooltip_text(
-            "Refresh the official extension catalog")
+            _("Refresh the official extension catalog"))
         self.refresh_button.connect("clicked", lambda *_: self.refresh())
         controls.append(self.search_entry)
         controls.append(self.refresh_button)
@@ -67,7 +68,7 @@ class ExtensionStorePage:
         self.page.add(controls_group)
 
         self.group = Adw.PreferencesGroup()
-        self.group.set_title("Available Extensions")
+        self.group.set_title(_("Available Extensions"))
         self.page.add(self.group)
 
         if self.auto_refresh:
@@ -91,7 +92,7 @@ class ExtensionStorePage:
             return False
         self._busy = True
         self._sync_busy()
-        self._set_status("Loading the extension catalog…")
+        self._set_status(_("Loading the extension catalog…"))
         _run_bg(
             self._fetch_catalog,
             self._on_catalog_loaded,
@@ -104,19 +105,18 @@ class ExtensionStorePage:
         self._sync_busy()
         if catalog.cached:
             self._set_status(
-                "Offline. Showing the catalog updated "
-                f"{_fmt_mtime(catalog.updated_at)}.")
+                _('Offline. Showing the catalog updated {_fmt_mtime}.').format(_fmt_mtime=(_fmt_mtime(catalog.updated_at))))
         elif catalog.updated_at:
             self._set_status(
-                f"Updated {_fmt_mtime(catalog.updated_at)}.")
+                _('Updated {_fmt_mtime}.').format(_fmt_mtime=(_fmt_mtime(catalog.updated_at))))
         else:
-            self._set_status("Catalog loaded.")
+            self._set_status(_("Catalog loaded."))
         self._render_catalog()
 
     def _on_catalog_error(self, exc):
         self._busy = False
         self._sync_busy()
-        self._set_status(f"Could not load the catalog: {exc}")
+        self._set_status(_('Could not load the catalog: {exc}').format(exc=(exc)))
         self._toast(str(exc))
         self._render_catalog()
 
@@ -146,8 +146,8 @@ class ExtensionStorePage:
             return
         if self.catalog is None:
             row = Adw.ActionRow(
-                title="Catalog not loaded",
-                subtitle="Press Refresh to fetch the extension catalog.")
+                title=_("Catalog not loaded"),
+                subtitle=_("Press Refresh to fetch the extension catalog."))
             row.set_activatable(False)
             self.group.add(row)
             self._rows.append(row)
@@ -155,8 +155,8 @@ class ExtensionStorePage:
         entries = self._visible_entries()
         if not entries:
             row = Adw.ActionRow(
-                title="No extensions match",
-                subtitle="Try a different search or refresh the catalog.")
+                title=_("No extensions match"),
+                subtitle=_("Try a different search or refresh the catalog."))
             row.set_activatable(False)
             self.group.add(row)
             self._rows.append(row)
@@ -175,8 +175,8 @@ class ExtensionStorePage:
             details.append(_fmt_size(entry.size))
         if installed is not None:
             details.append(
-                "Installed " + (f"v{installed.version}"
-                                if installed.version else "(unnumbered)"))
+                _("Installed v{version}").format(version=installed.version)
+                if installed.version else _("Installed (unnumbered)"))
         row = Adw.ExpanderRow(
             title=entry.name, subtitle=" · ".join(details))
         if entry.description:
@@ -186,23 +186,23 @@ class ExtensionStorePage:
             row.add_row(description)
         if entry.isoxya_version:
             minimum = Adw.ActionRow(
-                title="Requires Isoxya",
-                subtitle=f"{entry.isoxya_version} or newer")
+                title=_("Requires Isoxya"),
+                subtitle=_('{isoxya_version} or newer').format(isoxya_version=(entry.isoxya_version)))
             minimum.set_activatable(False)
             row.add_row(minimum)
         if entry.homepage:
             homepage = Adw.ActionRow(
-                title="Homepage", subtitle=entry.homepage)
+                title=_("Homepage"), subtitle=entry.homepage)
             homepage.set_activatable(False)
             row.add_row(homepage)
         if entry.license:
             license_row = Adw.ActionRow(
-                title="License", subtitle=entry.license)
+                title=_("License"), subtitle=entry.license)
             license_row.set_activatable(False)
             row.add_row(license_row)
         button = Gtk.Button(
-            label="Installing…" if entry.id in self._installing
-            else ("Reinstall" if installed is not None else "Install"))
+            label=_("Installing…") if entry.id in self._installing
+            else (_("Reinstall") if installed is not None else _("Install")))
         button.add_css_class("suggested-action")
         button.set_valign(Gtk.Align.CENTER)
         button.set_sensitive(entry.id not in self._installing)
@@ -244,14 +244,11 @@ class ExtensionStorePage:
             return
         dialog = Adw.MessageDialog(
             transient_for=self._dialog_parent(),
-            heading="Install an Extension That Runs Code?",
+            heading=_("Install an Extension That Runs Code?"),
             body=(
-                f'"{extension.name}" contains an action that runs code on '
-                "this computer. Only install extensions from authors you "
-                "trust. The extension is checked against the catalog "
-                "checksum, but that does not inspect what the code does."))
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("install", "Install Anyway")
+                _('"{name}" contains an action that runs code on this computer. Only install extensions from authors you trust. The extension is checked against the catalog checksum, but that does not inspect what the code does.').format(name=(extension.name))))
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("install", _("Install Anyway"))
         dialog.set_response_appearance(
             "install", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("cancel")
@@ -288,20 +285,19 @@ class ExtensionStorePage:
         self._installing.discard(entry.id)
         if previous is None:
             self._toast(
-                f'Installed "{extension.name}" '
-                f"({len(extension.actions)} actions).")
+                _('Installed "{name}" ({len} actions).').format(name=(extension.name), len=(len(extension.actions))))
         else:
-            self._toast(
-                f'Updated "{extension.name}" from '
-                f'{previous.version or "an unnumbered version"} to '
-                f'{extension.version or "an unnumbered version"}.')
+            self._toast(_('Updated "{name}" from {previous} to {current}.').format(
+                name=extension.name,
+                previous=previous.version or _("an unnumbered version"),
+                current=extension.version or _("an unnumbered version")))
         self._render_catalog()
         self._refresh_extension_users()
 
     def _on_install_error(self, entry, exc):
         self._installing.discard(entry.id)
         self._render_catalog()
-        self._show_error("Could Not Install Extension", str(exc))
+        self._show_error(_("Could Not Install Extension"), str(exc))
 
     def _refresh_extension_users(self):
         """Make the new actions appear in the Extensions page and workflow."""

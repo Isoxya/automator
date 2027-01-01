@@ -3,19 +3,20 @@
 
 from isoxya.actions.spec import ActionSpec, LOCATOR
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
     "Hide_Element", "Browser - Page Interactions",
-    "Hide an element with display: none while remembering its original "
-    "inline display so Show_Element can restore it.",
+    N_("Hide an element with display: none while remembering its original "
+    "inline display so Show_Element can restore it."),
     LOCATOR,
-    catalog_summary="Hide an element",
-    notes="Waits up to the project wait timeout for the element to be present "
+    catalog_summary=N_("Hide an element"),
+    notes=N_("Waits up to the project wait timeout for the element to be present "
           "in the DOM, not necessarily visible. The element is hidden with an "
           "inline display: none !important rule. Its previous inline display "
           "value and priority are remembered so Show_Element can restore them "
           "instead of guessing a display type. The element stays in the page "
-          "and can still be found by locators. No result is stored.",
+          "and can still be found by locators. No result is stored."),
 )
 
 from isoxya.actions.runtime.browser import EC, wait_for

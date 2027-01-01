@@ -16,6 +16,7 @@ gi.require_version("Gtk", "4.0")
 
 from gi.repository import Gio, GLib, Gtk
 
+from isoxya.i18n import _
 from isoxya.ui.portal_paths import resolve_picked_path
 
 
@@ -28,7 +29,9 @@ def filter_spec(name, patterns):
     return file_filter
 
 
-def project_filter(name="Isoxya Projects (*.isy)"):
+def project_filter(name=None):
+    if name is None:
+        name = _("Isoxya Projects (*.isy)")
     return filter_spec(name, ["*.isy"])
 
 

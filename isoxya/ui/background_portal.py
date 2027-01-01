@@ -11,12 +11,13 @@ to the application: failures are only noted.
 
 
 from gi.repository import Gio, GLib
+from isoxya.i18n import _
 
 PORTAL = "org.freedesktop.portal.Desktop"
 PATH = "/org/freedesktop/portal/desktop"
 INTERFACE = "org.freedesktop.portal.Background"
 
-REASON = "Keep running after the window is closed, until you quit it."
+REASON = _("Keep running after the window is closed, until you quit it.")
 
 
 def _call(method, parameters):

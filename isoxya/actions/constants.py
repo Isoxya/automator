@@ -1,13 +1,16 @@
 # -*- coding: utf-8 -*-
 """Words and fixed choices shared by action specs."""
 
+from isoxya.i18n import N_
+
 CHIP_COLORS = (
     "blue", "green", "red", "yellow", "purple", "orange", "pink", "teal",
 )
 
 CHIP_COLOR_LABELS = {
-    "blue": "Blue", "green": "Green", "red": "Red", "yellow": "Yellow",
-    "purple": "Purple", "orange": "Orange", "pink": "Pink", "teal": "Teal",
+    "blue": N_("Blue"), "green": N_("Green"), "red": N_("Red"),
+    "yellow": N_("Yellow"), "purple": N_("Purple"), "orange": N_("Orange"),
+    "pink": N_("Pink"), "teal": N_("Teal"),
 }
 
 # --------------------------------------------------------------------------- #

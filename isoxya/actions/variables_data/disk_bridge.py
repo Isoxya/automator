@@ -14,6 +14,7 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType, save_to,
 )
 from isoxya.variables import FileValue, file_from_path, folder_from_path
+from isoxya.i18n import N_
 
 SAVE_COLLISIONS = ("Error", "Rename", "Skip")
 LOAD_FORMATS = (
@@ -22,34 +23,34 @@ LOAD_FORMATS = (
 
 SAVE_SPEC = ActionSpec(
     "Save_to_Disk", "Files & Folders",
-    "Write a file value or a folder dictionary to the user's home directory, "
-    "creating missing folders without overwriting.",
+    N_("Write a file value or a folder dictionary to the user's home directory, "
+    "creating missing folders without overwriting."),
     (
-        Param("variable", "File or Folder Variable", ParamType.VARIABLE,
+        Param("variable", N_("File or Folder Variable"), ParamType.VARIABLE,
               accepts=(FileValue, dict), ref_prefix="@",
-              help="A variable holding a FileValue or a dictionary tree of "
+              help=N_("A variable holding a FileValue or a dictionary tree of "
                    "files, dictionaries, lists, and scalar values, written as "
                    "@name. Dictionary keys become paths; nested dictionaries "
                    "become folders, file values become files, text becomes "
                    ".txt, and lists/scalars become .json unless the key "
-                   "already has a suffix."),
-        Param("path", "Destination Path", ParamType.DISK_PATH,
+                   "already has a suffix.")),
+        Param("path", N_("Destination Path"), ParamType.DISK_PATH,
               placeholder="/Documents/report.csv",
-              help="Real destination path rooted at the home directory: / is "
+              help=N_("Real destination path rooted at the home directory: / is "
                    "home, and /Documents/report.csv means "
                    "~/Documents/report.csv. Missing folders are created. An "
                    "existing folder receives the source inside it. In the "
-                   "Flatpak sandbox, use Desktop, Documents, or Downloads."),
-        Param("on_exists", "If the File Exists", ParamType.SELECT,
+                   "Flatpak sandbox, use Desktop, Documents, or Downloads.")),
+        Param("on_exists", N_("If the File Exists"), ParamType.SELECT,
               options=SAVE_COLLISIONS, default="Error",
-              help="Choose what happens when the destination file or folder "
+              help=N_("Choose what happens when the destination file or folder "
                    "already exists. Error stops the action; Rename writes a "
                    "numbered name such as name (2).ext; Skip leaves the "
-                   "existing item alone."),
+                   "existing item alone.")),
     ),
     danger=True,
-    catalog_summary="Write a file value or folder dictionary to home",
-    notes="Variable must hold a FileValue or a dictionary tree. Dictionary "
+    catalog_summary=N_("Write a file value or folder dictionary to home"),
+    notes=N_("Variable must hold a FileValue or a dictionary tree. Dictionary "
           "keys become paths: nested dictionaries become folders, file values "
           "become files, text becomes <key>.txt (or the key as-is when it has "
           "a suffix), and lists/scalars become <key>.json (or the key as-is "
@@ -60,35 +61,35 @@ SAVE_SPEC = ActionSpec(
           "unchanged. An existing folder as Destination receives the source "
           "inside it. This is one of the only actions that writes to the real "
           "disk. In the Flatpak sandbox, the home folder is private; Desktop, "
-          "Documents, and Downloads are available.",
+          "Documents, and Downloads are available."),
 )
 
 LOAD_SPEC = ActionSpec(
     "Load_from_Disk", "Files & Folders",
-    "Load a file or folder from the user's home directory as a FileValue or "
-    "database tree, or as text or base64 content.",
+    N_("Load a file or folder from the user's home directory as a FileValue or "
+    "database tree, or as text or base64 content."),
     (
-        Param("path", "Source Path", ParamType.DISK_PATH,
+        Param("path", N_("Source Path"), ParamType.DISK_PATH,
               placeholder="/Documents/report.csv",
-              help="Real source path rooted at the home directory: / is home "
+              help=N_("Real source path rooted at the home directory: / is home "
                    "and /Documents/report.csv means ~/Documents/report.csv. A "
                    "@variable holding a path is accepted. The item must "
                    "exist. In the Flatpak sandbox, use Desktop, Documents, or "
-                   "Downloads."),
-        Param("load_as", "Load As", ParamType.SELECT,
+                   "Downloads.")),
+        Param("load_as", N_("Load As"), ParamType.SELECT,
               options=LOAD_FORMATS, default="Auto (text/base64)",
-              help="Auto imports a folder as a dictionary tree and reads a "
+              help=N_("Auto imports a folder as a dictionary tree and reads a "
                    "file as text or base64 by content; Text always reads "
                    "UTF-8 text with any byte order mark removed; Base64 "
                    "always returns base64 text; File copies the file into a "
                    "blob cache and saves a FileValue; Folder copies the "
                    "folder into a dictionary tree of FileValues. Text and "
-                   "Base64 fail on a folder; Folder fails on a file."),
-        save_to("Save into variable name", default="file_content"),
+                   "Base64 fail on a folder; Folder fails on a file.")),
+        save_to(N_("Save into variable name"), default="file_content"),
     ),
     danger=True,
-    catalog_summary="Load a home file or folder into a variable",
-    notes="Saves to the output variable, default file_content. Path is a real "
+    catalog_summary=N_("Load a home file or folder into a variable"),
+    notes=N_("Saves to the output variable, default file_content. Path is a real "
           "path rooted at home: / is home and /Documents/x is ~/Documents/x. "
           "Load As File copies the file into a content-addressed blob cache "
           "and saves a FileValue; Load As Folder copies the folder into a "
@@ -97,7 +98,7 @@ LOAD_SPEC = ActionSpec(
           "content. Text and Base64 read a file only and fail on a folder, "
           "and a missing path raises an error. In the Flatpak sandbox, the "
           "home folder is private; Desktop, Documents, and Downloads are "
-          "available.",
+          "available."),
 )
 
 

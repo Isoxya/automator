@@ -116,6 +116,17 @@ def _validate_chat(chat, preserve_pending=False):
             # A resumed run leaves the old partial answer visible, but it is
             # never sent to the provider as a finished assistant turn.
             message["interrupted"] = True
+        if role == "assistant" and isinstance(entry.get("usage"), dict):
+            usage = {}
+            for key in ("input", "output", "total", "cached", "cache_write"):
+                try:
+                    number = int(entry["usage"].get(key) or 0)
+                except (TypeError, ValueError):
+                    continue
+                if number > 0:
+                    usage[key] = number
+            if usage:
+                message["usage"] = usage
         # The time a message was said is shown beside it, but a message
         # without one is still a message.
         when = entry.get("time")

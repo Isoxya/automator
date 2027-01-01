@@ -323,6 +323,34 @@ class LoopDiagnosticsTest(unittest.TestCase):
             if event["kind"] == "run_end")
         self.assertEqual(end["used"], 12)
 
+    def test_run_usage_accumulates_cached_tokens_for_persistence(self):
+        trace = HarnessTrace("usage-cache")
+        result = run_agent(
+            [{"role": "user", "content": "go"}],
+            [],
+            lambda messages, tools, on_chunk, should_stop: {
+                "content": "finished",
+                "usage": {
+                    "total_tokens": 30,
+                    "prompt_tokens": 20,
+                    "completion_tokens": 10,
+                    "cached_tokens": 16,
+                },
+            },
+            lambda call: {"ok": True, "content": "ok"},
+            lambda _message, _text: None,
+            max_steps=2,
+            trace=trace,
+        )
+        self.assertEqual(result["usage"]["input"], 20)
+        self.assertEqual(result["usage"]["output"], 10)
+        self.assertEqual(result["usage"]["cached"], 16)
+        end = next(
+            event for event in reversed(trace.events)
+            if event["kind"] == "run_end")
+        self.assertEqual(end["usage"]["total"], 30)
+        self.assertEqual(end["usage"]["cached"], 16)
+
 
 class LoggingTest(unittest.TestCase):
     def test_formatter_redacts_text(self):

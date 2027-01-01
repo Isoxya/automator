@@ -203,7 +203,7 @@ class ChatViewSourceTest(unittest.TestCase):
                       "status_bar.py").read_text(encoding="utf-8")
         self.assertIn("ai_resume_btn", panel)
         self.assertIn("_build_ai_resume_bar", panel)
-        self.assertIn('label="Retry"', panel)
+        self.assertIn('label=_("Retry")', panel)
         self.assertNotIn("ai_resume_btn", status_bar)
 
     def test_retry_button_switches_between_retry_and_continue(self):
@@ -211,8 +211,8 @@ class ChatViewSourceTest(unittest.TestCase):
                   "resume.py").read_text(encoding="utf-8")
         panel = (REPO_ROOT / "isoxya" / "ui" / "ai" /
                  "panel.py").read_text(encoding="utf-8")
-        self.assertIn('text, icon_name = "Retry"', source)
-        self.assertIn('text, icon_name = "Continue"', source)
+        self.assertIn('text, icon_name = _("Retry")', source)
+        self.assertIn('text, icon_name = _("Continue")', source)
         self.assertIn("ai_resume_label", panel)
         self.assertIn('return "retry"', source)
         self.assertIn('return "continue"', source)
@@ -245,7 +245,7 @@ class ChatViewSourceTest(unittest.TestCase):
                   "resume.py").read_text(encoding="utf-8")
         self.assertIn("Press Retry", source)
         # A non-retryable failure must not clear the run or its pending tools.
-        start = source.index("hint = (\"Press Retry")
+        start = source.index('hint = (_("Press Retry')
         before = source[max(0, start - 700):start]
         self.assertNotIn("self.ai_run = None", before)
 
@@ -270,8 +270,8 @@ class ChatViewSourceTest(unittest.TestCase):
         self.assertIn('add_css_class("ai-bubble")', card)
         self.assertIn('add_css_class("ai-bubble-theirs")', card)
         self.assertIn("bubble.append(expander)", card)
-        self.assertIn('self._ai_tool_section_title("Request")', details)
-        self.assertIn('label="Result"', details)
+        self.assertIn('self._ai_tool_section_title(_("Request"))', details)
+        self.assertIn('label=_("Result")', details)
 
     def test_readable_tools_keep_the_ai_identity(self):
         readable = _function_source(
@@ -653,6 +653,53 @@ class ModelMetadataSettingsTest(unittest.TestCase):
         saved = dialog._collect_config()
         self.assertEqual(saved["model_metadata"]["new-model"][
             "max_output_tokens"], 4096)
+
+
+@require_gtk
+class CapabilitySettingsTest(unittest.TestCase):
+    def test_ai_settings_exposes_capability_switches(self):
+        from isoxya.ai.config import normalize_config
+        from isoxya.ai.runtime.action_policy import ActionPolicy, PolicyVerdict
+        from isoxya.ui.settings.forms.ai_provider import AISettingsDialog
+
+        config = normalize_config({})
+        saved = []
+        dialog = AISettingsDialog(
+            None, config,
+            lambda cfg, *_args: saved.append(dict(cfg)) or True)
+        self.addCleanup(dialog.destroy)
+
+        self.assertEqual(
+            set(dialog.capability_rows), {
+                "ai_allow_api", "ai_allow_credentials", "ai_allow_shell",
+                "ai_allow_python", "ai_allow_filesystem_write",
+                "ai_allow_javascript", "ai_allow_destructive",
+                "ai_allow_recursive",
+            })
+        for row in dialog.capability_rows.values():
+            self.assertFalse(row.get_active())
+
+        dialog.capability_rows["ai_allow_api"].set_active(True)
+        dialog.capability_rows["ai_allow_credentials"].set_active(True)
+
+        self.assertTrue(saved[-1]["ai_allow_api"])
+        self.assertTrue(saved[-1]["ai_allow_credentials"])
+        result = ActionPolicy.from_config(saved[-1]).evaluate_action(
+            {"id": "ai1", "name": "Prompt_AI", "prompt": "hello"})
+        self.assertEqual(result.verdict, PolicyVerdict.ASK)
+
+        opened = AISettingsDialog(
+            None,
+            normalize_config({
+                "ai_allow_api": True,
+                "ai_allow_credentials": True,
+            }),
+            lambda *_args: True)
+        self.addCleanup(opened.destroy)
+        self.assertTrue(opened.capability_rows["ai_allow_api"].get_active())
+        self.assertTrue(
+            opened.capability_rows["ai_allow_credentials"].get_active())
+        self.assertFalse(opened.capability_rows["ai_allow_shell"].get_active())
 
 
 @require_gtk

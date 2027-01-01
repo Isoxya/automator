@@ -12,6 +12,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw
 
 from isoxya.ui.key_handling import close_on_escape
+from isoxya.i18n import _
 from isoxya.projects.core import backup_state_file
 from isoxya.projects.core.naming import is_safe_project_name, strip_project_extension
 from isoxya.projects import library as project_library
@@ -20,11 +21,11 @@ from isoxya.settings import project_automation
 from isoxya.ui.projects.confirm_replace import confirm_replace
 from isoxya.ui.projects.export_dialog import ProjectExportDialog
 from isoxya.ui.projects.import_project import open_or_import_project
-from isoxya.ui.projects.run_cards import ProjectRunCardsMixin
+from isoxya.ui.projects.run_cards import ProjectCardRow, ProjectRunCardsMixin
 from isoxya.settings.defaults import DEFAULT_PROJECT_CONFIG
 from isoxya.ui.a11y import describe_icon_controls
 from isoxya.ui import file_dialogs
-from isoxya.ui.dialog_helpers import _plain_row, _scroll_boxed_list
+from isoxya.ui.dialog_helpers import _scroll_boxed_list
 from isoxya.ui.shell.errors import report_status_error, show_error_toast
 
 from isoxya.ui.icons import Icon
@@ -50,7 +51,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         # At launch this window represents the application itself, so it shows
         # the app name.  Reopening it from the headerbar is a project action,
         # so it keeps the manager title.
-        self._base_title = "Isoxya" if standalone else "Manage Projects"
+        self._base_title = "Isoxya" if standalone else _("Manage Projects")
         self.set_title(self._base_title)
 
         self.toast_overlay = Adw.ToastOverlay()
@@ -70,18 +71,18 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         self.project_toolbar.add_top_bar(header_bar)
 
         # Create/Open live in a bottom bar, matching the Profile Manager.
-        self.btn_new_project = Gtk.Button(label="Create New Project")
+        self.btn_new_project = Gtk.Button(label=_("Create New Project"))
         self.btn_new_project.add_css_class("suggested-action")
         self.btn_new_project.add_css_class("pill")
         self.btn_new_project.add_css_class("large-pill-btn")
-        self.btn_new_project.set_tooltip_text("Start a new, empty project")
+        self.btn_new_project.set_tooltip_text(_("Start a new, empty project"))
         self.btn_new_project.connect("clicked", self.on_create_new_project)
 
-        self.btn_open_file = Gtk.Button(label="Open File…")
+        self.btn_open_file = Gtk.Button(label=_("Open File…"))
         self.btn_open_file.add_css_class("pill")
         self.btn_open_file.add_css_class("large-pill-btn")
         self.btn_open_file.set_tooltip_text(
-            "Open a project file, or import a copy into your library")
+            _("Open a project file, or import a copy into your library"))
         self.btn_open_file.connect("clicked", self.on_open_file_clicked)
 
         self.manager_body.append(self.build_bottom_bar())
@@ -93,6 +94,8 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         # this window is open.  Refresh when the window is shown again and
         # whenever the managed directory changes.
         self.connect("map", lambda *_args: self.refresh_projects_list())
+        self.connect(
+            "unmap", lambda *_args: self._restore_all_browser_previews())
         from isoxya.ui.library_monitor import DirectoryWatcher
         self._project_watcher = DirectoryWatcher(
             project_library.projects_dir(), self.refresh_projects_list)
@@ -101,11 +104,11 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         """Open Settings from the manager when it is the root window."""
         self.settings_btn = Gtk.Button(
             icon_name=Icon.APP_SETTINGS)
-        self.settings_btn.set_tooltip_text("Settings")
+        self.settings_btn.set_tooltip_text(_("Settings"))
         self.settings_btn.add_css_class("flat")
         self.settings_btn.set_accessible_role(Gtk.AccessibleRole.BUTTON)
         self.settings_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Settings"])
+            [Gtk.AccessibleProperty.LABEL], [_("Settings")])
         self.settings_btn.connect("clicked", lambda _button: self.open_settings())
         header_bar.pack_start(self.settings_btn)
 
@@ -133,7 +136,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         if callable(opener):
             return opener()
         show_error_toast(
-            self, "Settings are not available yet. Try again in a moment.")
+            self, _("Settings are not available yet. Try again in a moment."))
         return None
 
     def build_page(self):
@@ -182,9 +185,9 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         self.page = body
 
         self.project_search_entry = Gtk.SearchEntry()
-        self.project_search_entry.set_placeholder_text("Search projects...")
+        self.project_search_entry.set_placeholder_text(_("Search projects..."))
         self.project_search_entry.set_tooltip_text(
-            "Filter projects by name or file path")
+            _("Filter projects by name or file path"))
         self.project_search_entry.set_width_chars(34)
         self.project_search_entry.connect(
             "search-changed", self.on_project_search_changed)
@@ -215,9 +218,10 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
 
         self.project_empty_page = Adw.StatusPage(
             icon_name=Icon.PROJECTS,
-            title="No Projects Yet",
-            description=("Create a new project or open an existing project "
-                         "file to get started."),
+            title=_("No Projects Yet"),
+            description=_(
+                "Create a new project or open an existing project "
+                "file to get started."),
         )
         self.project_empty_page.set_vexpand(True)
         self.project_empty_page.set_margin_top(24)
@@ -243,6 +247,10 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         self.refresh_projects_list()
 
     def refresh_projects_list(self):
+        # A live browser preview belongs to a Project Manager run's own
+        # hidden browser (never the editor's browser), not to the row that is
+        # about to be rebuilt: put it back in its hidden run window first.
+        self._restore_all_browser_previews()
         while child := self.list_box.get_first_child():
             self.list_box.remove(child)
 
@@ -260,15 +268,15 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
             if query and all_files:
                 self.project_empty_page.set_icon_name(
                     Icon.SEARCH)
-                self.project_empty_page.set_title("No Projects Found")
+                self.project_empty_page.set_title(_("No Projects Found"))
                 self.project_empty_page.set_description(
-                    f"Nothing matches '{query}'.")
+                    _("Nothing matches '{query}'.").format(query=query))
             else:
                 self.project_empty_page.set_icon_name(Icon.PROJECTS)
-                self.project_empty_page.set_title("No Projects Yet")
-                self.project_empty_page.set_description(
+                self.project_empty_page.set_title(_("No Projects Yet"))
+                self.project_empty_page.set_description(_(
                     "Create a new project or open an existing project file "
-                    "to get started.")
+                    "to get started."))
             self.project_stack.set_visible_child_name("empty")
             return
 
@@ -277,7 +285,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         for filepath in files:
             proj_name = project_library.project_name(filepath)
 
-            row = _plain_row(title=proj_name, subtitle=filepath)
+            row = ProjectCardRow(title=proj_name, subtitle=filepath)
             # The card itself is the edit control: clicking anywhere that is
             # not an action button opens the project.  Lets a run find the
             # card of its project too.  _decorate_run_card inserts the play
@@ -289,7 +297,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
                 "activated",
                 lambda _row, path=filepath: self.on_edit_project(path))
             play_btn = self._icon_button(
-                Icon.RUN, "Run this project",
+                Icon.RUN, _("Run this project"),
                 lambda _b, path=filepath: self.on_play_project(path))
             row._ws_play_button = play_btn
 
@@ -306,7 +314,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
             popover_box.set_margin_start(6)
             popover_box.set_margin_end(6)
 
-            export_btn = Gtk.Button(label="Export Project…")
+            export_btn = Gtk.Button(label=_("Export Project…"))
             export_btn.add_css_class("flat")
             export_btn.set_halign(Gtk.Align.FILL)
             export_btn.connect(
@@ -315,13 +323,13 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
                     pop.popdown(), self.on_export_project(p, n)])
             popover_box.append(export_btn)
 
-            ren_btn = Gtk.Button(label="Rename Project")
+            ren_btn = Gtk.Button(label=_("Rename Project"))
             ren_btn.add_css_class("flat")
             ren_btn.set_halign(Gtk.Align.FILL)
             ren_btn.connect("clicked", lambda b, p=filepath, n=proj_name, pop=popover: [pop.popdown(), self.on_rename_project(p, n)])
             popover_box.append(ren_btn)
 
-            del_btn = Gtk.Button(label="Delete Project")
+            del_btn = Gtk.Button(label=_("Delete Project"))
             del_btn.add_css_class("flat")
             del_btn.add_css_class("error")
             del_btn.set_halign(Gtk.Align.FILL)
@@ -333,7 +341,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
             menu_btn = Gtk.MenuButton()
             menu_btn.set_icon_name(Icon.MENU)
             menu_btn.set_valign(Gtk.Align.CENTER)
-            menu_btn.set_tooltip_text("Project Actions")
+            menu_btn.set_tooltip_text(_("Project Actions"))
             menu_btn.set_popover(popover)
             row.add_suffix(menu_btn)
 
@@ -349,10 +357,10 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         switch = Gtk.Switch()
         switch.set_active(enabled)
         switch.set_valign(Gtk.Align.CENTER)
-        switch.set_tooltip_text("Allow automatic runs for this project")
+        switch.set_tooltip_text(_("Allow automatic runs for this project"))
         switch.update_property(
             [Gtk.AccessibleProperty.LABEL],
-            ["Allow automatic runs for this project"])
+            [_("Allow automatic runs for this project")])
         switch.connect(
             "notify::active",
             lambda control, _param, path=filepath:
@@ -378,7 +386,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
                 switch._ws_automation_updating = False
             show_error_toast(
                 self,
-                "Could not save the automatic-run setting for this project.")
+                _("Could not save the automatic-run setting for this project."))
             return
         self._refresh_automatic_runs()
 
@@ -412,7 +420,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
             return
         dialog = Adw.MessageDialog(
             transient_for=transient_for or self, heading=heading, body=body)
-        dialog.add_response("ok", "OK")
+        dialog.add_response("ok", _("OK"))
         dialog.present()
 
     def _toast(self, message):
@@ -449,7 +457,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         parent = self._host()
         if parent is None:
             show_error_toast(
-                self, "The editor is still starting. Try again in a moment.")
+                self, _("The editor is still starting. Try again in a moment."))
             return
 
         def loaded():
@@ -465,7 +473,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
             parent = self._host()
             if parent is None:
                 show_error_toast(
-                    self, "The editor is still starting. Try again in a moment.")
+                    self, _("The editor is still starting. Try again in a moment."))
                 return
             open_or_import_project(
                 parent, self._dialog_parent(), path,
@@ -473,15 +481,15 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
 
         file_dialogs.open_file(
             self._dialog_parent(),
-            "Open or Import Isoxya Project",
+            _("Open or Import Isoxya Project"),
             filters=file_dialogs.project_filter(),
             on_picked=on_picked,
         )
 
     def on_export_project(self, filepath, proj_name):
         def exported(path):
-            self._toast(
-                f"Exported '{proj_name}' to {os.path.basename(path)}.")
+            self._toast(_("Exported '{project}' to {file}.").format(
+                project=proj_name, file=os.path.basename(path)))
         ProjectExportDialog(self._dialog_parent(), filepath, proj_name,
                             on_exported=exported).present()
 
@@ -491,21 +499,22 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         active = getattr(self._host(), "state_file_path", None)
         if active and os.path.abspath(filepath) == os.path.abspath(active):
             self._show_error(
-                "Project Is Open",
-                f"'{proj_name}' is currently open. Switch to another project before deleting it.",
+                _("Project Is Open"),
+                _("'{project}' is currently open. Switch to another project "
+                  "before deleting it.").format(project=proj_name),
             )
             return
 
         dialog = Adw.MessageDialog(
             transient_for=self._dialog_parent(),
-            heading=f"Remove Project '{proj_name}'?",
-            body="Keep the file on disk and remove it from this list, or "
-                 "delete the project file. A timestamped backup is kept "
-                 "when deleting.",
+            heading=_("Remove Project '{project}'?").format(project=proj_name),
+            body=_("Keep the file on disk and remove it from this list, or "
+                   "delete the project file. A timestamped backup is kept "
+                   "when deleting."),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("keep", "Keep File")
-        dialog.add_response("delete", "Delete File")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("keep", _("Keep File"))
+        dialog.add_response("delete", _("Delete File"))
         dialog.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("keep")
         dialog.set_close_response("cancel")
@@ -524,27 +533,33 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
                 backup = backup_state_file(filepath, reason="deleted")
             except Exception as e:
                 self._show_error(
-                    "Delete Failed",
-                    f"The project could not be backed up, so it was not deleted:\n\n{e}",
+                    _("Delete Failed"),
+                    _("The project could not be backed up, so it was not "
+                      "deleted:\n\n{error}").format(error=e),
                 )
                 return
             try:
                 project_library.delete_project(filepath)
             except Exception as e:
-                self._show_error(
-                    "Delete Failed",
-                    f"Could not delete:\n{filepath}\n\n{e}"
-                    + (f"\n\nA backup is available at:\n{backup}" if backup else ""),
-                )
+                message = _(
+                    "Could not delete:\n{file}\n\n{error}").format(
+                        file=filepath, error=e)
+                if backup:
+                    message = _(
+                        "{message}\n\nA backup is available at:\n{backup}"
+                    ).format(message=message, backup=backup)
+                self._show_error(_("Delete Failed"), message)
                 return
 
             recent_projects.forget_project(filepath)
             project_automation.forget_project(filepath)
             self._refresh_automatic_runs()
             self.refresh_projects_list()
-            message = f"Deleted project '{proj_name}' from disk."
+            message = _("Deleted project '{project}' from disk.").format(
+                project=proj_name)
             if backup:
-                message += f" Backup: {os.path.basename(backup)}"
+                message = _("{message} Backup: {backup}").format(
+                    message=message, backup=os.path.basename(backup))
             self._toast(message)
 
         dialog.connect("response", on_response)
@@ -556,7 +571,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         dialog = Adw.Window(transient_for=self._dialog_parent(), modal=True)
         close_on_escape(dialog)
         dialog.set_default_size(360, 200)
-        dialog.set_title("Rename Project")
+        dialog.set_title(_("Rename Project"))
 
         tb = Adw.ToolbarView()
         dialog.set_content(tb)
@@ -569,7 +584,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         box.set_margin_start(20)
         box.set_margin_end(20)
 
-        lbl = Gtk.Label(label="New Project Name:")
+        lbl = Gtk.Label(label=_("New Project Name:"))
         lbl.set_halign(Gtk.Align.START)
         box.append(lbl)
 
@@ -578,7 +593,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         entry.set_hexpand(True)
         box.append(entry)
 
-        save_btn = Gtk.Button(label="Save Name")
+        save_btn = Gtk.Button(label=_("Save Name"))
         save_btn.add_css_class("suggested-action")
         save_btn.add_css_class("pill")
         save_btn.set_margin_top(8)
@@ -590,8 +605,8 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
             new_name = strip_project_extension(entry.get_text().strip())
             if not is_safe_project_name(new_name):
                 self._show_error(
-                    "Invalid Project Name",
-                    "Use a single file name without '/' or '\\' characters.",
+                    _("Invalid Project Name"),
+                    _("Use a single file name without '/' or '\\' characters."),
                     transient_for=dialog,
                 )
                 return
@@ -608,8 +623,9 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
                         old_filepath, new_name)
                 except Exception as e:
                     self._show_error(
-                        "Rename Failed",
-                        f"Could not rename the project:\n\n{e}",
+                        _("Rename Failed"),
+                        _("Could not rename the project:\n\n{error}").format(
+                            error=e),
                         transient_for=dialog,
                     )
                     return
@@ -627,19 +643,20 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
                 self.refresh_projects_list()
                 dialog.close()
                 if not migrated:
-                    self._toast(
+                    self._toast(_(
                         "Renamed the project, but could not update its "
-                        "automatic-run setting.")
+                        "automatic-run setting."))
 
             parent = self._host()
             if parent is None:
                 show_error_toast(
-                    self, "The editor is still starting. Try again in a moment.")
+                    self, _("The editor is still starting. Try again in a moment."))
                 return
             confirm_replace(
                 parent, new_filepath, do_rename,
-                f"A project named '{new_name}' already exists.\n\n"
-                "Replacing it will permanently overwrite that project file.",
+                _("A project named '{name}' already exists.\n\n"
+                  "Replacing it will permanently overwrite that project "
+                  "file.").format(name=new_name),
                 transient_for=dialog, on_error=self._show_error,
             )
 
@@ -651,7 +668,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         dialog = Adw.Window(transient_for=self._dialog_parent(), modal=True)
         close_on_escape(dialog)
         dialog.set_default_size(360, 200)
-        dialog.set_title("New Project")
+        dialog.set_title(_("New Project"))
 
         tb = Adw.ToolbarView()
         dialog.set_content(tb)
@@ -664,7 +681,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         box.set_margin_start(20)
         box.set_margin_end(20)
 
-        lbl = Gtk.Label(label="Project Name:")
+        lbl = Gtk.Label(label=_("Project Name:"))
         lbl.set_halign(Gtk.Align.START)
         box.append(lbl)
 
@@ -673,7 +690,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         entry.set_hexpand(True)
         box.append(entry)
 
-        create_btn = Gtk.Button(label="Create Project")
+        create_btn = Gtk.Button(label=_("Create Project"))
         create_btn.add_css_class("suggested-action")
         create_btn.add_css_class("pill")
         create_btn.set_margin_top(8)
@@ -685,8 +702,8 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
             name = strip_project_extension(entry.get_text().strip())
             if not is_safe_project_name(name):
                 self._show_error(
-                    "Invalid Project Name",
-                    "Use a single file name without '/' or '\\' characters.",
+                    _("Invalid Project Name"),
+                    _("Use a single file name without '/' or '\\' characters."),
                     transient_for=dialog,
                 )
                 return
@@ -694,12 +711,12 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
             parent = self._host()
             if parent is None:
                 show_error_toast(
-                    self, "The editor is still starting. Try again in a moment.")
+                    self, _("The editor is still starting. Try again in a moment."))
                 return
             if parent.is_running:
                 self._show_error(
-                    "Automation Running",
-                    "Stop the running automation before switching projects.",
+                    _("Automation Running"),
+                    _("Stop the running automation before switching projects."),
                     transient_for=dialog,
                 )
                 return
@@ -722,8 +739,9 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
                 if not project_library.create_project(
                         new_filepath, variables, config):
                     self._show_error(
-                        "Could Not Create Project",
-                        f"Isoxya could not write to:\n{new_filepath}",
+                        _("Could Not Create Project"),
+                        _("Isoxya could not write to:\n{file}").format(
+                            file=new_filepath),
                         transient_for=dialog,
                     )
                     return
@@ -735,14 +753,16 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
             def after_unsaved_guard():
                 confirm_replace(
                     parent, new_filepath, do_create,
-                    f"A project named '{name}' already exists.\n\n"
-                    "Creating this project will replace its contents with an empty project "
-                    "(a backup copy is kept first).",
+                    _("A project named '{name}' already exists.\n\n"
+                      "Creating this project will replace its contents with "
+                      "an empty project (a backup copy is kept first).").format(
+                          name=name),
                     transient_for=dialog, on_error=self._show_error,
                 )
 
             parent.guard_unsaved_changes(
-                after_unsaved_guard, "create a new project", transient_for=dialog
+                after_unsaved_guard, _("create a new project"),
+                transient_for=dialog
             )
 
         create_btn.connect("clicked", on_create)

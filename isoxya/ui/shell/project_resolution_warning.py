@@ -7,6 +7,7 @@ that resolution can silently make the recorded positions miss their targets.
 """
 
 from isoxya.command_engine.language import parse_command, split_arguments
+from isoxya.i18n import _
 from isoxya.settings.project_resolution import (
     parse_project_resolution, project_resolution, resolution_label,
 )
@@ -81,20 +82,21 @@ def present_project_resolution_warning(
     old_label = resolution_label_for(old)
     new_label = resolution_label_for(new)
     listed = "\n".join(f"• {name}" for name in names)
-    body = (
+    body = _(
         "This project contains browser actions from the hard actions "
-        f"group:\n\n{listed}\n\n"
-        f"Those actions use coordinates recorded for the {old_label} project "
-        f"resolution. Changing it to {new_label} may make them click, hover, "
-        "or drag in the wrong place.")
+        "group:\n\n{listed}\n\n"
+        "Those actions use coordinates recorded for the {old} project "
+        "resolution. Changing it to {new} may make them click, hover, "
+        "or drag in the wrong place."
+    ).format(listed=listed, old=old_label, new=new_label)
     dialog = Adw.MessageDialog(
         transient_for=parent,
         modal=True,
-        heading="Change Project Resolution?",
+        heading=_("Change Project Resolution?"),
         body=body,
     )
-    dialog.add_response("cancel", "Cancel")
-    dialog.add_response("change", "Change Resolution")
+    dialog.add_response("cancel", _("Cancel"))
+    dialog.add_response("change", _("Change Resolution"))
     dialog.set_response_appearance(
         "change", Adw.ResponseAppearance.DESTRUCTIVE)
     dialog.set_default_response("cancel")

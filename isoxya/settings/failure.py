@@ -6,6 +6,7 @@ like the default selector.  The labels live here so the Configure form, the
 command palette and the AI settings command all agree.
 """
 
+from isoxya.i18n import _
 from isoxya.settings.numbers import normalize_whole_number
 
 FAILURE_ASK = "ask"
@@ -18,20 +19,20 @@ FAILURE_BEHAVIORS = (
 )
 
 FAILURE_LABELS = {
-    FAILURE_ASK: "Ask each time",
-    FAILURE_END: "End the run",
-    FAILURE_SKIP: "Skip the failed action",
-    FAILURE_RETRY: "Retry the run",
+    FAILURE_ASK: _("Ask each time"),
+    FAILURE_END: _("End the run"),
+    FAILURE_SKIP: _("Skip the failed action"),
+    FAILURE_RETRY: _("Retry the run"),
 }
 
 FAILURE_DESCRIPTIONS = {
-    FAILURE_ASK: (
+    FAILURE_ASK: _(
         "Keep the run paused and show Retry and Skip so the user decides."),
-    FAILURE_END: (
+    FAILURE_END: _(
         "Stop the run, close the run browser, and return to editing."),
-    FAILURE_SKIP: (
+    FAILURE_SKIP: _(
         "Skip the failed top-level action and continue with the next one."),
-    FAILURE_RETRY: (
+    FAILURE_RETRY: _(
         "Restart the whole run from the beginning, until the retry count or "
         "retry time limit is reached; 0 means unlimited."),
 }

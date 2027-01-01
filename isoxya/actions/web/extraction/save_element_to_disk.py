@@ -17,32 +17,33 @@ from isoxya.actions.runtime.files import download
 from isoxya.actions.runtime.values import resolve_path
 from isoxya.actions.runtime.vfs import virtual_join
 from isoxya.variables import FileValue
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Save_Element", "Browser - Extraction & Waits",
-        "Download the URL held in an element's src or href attribute and "
-        "store it as a file value.",
+        N_("Download the URL held in an element's src or href attribute and "
+        "store it as a file value."),
         (*LOCATOR,
-         Param("attribute", "Source Attribute", ParamType.SELECT,
+         Param("attribute", N_("Source Attribute"), ParamType.SELECT,
                options=DOWNLOAD_ATTRIBUTES, default="src",
-               help="Which URL attribute to download: src for images, audio, "
+               help=N_("Which URL attribute to download: src for images, audio, "
                     "video, and scripts; href for links; data-src or "
-                    "data-href for lazy-loaded content."),
-         Param("folder", "File Name (optional)", ParamType.TEXT,
+                    "data-href for lazy-loaded content.")),
+         Param("folder", N_("File Name (optional)"), ParamType.TEXT,
                required=False, default="",
                placeholder="downloaded_file.jpg",
-               help="Optional name for the new file value. Leave empty to use "
+               help=N_("Optional name for the new file value. Leave empty to use "
                     "the URL's file name. A path is reduced to its final name "
-                    "because file values carry no folder path."),
-         save_to("Save file into variable name", default="downloaded_file")),
-        catalog_summary="Download an element file as a file value",
-        notes="Waits up to the project wait timeout for the element to be "
+                    "because file values carry no folder path.")),
+         save_to(N_("Save file into variable name"), default="downloaded_file")),
+        catalog_summary=N_("Download an element file as a file value"),
+        notes=N_("Waits up to the project wait timeout for the element to be "
               "present, then reads the chosen attribute and resolves relative "
               "URLs against the current page URL. The bytes are stored as a "
               "FileValue, not a real path; use Save_to_Disk to copy the file "
               "out. The download uses a plain HTTP request without the "
               "browser's cookies or login headers, so protected files may "
-              "fail. The default variable is downloaded_file.",
+              "fail. The default variable is downloaded_file."),
     )
 
 

@@ -5,20 +5,21 @@ from isoxya.actions.spec import (
     ActionSpec, LOCATOR, save_to,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Extract_Table_Data", "Browser - Extraction & Waits",
-        "Read an HTML table into a list of rows, with each row a list of cell "
-        "text. Waits for the table element to be present before reading.",
-        (*LOCATOR, save_to("Save table rows into variable name",
+        N_("Read an HTML table into a list of rows, with each row a list of cell "
+        "text. Waits for the table element to be present before reading."),
+        (*LOCATOR, save_to(N_("Save table rows into variable name"),
                             accepts=(list,), default="table_data")),
-        catalog_summary="Extract an HTML table into rows",
-        notes="Point the locator at the <table> element or its container; "
+        catalog_summary=N_("Extract an HTML table into rows"),
+        notes=N_("Point the locator at the <table> element or its container; "
               "every descendant <tr> becomes a row and each <th> or <td> "
               "becomes a cell. Cell text is stripped, and a header row is "
               "included as the first row with no special handling. The result "
               "is a list of lists of strings in table_data. The wait covers "
-              "presence only, so wait for dynamic rows with another action first.",
+              "presence only, so wait for dynamic rows with another action first."),
     )
 
 from isoxya.actions.runtime.browser import By, EC, wait_for

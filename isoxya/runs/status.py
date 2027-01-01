@@ -9,7 +9,9 @@ import math
 import time
 from dataclasses import dataclass
 
+from isoxya.actions.localization import action_title
 from isoxya.app.run_outcome import FAILED, STOPPED, SUCCESS
+from isoxya.i18n import _
 from isoxya.runs.session import (
     PHASE_NEEDS_ATTENTION, PHASE_PAUSED, PHASE_STARTING, PHASE_STOPPING,
 )
@@ -76,46 +78,56 @@ def describe(session, now=None):
     outcome = session.outcome
     if outcome == SUCCESS:
         return RunStatus(
-            KIND_SUCCESS, f"Finished · {elapsed}",
+            KIND_SUCCESS, _("Finished · {elapsed}").format(elapsed=elapsed),
             icon=Icon.SUCCESS, style="success", finished=True)
     if outcome == STOPPED:
         return RunStatus(
-            KIND_STOPPED, f"Stopped · {elapsed}",
+            KIND_STOPPED, _("Stopped · {elapsed}").format(elapsed=elapsed),
             icon=Icon.STOP, finished=True)
     if outcome == FAILED:
         reason = first_line(session.status_text)
+        text = _("Failed · {reason}").format(reason=reason) if reason \
+            else _("Failed")
         return RunStatus(
-            KIND_FAILED, f"Failed · {reason}" if reason else "Failed",
+            KIND_FAILED, text,
             icon=Icon.FAILURE, style="error", finished=True)
 
     if session.pending_prompt is not None:
         return RunStatus(
-            KIND_PROMPT, "Waiting for your answer",
+            KIND_PROMPT, _("Waiting for your answer"),
             icon=Icon.QUESTION, style="warning",
             can_stop=True, can_answer=True)
 
     phase = session.phase
     if phase == PHASE_NEEDS_ATTENTION:
         reason = first_line(session.status_text)
-        text = f"Failed · {reason}" if reason else "Failed"
         left = session.decision_time_left(now)
         if left is not None:
-            text += f" · ends in {format_elapsed(math.ceil(left))}"
+            time_left = format_elapsed(math.ceil(left))
+            text = _("Failed · {reason} · ends in {time_left}").format(
+                reason=reason, time_left=time_left) if reason \
+                else _("Failed · ends in {time_left}").format(
+                    time_left=time_left)
+        else:
+            text = _("Failed · {reason}").format(reason=reason) if reason \
+                else _("Failed")
         return RunStatus(
             KIND_ATTENTION, text, icon=Icon.WARNING,
             style="warning", can_stop=True, can_recover=True)
     if phase == PHASE_STOPPING:
-        return RunStatus(KIND_STOPPING, "Stopping…", spinning=True)
+        return RunStatus(KIND_STOPPING, _("Stopping…"), spinning=True)
     if phase == PHASE_PAUSED:
         return RunStatus(
-            KIND_PAUSED, f"Paused · {elapsed}",
+            KIND_PAUSED, _("Paused · {elapsed}").format(elapsed=elapsed),
             icon=Icon.PAUSE, can_pause=True,
             paused=True, can_stop=True)
     if phase == PHASE_STARTING:
         return RunStatus(
-            KIND_STARTING, "Starting…", spinning=True, can_stop=True)
-    action = session.current_action
-    text = f"Running · {action} · {elapsed}" if action else (
-        f"Running · {elapsed}")
+            KIND_STARTING, _("Starting…"), spinning=True, can_stop=True)
+    action = action_title(session.current_action) \
+        if session.current_action else ""
+    text = _("Running · {action} · {elapsed}").format(
+        action=action, elapsed=elapsed) if action \
+        else _("Running · {elapsed}").format(elapsed=elapsed)
     return RunStatus(
         KIND_RUNNING, text, spinning=True, can_pause=True, can_stop=True)

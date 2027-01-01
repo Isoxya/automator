@@ -6,6 +6,7 @@ import traceback
 
 from isoxya.actions.registry import validate_action
 from isoxya.actions.tree import iter_actions
+from isoxya.i18n import _
 from isoxya.settings.execution import execution_config
 
 
@@ -72,7 +73,7 @@ class WindowTestRunMixin:
         # frame path survive.
         if not getattr(event, "stopped", False):
             self._exit_run_mode(
-                "Test run finished. Back to editing.", keep_browser=True,
+                _("Test run finished. Back to editing."), keep_browser=True,
                 preserve_journal=True)
         try:
             callback(event)
@@ -94,7 +95,9 @@ class WindowTestRunMixin:
             for problem in validate_action(
                     action, variables=variables, subflows=subflows):
                 problems.append(
-                    f"{action_id}: {problem}" if action_id else problem)
+                    _("{action}: {problem}").format(
+                        action=action_id, problem=problem)
+                    if action_id else problem)
         return problems
 
     def _editor_run_problems(self):

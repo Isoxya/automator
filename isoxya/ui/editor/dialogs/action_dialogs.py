@@ -2,6 +2,7 @@
 """Action chooser and schema-driven action editor dialogs."""
 
 import gi
+from isoxya.i18n import _, ngettext
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -9,6 +10,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Gdk, Gtk, Adw, GLib
 
 from isoxya.ui.key_handling import close_on_escape
+from isoxya.actions.localization import action_group, action_summary
 from isoxya.actions.registry import new_action
 from isoxya.ui.editor.dialogs.action_dialog import ActionDialog
 from isoxya.ui.editor.dialogs.rows import _plain_row
@@ -46,7 +48,7 @@ class AddActionDialog(Adw.Window):
         self.add_context = dict(context or {})
 
         self.set_default_size(520, 650)
-        self.set_title("Add Action")
+        self.set_title(_("Add Action"))
 
         toolbar_view = Adw.ToolbarView()
         self.set_content(toolbar_view)
@@ -54,8 +56,8 @@ class AddActionDialog(Adw.Window):
         header_bar = Adw.HeaderBar()
         header_bar.set_show_start_title_buttons(False)
         header_bar.set_show_end_title_buttons(False)
-        header_bar.set_title_widget(Adw.WindowTitle(title="Add Action"))
-        cancel = Gtk.Button(label="Cancel")
+        header_bar.set_title_widget(Adw.WindowTitle(title=_("Add Action")))
+        cancel = Gtk.Button(label=_("Cancel"))
         cancel.connect("clicked", lambda _b: self.close())
         header_bar.pack_start(cancel)
         toolbar_view.add_top_bar(header_bar)
@@ -64,7 +66,7 @@ class AddActionDialog(Adw.Window):
         # a filter above a list.  Enter takes the first match; Down moves into
         # the list.
         self.search_entry = Gtk.SearchEntry()
-        self.search_entry.set_placeholder_text("Search actions")
+        self.search_entry.set_placeholder_text(_("Search actions"))
         self.search_entry.set_hexpand(True)
         self.search_entry.connect("search-changed", self.on_search_changed)
         self.search_entry.connect("activate", self._on_search_activated)
@@ -116,22 +118,24 @@ class AddActionDialog(Adw.Window):
         group = Adw.PreferencesGroup()
         found = False
         for category_name, actions in self.catalog.items():
-            matching = [
-                (action_name, action_desc)
-                for action_name, action_desc in actions
-                if matches(filter_text, action_name, action_desc)
-            ]
+            matching = []
+            for action_name, action_desc in actions:
+                title = action_title(action_name)
+                desc = action_summary(action_desc)
+                if matches(filter_text, action_name, action_desc, title, desc):
+                    matching.append((action_name, title, desc))
             if not matching:
                 continue
 
             found = True
             expander = Adw.ExpanderRow()
-            expander.set_title(GLib.markup_escape_text(category_name))
+            expander.set_title(
+                GLib.markup_escape_text(action_group(category_name)))
             expander.set_subtitle(
-                f"{len(matching)} action{'s' if len(matching) != 1 else ''}")
-            for action_name, action_desc in matching:
+                ngettext("{count} action", "{count} actions", len(matching)).format(count=len(matching)))
+            for action_name, title, desc in matching:
                 row = _plain_row(
-                    title=action_title(action_name), subtitle=action_desc)
+                    title=title, subtitle=desc)
                 row.set_activatable(True)
                 row.connect(
                     "activated",
@@ -147,8 +151,8 @@ class AddActionDialog(Adw.Window):
         else:
             empty = Adw.StatusPage()
             empty.set_icon_name(Icon.SEARCH)
-            empty.set_title("No Actions Found")
-            empty.set_description("Nothing matches your search.")
+            empty.set_title(_("No Actions Found"))
+            empty.set_description(_("Nothing matches your search."))
             empty.set_vexpand(True)
             self.list_container.append(empty)
 

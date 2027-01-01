@@ -4,12 +4,14 @@
 import re
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gtk
 
+from isoxya.actions.localization import param_label
 from isoxya.actions.runtime.expressions import validate_expression
 from isoxya.actions.runtime.values import split_set_assignment
 from isoxya.ui.editor.dialogs.dialog_views import _View
@@ -17,33 +19,33 @@ from isoxya.ui.editor.dialogs.dialog_views import _View
 
 MATH_OPERATORS = ("+", "-", "*", "/", "%")
 MATH_LABELS = {
-    "+": "Addition (+)",
-    "-": "Subtraction (-)",
-    "*": "Multiplication (*)",
-    "/": "Division (/)",
-    "%": "Remainder (%)",
+    "+": _("Addition (+)"),
+    "-": _("Subtraction (-)"),
+    "*": _("Multiplication (*)"),
+    "/": _("Division (/)"),
+    "%": _("Remainder (%)"),
 }
 
 CONDITION_OPERATORS = ("==", "!=", ">", "<", ">=", "<=")
 CONDITION_LABELS = {
-    "==": "Equal to (==)",
-    "!=": "Not equal to (!=)",
-    ">": "Bigger than (>)",
-    "<": "Smaller than (<)",
-    ">=": "Bigger or equal (>=)",
-    "<=": "Smaller or equal (<=)",
+    "==": _("Equal to (==)"),
+    "!=": _("Not equal to (!=)"),
+    ">": _("Bigger than (>)"),
+    "<": _("Smaller than (<)"),
+    ">=": _("Bigger or equal (>=)"),
+    "<=": _("Smaller or equal (<=)"),
 }
 
 # The operators are tried longest first so ">=" is not read as ">".
 _CONDITION_RE = re.compile(r"^\s*(.*?)\s+(==|!=|>=|<=|>|<)\s+(.*?)\s*$", re.S)
 
 SECTION_HINTS = {
-    "AI": "The provider and model for this action. Empty uses AI Settings.",
-    "Prompt": "Write @variable to insert a variable's value.",
-    "Content": "What the model should read.",
-    "Fields": "One field per line; a colon adds a description.",
-    "Attachments": "Files sent to the model with the request.",
-    "Output": "The variable the result is written to.",
+    "AI": _("The provider and model for this action. Empty uses AI Settings."),
+    "Prompt": _("Write @variable to insert a variable's value."),
+    "Content": _("What the model should read."),
+    "Fields": _("One field per line; a colon adds a description."),
+    "Attachments": _("Files sent to the model with the request."),
+    "Output": _("The variable the result is written to."),
 }
 
 
@@ -152,13 +154,13 @@ class MathView(_View):
         target, operator, first, second = split_assignment(value)
         self.target = target
 
-        self.row = Adw.ExpanderRow(title=param.label)
+        self.row = Adw.ExpanderRow(title=param_label(param))
         self.row.set_use_markup(False)
 
         content = _ExpanderRows(self.row)
 
-        self.target_row = Adw.ActionRow(title="Save into variable")
-        self.target_row.set_subtitle("A whole number or a decimal number")
+        self.target_row = Adw.ActionRow(title=_("Save into variable"))
+        self.target_row.set_subtitle(_("A whole number or a decimal number"))
         self.target_button = Gtk.Button()
         self.target_button.add_css_class("flat")
         self.target_button.set_valign(Gtk.Align.CENTER)
@@ -167,7 +169,7 @@ class MathView(_View):
         content.add(self.target_row)
         self._update_target_label()
 
-        self.operator_row = Adw.ComboRow(title="Operation")
+        self.operator_row = Adw.ComboRow(title=_("Operation"))
         self.operator_values = list(MATH_OPERATORS)
         self.operator_row.set_model(Gtk.StringList.new(
             [MATH_LABELS[item] for item in self.operator_values]))
@@ -178,12 +180,12 @@ class MathView(_View):
         self.operator_row.connect("notify::selected", lambda *_: self._emit())
         content.add(self.operator_row)
 
-        self.first_row = Adw.EntryRow(title="First value / @variable")
+        self.first_row = Adw.EntryRow(title=_("First value / @variable"))
         self.first_row.set_text(first)
         self.first_row.connect("changed", lambda *_: self._emit())
         content.add(self.first_row)
 
-        self.second_row = Adw.EntryRow(title="Second value / @variable")
+        self.second_row = Adw.EntryRow(title=_("Second value / @variable"))
         self.second_row.set_text(second)
         self.second_row.connect("changed", lambda *_: self._emit())
         content.add(self.second_row)
@@ -192,7 +194,7 @@ class MathView(_View):
 
     def _update_target_label(self):
         self.target_button.set_label(
-            f"@{self.target}" if self.target else "Select variable…")
+            f"@{self.target}" if self.target else _("Select variable…"))
 
     def _pick_target(self, _button):
         def on_selected(name):
@@ -221,12 +223,12 @@ class ConditionView(_View):
         reference, operator, compared = split_condition(value)
         self.reference = reference
 
-        self.row = Adw.ExpanderRow(title=param.label)
+        self.row = Adw.ExpanderRow(title=param_label(param))
         self.row.set_use_markup(False)
 
         content = _ExpanderRows(self.row)
 
-        self.variable_row = Adw.ActionRow(title="Variable to evaluate")
+        self.variable_row = Adw.ActionRow(title=_("Variable to evaluate"))
         self.variable_button = Gtk.Button()
         self.variable_button.add_css_class("flat")
         self.variable_button.set_valign(Gtk.Align.CENTER)
@@ -235,7 +237,7 @@ class ConditionView(_View):
         content.add(self.variable_row)
         self._update_variable_label()
 
-        self.operator_row = Adw.ComboRow(title="Comparison")
+        self.operator_row = Adw.ComboRow(title=_("Comparison"))
         self.operator_values = list(CONDITION_OPERATORS)
         self.operator_row.set_model(Gtk.StringList.new(
             [CONDITION_LABELS[item] for item in self.operator_values]))
@@ -246,7 +248,7 @@ class ConditionView(_View):
         self.operator_row.connect("notify::selected", lambda *_: self._emit())
         content.add(self.operator_row)
 
-        self.value_row = Adw.EntryRow(title="Value to compare against / @variable")
+        self.value_row = Adw.EntryRow(title=_("Value to compare against / @variable"))
         self.value_row.set_text(compared)
         self.value_row.connect("changed", lambda *_: self._emit())
         content.add(self.value_row)
@@ -255,7 +257,7 @@ class ConditionView(_View):
 
     def _update_variable_label(self):
         self.variable_button.set_label(
-            f"@{self.reference}" if self.reference else "Select variable…")
+            f"@{self.reference}" if self.reference else _("Select variable…"))
 
     def _pick_variable(self, _button):
         def on_selected(name):
@@ -281,12 +283,12 @@ class ExpressionView(_View):
 
     def __init__(self, dialog, param, value):
         super().__init__(dialog, param, value)
-        self.row = Adw.ExpanderRow(title=param.label)
+        self.row = Adw.ExpanderRow(title=param_label(param))
         self.row.set_use_markup(False)
         self.row.set_subtitle_lines(4)
 
         content = _ExpanderRows(self.row)
-        self.entry = Adw.EntryRow(title="Expression")
+        self.entry = Adw.EntryRow(title=_("Expression"))
         self.entry.set_text("" if value is None else str(value))
         self.entry.connect("changed", lambda *_: self._changed())
         content.add(self.entry)
@@ -335,12 +337,12 @@ class AssignmentView(_View):
                 assignment[1].strip(),
             )
 
-        self.row = Adw.ExpanderRow(title=param.label)
+        self.row = Adw.ExpanderRow(title=param_label(param))
         self.row.set_use_markup(False)
         self.row.set_subtitle_lines(4)
 
         content = _ExpanderRows(self.row)
-        self.target_row = Adw.ActionRow(title="Save into variable")
+        self.target_row = Adw.ActionRow(title=_("Save into variable"))
         self.target_button = Gtk.Button()
         self.target_button.add_css_class("flat")
         self.target_button.set_valign(Gtk.Align.CENTER)
@@ -349,7 +351,7 @@ class AssignmentView(_View):
         content.add(self.target_row)
         self._update_target_label()
 
-        self.entry = Adw.EntryRow(title="Expression")
+        self.entry = Adw.EntryRow(title=_("Expression"))
         self.entry.set_text(expression)
         self.entry.connect("changed", lambda *_: self._changed())
         content.add(self.entry)
@@ -367,7 +369,7 @@ class AssignmentView(_View):
 
     def _update_target_label(self):
         self.target_button.set_label(
-            f"@{self.target}" if self.target else "Select variable…")
+            f"@{self.target}" if self.target else _("Select variable…"))
 
     def _pick_target(self, _button):
         def on_selected(name):

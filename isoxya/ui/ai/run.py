@@ -10,6 +10,7 @@ from isoxya.ai.checkpoint import checkpoint_due, checkpoint_mode
 from isoxya.ai.runtime.page_token import PageToken
 from isoxya.app.logging import get_logger
 from isoxya.secrets import redact_text, redact_value
+from isoxya.i18n import _
 
 LOG = get_logger("ui.ai.run")
 
@@ -104,7 +105,7 @@ class AIRunMixin:
         state = self._ai_page_state()
         if state is None or token.matches(*state):
             return ""
-        return "The page changed while the AI owned the run."
+        return _("The page changed while the AI owned the run.")
 
     def _ai_clear_page_guard(self, run_id=None):
         """Stop watching the page when this run is over."""
@@ -252,6 +253,34 @@ class AIRunMixin:
         sequence = getattr(self, "_ai_tool_call_seq", 0) + 1
         self._ai_tool_call_seq = sequence
         return f"tool_{run_id or 'run'}_{sequence}"
+
+    def _ai_attach_run_usage(self, result, run_id=None):
+        """Keep the provider's token accounting on the finished answer."""
+        if not isinstance(result, dict):
+            return None
+        usage = result.get("usage")
+        if not isinstance(usage, dict):
+            return None
+        clean = {}
+        for key in ("input", "output", "total", "cached", "cache_write"):
+            try:
+                value = int(usage.get(key) or 0)
+            except (TypeError, ValueError):
+                continue
+            if value > 0:
+                clean[key] = value
+        if not clean:
+            return None
+        for entry in reversed(getattr(self, "ai_chat", []) or []):
+            if str(entry.get("role") or "") != "assistant":
+                continue
+            if (run_id is not None
+                    and str(entry.get("run_id") or "") not in (
+                        "", str(run_id))):
+                continue
+            entry["usage"] = clean
+            return clean
+        return None
 
     def _ai_mark_assistant_complete(self, run_id=None):
         wanted = str(run_id) if run_id is not None else None

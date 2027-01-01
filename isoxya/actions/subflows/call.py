@@ -11,6 +11,7 @@ from isoxya.projects.core.subflows import (
     SUBFLOW_TAB_SEPARATE, apply_subflow_inputs, call_argument_problems,
     find_subflow, parse_argument_lines, subflow_call_settings,
 )
+from isoxya.i18n import N_
 
 MAX_SUBFLOW_DEPTH = 32
 
@@ -271,37 +272,37 @@ def _validate_call(action, wanted, variables, subflows=None):
 
 SPEC = ActionSpec(
     "Call_Subflow", "Subflows",
-    "Run one of the project's subflows with supplied input values and "
-    "optionally store its returned dictionary in a caller variable.",
+    N_("Run one of the project's subflows with supplied input values and "
+    "optionally store its returned dictionary in a caller variable."),
     (
-        Param("subflow", "Subflow to Call", ParamType.SELECT,
+        Param("subflow", N_("Subflow to Call"), ParamType.SELECT,
               options_from="subflows",
-              help="The subflow to call: one stored in this project. The "
+              help=N_("The subflow to call: one stored in this project. The "
                    "name must still exist when the action runs, or the call "
-                   "fails before its body starts."),
-        Param("arguments", "Input Values", ParamType.MULTILINE,
+                   "fails before its body starts.")),
+        Param("arguments", N_("Input Values"), ParamType.MULTILINE,
               required=False, default="", widget="subflow_arguments",
               placeholder="user_id=@id\ncount=3",
-              help="One name=value argument per line for the subflow's "
+              help=N_("One name=value argument per line for the subflow's "
                    "exposed input variables. Names are written without @; values "
                    "may be literals or @variables. Blank lines and lines "
                    "starting with # are ignored. Omit a name to keep the "
                    "value saved with the subflow; unknown or "
                    "duplicate names fail. Literal values must match the "
                    "variable's type, such as true/false for a boolean and a "
-                   "whole number for an integer."),
-        Param("save_to", "Output Variable",
+                   "whole number for an integer.")),
+        Param("save_to", N_("Output Variable"),
               ParamType.VARIABLE, required=False, default="",
               placeholder="result",
-              help="Optional caller variable that receives the complete "
+              help=N_("Optional caller variable that receives the complete "
                    "dictionary returned by the subflow's Return action, "
                    "without @. Key names are not merged into the caller's "
                    "variables. Leave empty to discard the returned "
                    "dictionary. If the subflow ends without Return, this "
-                   "variable is not written."),
+                   "variable is not written.")),
     ),
-    catalog_summary="Run a subflow and save its returned values",
-    notes="The subflow runs in a local scope: reads fall through to the "
+    catalog_summary=N_("Run a subflow and save its returned values"),
+    notes=N_("The subflow runs in a local scope: reads fall through to the "
           "caller, writes stay local, and its Return dictionary is stored "
           "whole in Output Variable without merging names into the caller. "
           "Input Values are one name=value line per exposed subflow "
@@ -311,7 +312,7 @@ SPEC = ActionSpec(
           "without Return does not write the output variable, and a call "
           "nested deeper than 32 levels fails with a recursion error. A "
           "Break or Continue that escapes the subflow fails the call, while "
-          "Stop stops the whole run.",
+          "Stop stops the whole run."),
 )
 
 ACTIONS = [

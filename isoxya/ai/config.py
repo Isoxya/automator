@@ -69,6 +69,12 @@ DEFAULT_AI_CONFIG = {
     "top_k": 40,
     "num_predict": -1,
     "timeout": 900,
+    # Context management.  Automatic compaction triggers at the smaller of
+    # this absolute budget and 80% of the model window.  Tool results older
+    # than the recent budget are abbreviated in model requests only; the
+    # saved transcript keeps the full text.
+    "compact_after_tokens": 40_000,
+    "tool_result_context_tokens": 16_000,
     # Model/tool rounds for the project agent.  0 means unlimited.
     "max_rounds": 100,
     # Hard ceilings for one run.  0 means no ceiling for that dimension.
@@ -150,6 +156,8 @@ def normalize_config(config):
         raise ValueError("max_rounds cannot be negative.")
     merged["max_rounds"] = min(1000, rounds)
     for key, default, low, high in (
+        ("compact_after_tokens", 40_000, 5_000, 500_000),
+        ("tool_result_context_tokens", 16_000, 0, 500_000),
         ("max_run_tokens", 0, 0, 10_000_000),
         ("max_run_seconds", 0, 0, 86_400),
         ("repeat_failure_note_after", 2, 1, 10),

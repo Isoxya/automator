@@ -5,23 +5,24 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Wait_for_Page_Title", "Browser - Extraction & Waits",
-        "Wait until the active page's title contains the expected text. Uses "
-        "the project wait timeout and raises an error on timeout.",
+        N_("Wait until the active page's title contains the expected text. Uses "
+        "the project wait timeout and raises an error on timeout."),
         (
-            Param("title", "Expected Page Title", ParamType.TEXT,
+            Param("title", N_("Expected Page Title"), ParamType.TEXT,
                   placeholder="Order confirmation",
-                  help="Text that the document title must contain, or an "
+                  help=N_("Text that the document title must contain, or an "
                        "@variable holding it. Matching is a case-sensitive "
-                       "substring test, not a full-title or pattern match."),
+                       "substring test, not a full-title or pattern match.")),
         ),
-        catalog_summary="Wait for the page title to contain text",
-        notes="Runs on the active tab and polls document.title. Matching is "
+        catalog_summary=N_("Wait for the page title to contain text"),
+        notes=N_("Runs on the active tab and polls document.title. Matching is "
               "case-sensitive and only needs the text somewhere in the title. "
               "It waits up to the project wait timeout, then raises an error. "
-              "Use Get_Page_Title to read the final title.",
+              "Use Get_Page_Title to read the final title."),
     )
 
 from isoxya.actions.runtime.browser import (

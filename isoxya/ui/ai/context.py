@@ -10,10 +10,11 @@ from gi.repository import GLib, Gtk
 
 from isoxya.ai import client as ai_module
 from isoxya.ai import context as context_module
-from isoxya.ai.agent.prompts import build_system_prompt
+from isoxya.ai.agent.prompts import build_prompt_parts
 from isoxya.ai.agent.tools.specs import tool_specs
 from isoxya.ai.config import normalize_config, tool_calls_require_signatures
 from isoxya.app.helpers import start_daemon_thread
+from isoxya.i18n import _
 
 
 class ContextRing(Gtk.DrawingArea):
@@ -114,14 +115,33 @@ class AIContextMixin:
     def _ai_compaction_active(self):
         return bool(getattr(self, "_ai_compact_in_progress", False))
 
+    def _ai_provider_messages(self, chat=None, config=None, continue_turn=False):
+        """Build the exact provider messages for the next model request."""
+        config = normalize_config(
+            config or getattr(self, "ai_config", None) or {})
+        mode = self._ai_mode()
+        system_prompt, context_message = build_prompt_parts(self, mode)
+        messages = ai_module.build_agent_messages(
+            list(chat if chat is not None else
+                 (getattr(self, "ai_chat", None) or [])),
+            system_prompt,
+            unsigned_tool_results_as_text=(
+                tool_calls_require_signatures(config)),
+            tool_result_tokens=config.get("tool_result_context_tokens"),
+            trailing_context=context_message,
+        )
+        if continue_turn:
+            messages.append({
+                "role": "user",
+                "content": ("Continue the task from where it stopped. "
+                            "Do not repeat work that is already done."),
+            })
+        return messages
+
     def _ai_context_snapshot(self):
         """The prompt and tools the next model request would receive."""
         config = normalize_config(getattr(self, "ai_config", None) or {})
-        messages = ai_module.build_agent_messages(
-            list(getattr(self, "ai_chat", None) or []),
-            build_system_prompt(self, self._ai_mode()),
-            unsigned_tool_results_as_text=tool_calls_require_signatures(
-                config))
+        messages = self._ai_provider_messages(config=config)
         return config, messages, tool_specs(self._ai_mode())
 
     def _ai_context_tooltip(self):
@@ -129,32 +149,30 @@ class AIContextMixin:
         if not stats:
             return ""
         if stats.get("error"):
-            return "The context for the next request could not be measured."
+            return _("The context for the next request could not be measured.")
         used = int(stats.get("used") or 0)
         window = int(stats.get("window") or 0)
         if window > 0:
             ratio = float(stats.get("ratio", stats.get("fraction", 0.0)))
             percent = round(ratio * 100)
+            cap = context_module.compact_after_tokens(
+                normalize_config(getattr(self, "ai_config", None) or {}))
             return (
-                f"Context for the next request: {used:,} / "
-                f"{window:,} tokens ({percent}%)."
-                "\nOlder messages compact automatically above 80%.")
+                _('Context for the next request: {used:,} / {window:,} tokens ({percent}%).\nOlder messages compact automatically above 80% or {cap:,} tokens, whichever is lower.').format(used=(used), window=(window), percent=(percent), cap=(cap)))
         config = normalize_config(getattr(self, "ai_config", None) or {})
         key = self._ai_context_metadata_key(config)
         if key in getattr(self, "_ai_context_metadata_pending", set()):
-            window_note = "Checking the selected model's context window…"
+            window_note = _("Checking the selected model's context window…")
         elif getattr(
                 self, "_ai_context_metadata_problem", {}).get(
                     key) == "temporary":
-            window_note = "Could not read the context window from the provider."
+            window_note = _("Could not read the context window from the provider.")
         else:
             window_note = (
-                "The selected provider does not report this model's "
-                "context window.")
+                _("The selected provider does not report this model's "
+                "context window."))
         return (
-            f"Estimated context for the next request: {used:,} tokens."
-            f"\n{window_note}"
-            "\nAutomatic compaction needs a known context window.")
+            _('Estimated context for the next request: {used:,} tokens.\n{window_note}\nAutomatic compaction needs a known context window.').format(used=(used), window_note=(window_note)))
 
     def _ai_refresh_compaction_controls(self):
         """Re-enable the controls that compaction temporarily disables."""
@@ -384,17 +402,31 @@ class AIContextMixin:
         chat = list(getattr(self, "ai_chat", None) or [])
         return (len(chat), context_module.message_tokens(chat))
 
-    def _ai_schedule_auto_compact(self, stats=None):
-        """Defer automatic compaction so a send can start first."""
-        if not isinstance(stats, dict):
-            stats = getattr(self, "_ai_context_stats", None) or {}
-        if not stats.get("known"):
-            return
+    def _ai_auto_compact_due(self, stats, config=None):
+        """Whether the next request reached the window or absolute budget."""
+        if not isinstance(stats, dict) or not stats.get("known"):
+            return False
+        config = normalize_config(
+            config or getattr(self, "ai_config", None) or {})
+        try:
+            used = int(stats.get("used") or 0)
+        except (TypeError, ValueError):
+            used = 0
+        threshold = context_module.auto_compact_threshold(
+            config, self._AUTO_COMPACT_RATIO)
+        if threshold > 0:
+            return used >= threshold
         try:
             ratio = float(stats.get("ratio") or 0.0)
         except (TypeError, ValueError):
             ratio = 0.0
-        if ratio < self._AUTO_COMPACT_RATIO:
+        return ratio >= self._AUTO_COMPACT_RATIO
+
+    def _ai_schedule_auto_compact(self, stats=None):
+        """Defer automatic compaction so a send can start first."""
+        if not isinstance(stats, dict):
+            stats = getattr(self, "_ai_context_stats", None) or {}
+        if not self._ai_auto_compact_due(stats):
             self._ai_auto_compact_signature = None
             return
         if self._ai_compaction_active():
@@ -413,18 +445,16 @@ class AIContextMixin:
         return False
 
     def _ai_maybe_auto_compact(self, stats=None):
-        """Compact once the next request fills four fifths of the window."""
+        """Compact once the next request fills four fifths of the window.
+
+        A large model window also has a lower absolute budget so a long agent
+        run cannot keep replaying hundreds of thousands of tokens.
+        """
         if self._ai_compaction_active():
             return False
         if not isinstance(stats, dict):
             stats = getattr(self, "_ai_context_stats", None) or {}
-        if not stats.get("known"):
-            return False
-        try:
-            ratio = float(stats.get("ratio") or 0.0)
-        except (TypeError, ValueError):
-            ratio = 0.0
-        if ratio < self._AUTO_COMPACT_RATIO:
+        if not self._ai_auto_compact_due(stats):
             self._ai_auto_compact_signature = None
             return False
         if (getattr(self, "ai_busy", False)
@@ -448,12 +478,12 @@ class AIContextMixin:
         if getattr(self, "ai_busy", False):
             if not automatic:
                 self._set_ai_status(
-                    "Wait for the answer to finish before compacting.")
+                    _("Wait for the answer to finish before compacting."))
             return False
         if getattr(self, "is_running", False):
             if not automatic:
                 self._set_ai_status(
-                    "Stop the running automation before compacting.")
+                    _("Stop the running automation before compacting."))
             return False
         source_chat = getattr(self, "ai_chat", None) or []
         if not source_chat:
@@ -471,13 +501,13 @@ class AIContextMixin:
         if not older:
             if context_module.message_tokens(source_chat) > keep:
                 self._set_ai_status(
-                    "The newest message is larger than the recent-message "
+                    _("The newest message is larger than the recent-message "
                     "budget, so compacting would not remove it. Edit or "
-                    "delete that message first.")
+                    "delete that message first."))
             else:
                 self._set_ai_status(
-                    "The conversation is already compact enough to fit "
-                    "in the selected model's context.")
+                    _("The conversation is already compact enough to fit "
+                    "in the selected model's context."))
             self._ai_update_send_button()
             return False
 
@@ -488,7 +518,7 @@ class AIContextMixin:
         self._ai_compact_cancel = cancel
         self._ai_compact_in_progress = True
         self._ai_update_send_button()
-        self._set_ai_status("Summarizing older messages to free context…")
+        self._set_ai_status(_("Summarizing older messages to free context…"))
 
         def work():
             summary = None
@@ -526,8 +556,8 @@ class AIContextMixin:
             # transcript is now active, so do not replace it underneath.
             self._ai_auto_compact_signature = None
             self._set_ai_status(
-                "Compaction finished, but the project or AI is busy. "
-                "Try again when it stops.")
+                _("Compaction finished, but the project or AI is busy. "
+                "Try again when it stops."))
             self._ai_refresh_compaction_controls()
             return False
         if source_chat is not getattr(self, "ai_chat", None):
@@ -538,15 +568,15 @@ class AIContextMixin:
             # Let the next context update try again after a transient failure.
             self._ai_auto_compact_signature = None
             self._set_ai_status(
-                "Could not compact the conversation.\n\n"
-                + self._ai_describe_error(error))
+                _("Could not compact the conversation.\n\n{error}").format(
+                    error=self._ai_describe_error(error)))
             self._ai_refresh_compaction_controls()
             return False
         if not summary:
             self._ai_auto_compact_signature = None
             self._set_ai_status(
-                "The conversation is already compact enough to fit "
-                "in the selected model's context.")
+                _("The conversation is already compact enough to fit "
+                "in the selected model's context."))
             self._ai_refresh_compaction_controls()
             return False
 
@@ -563,8 +593,8 @@ class AIContextMixin:
         if (context_module.message_tokens(candidate)
                 >= context_module.message_tokens(source_chat)):
             self._set_ai_status(
-                "The conversation is already compact enough to fit "
-                "in the selected model's context.")
+                _("The conversation is already compact enough to fit "
+                "in the selected model's context."))
             self._ai_refresh_compaction_controls()
             return False
 
@@ -578,7 +608,6 @@ class AIContextMixin:
         self.render_ai_chat()
         summarized = len(source_chat) - len(recent)
         self._set_ai_status(
-            f"Compacted the conversation: {summarized} messages "
-            f"summarized, {len(recent)} kept in full.")
+            _('Compacted the conversation: {summarized} messages summarized, {len} kept in full.').format(summarized=(summarized), len=(len(recent))))
         self._ai_checkpoint(force=True)
         return False

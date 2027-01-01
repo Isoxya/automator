@@ -10,6 +10,7 @@ drift.
 import json
 import os
 import re
+from isoxya.i18n import _
 
 TRIGGER_INTERVAL = "interval"
 TRIGGER_DAILY = "daily"
@@ -23,11 +24,11 @@ TRIGGER_KINDS = (
 )
 
 TRIGGER_LABELS = {
-    TRIGGER_INTERVAL: "Interval",
-    TRIGGER_DAILY: "Daily",
-    TRIGGER_FILE_CHANGE: "File change",
-    TRIGGER_APP_START: "Application start",
-    TRIGGER_WEBHOOK: "Webhook",
+    TRIGGER_INTERVAL: _("Interval"),
+    TRIGGER_DAILY: _("Daily"),
+    TRIGGER_FILE_CHANGE: _("File change"),
+    TRIGGER_APP_START: _("Application start"),
+    TRIGGER_WEBHOOK: _("Webhook"),
 }
 
 MAX_INTERVAL_MINUTES = 10080
@@ -52,7 +53,7 @@ class TriggerError(ValueError):
 def _text(value, field, *, required=False):
     text = str(value or "").strip()
     if required and not text:
-        raise TriggerError(f"{field} is required.")
+        raise TriggerError(_('{field} is required.').format(field=(field)))
     return text
 
 
@@ -66,47 +67,48 @@ def _boolean(value, field, default=False):
         return True
     if text in ("false", "0", "no", "off", "disable", "disabled"):
         return False
-    raise TriggerError(f"{field} must be true or false.")
+    raise TriggerError(_('{field} must be true or false.').format(field=(field)))
 
 
 def _whole_number(value, field, minimum, maximum, default):
     if value is None or value == "":
         return int(default)
     if isinstance(value, bool):
-        raise TriggerError(f"{field} must be a whole number.")
+        raise TriggerError(_('{field} must be a whole number.').format(field=(field)))
     if isinstance(value, float) and not value.is_integer():
-        raise TriggerError(f"{field} must be a whole number.")
+        raise TriggerError(_('{field} must be a whole number.').format(field=(field)))
     try:
         number = int(value)
     except (TypeError, ValueError) as exc:
-        raise TriggerError(f"{field} must be a whole number.") from exc
+        raise TriggerError(_('{field} must be a whole number.').format(field=(field))) from exc
     if not minimum <= number <= maximum:
         raise TriggerError(
-            f"{field} must be between {minimum} and {maximum}.")
+            _('{field} must be between {minimum} and {maximum}.').format(field=(field), minimum=(minimum), maximum=(maximum)))
     return number
 
 
 def _trigger_id(value):
-    text = _text(value, "Trigger id", required=True)
+    text = _text(value, _("Trigger id"), required=True)
     if not _ID_PATTERN.match(text):
         raise TriggerError(
-            "Trigger id must use letters, numbers, dashes or underscores.")
+            _("Trigger id must use letters, numbers, dashes or underscores."))
     return text
 
 
 def _trigger_kind(value):
-    kind = _text(value, "Trigger type", required=True)
+    kind = _text(value, _("Trigger type"), required=True)
     if kind not in TRIGGER_KINDS:
         raise TriggerError(
-            "Trigger type must be one of: " + ", ".join(TRIGGER_KINDS) + ".")
+            _("Trigger type must be one of: {kinds}.").format(
+                kinds=", ".join(TRIGGER_KINDS)))
     return kind
 
 
 def _time_of_day(value):
-    text = _text(value, "Daily time", required=True)
+    text = _text(value, _("Daily time"), required=True)
     match = _TIME_PATTERN.match(text)
     if not match:
-        raise TriggerError("Daily time must use HH:MM in 24-hour time.")
+        raise TriggerError(_("Daily time must use HH:MM in 24-hour time."))
     return f"{int(match.group(1)):02d}:{match.group(2)}"
 
 
@@ -114,30 +116,30 @@ def _weekdays(value):
     if value in (None, ""):
         return []
     if not isinstance(value, (list, tuple)):
-        raise TriggerError("Weekdays must be a list of numbers from 0 to 6.")
+        raise TriggerError(_("Weekdays must be a list of numbers from 0 to 6."))
     days = set()
     for item in value:
         if isinstance(item, bool):
-            raise TriggerError("Weekdays must be numbers from 0 to 6.")
+            raise TriggerError(_("Weekdays must be numbers from 0 to 6."))
         if isinstance(item, float) and not item.is_integer():
-            raise TriggerError("Weekdays must be numbers from 0 to 6.")
+            raise TriggerError(_("Weekdays must be numbers from 0 to 6."))
         try:
             day = int(item)
         except (TypeError, ValueError) as exc:
             raise TriggerError(
-                "Weekdays must be numbers from 0 to 6.") from exc
+                _("Weekdays must be numbers from 0 to 6.")) from exc
         if not 0 <= day <= 6:
-            raise TriggerError("Weekdays must be numbers from 0 to 6.")
+            raise TriggerError(_("Weekdays must be numbers from 0 to 6."))
         days.add(day)
     return sorted(days)
 
 
 def _webhook_secret(value):
-    text = _text(value, "Webhook secret", required=True)
+    text = _text(value, _("Webhook secret"), required=True)
     if not _WEBHOOK_SECRET_PATTERN.match(text):
         raise TriggerError(
-            "Webhook secret must use 16 to 128 letters, numbers, dashes or "
-            "underscores.")
+            _("Webhook secret must use 16 to 128 letters, numbers, dashes or "
+            "underscores."))
     return text
 
 
@@ -187,20 +189,19 @@ def trigger_summary(trigger):
     """A one-line description for the Configure editor's trigger row."""
     trigger = trigger if isinstance(trigger, dict) else {}
     kind = trigger.get("kind")
-    prefix = "" if trigger.get("enabled") else "Off · "
     if kind == TRIGGER_INTERVAL:
         try:
             minutes = int(trigger.get("every_minutes") or 60)
         except (TypeError, ValueError):
             minutes = 60
         if minutes == 60:
-            text = "Every hour"
+            text = _("Every hour")
         elif minutes == 1440:
-            text = "Every day"
+            text = _("Every day")
         elif minutes == 10080:
-            text = "Every week"
+            text = _("Every week")
         else:
-            text = f"Every {minutes} minutes"
+            text = _('Every {minutes} minutes').format(minutes=(minutes))
     elif kind == TRIGGER_DAILY:
         time = trigger.get("time") or "00:00"
         days = set()
@@ -213,27 +214,32 @@ def trigger_summary(trigger):
                 days.add(day)
         days = sorted(days)
         if not days:
-            text = f"Every day at {time}"
+            text = _('Every day at {time}').format(time=(time))
         elif days == [0, 1, 2, 3, 4]:
-            text = f"Weekdays at {time}"
+            text = _('Weekdays at {time}').format(time=(time))
         else:
-            names = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-            text = f"{', '.join(names[day] for day in days)} at {time}"
+            names = (_("Mon"), _("Tue"), _("Wed"), _("Thu"), _("Fri"), _("Sat"), _("Sun"))
+            text = _("{days} at {time}").format(
+                days=", ".join(names[day] for day in days), time=time)
     elif kind == TRIGGER_FILE_CHANGE:
         path = trigger.get("path") or ""
         if path:
-            text = f"When {path} changes"
             if trigger.get("pattern"):
-                text += f" ({trigger['pattern']})"
+                text = _("When {path} changes ({pattern})").format(
+                    path=path, pattern=trigger["pattern"])
+            else:
+                text = _("When {path} changes").format(path=path)
         else:
-            text = "Choose a file or folder"
+            text = _("Choose a file or folder")
     elif kind == TRIGGER_APP_START:
-        text = "When Isoxya starts"
+        text = _("When Isoxya starts")
     elif kind == TRIGGER_WEBHOOK:
-        text = "When the local webhook is called"
+        text = _("When the local webhook is called")
     else:
-        text = "Automatic run"
-    return prefix + text
+        text = _("Automatic run")
+    if trigger.get("enabled"):
+        return text
+    return _("Off · {summary}").format(summary=text)
 
 
 def normalize_trigger(value, *, strict=True):
@@ -245,7 +251,7 @@ def normalize_trigger(value, *, strict=True):
     """
     try:
         if not isinstance(value, dict):
-            raise TriggerError("Each trigger must be an object.")
+            raise TriggerError(_("Each trigger must be an object."))
         kind = _trigger_kind(value.get("kind"))
         trigger = {
             "id": _trigger_id(value.get("id")),
@@ -294,7 +300,7 @@ def normalize_triggers(value, *, strict=True):
         return []
     if not isinstance(value, (list, tuple)):
         if strict:
-            raise TriggerError("Triggers must be a list.")
+            raise TriggerError(_("Triggers must be a list."))
         return []
     result = []
     seen = set()
@@ -310,7 +316,7 @@ def normalize_triggers(value, *, strict=True):
         if trigger["id"] in seen:
             if strict:
                 raise TriggerError(
-                    f'Trigger id "{trigger["id"]}" is used more than once.')
+                    _('Trigger id "{value}" is used more than once.').format(value=(trigger["id"])))
             continue
         seen.add(trigger["id"])
         result.append(trigger)
@@ -323,11 +329,11 @@ def parse_triggers_json(value):
         return normalize_triggers(value, strict=True)
     text = str(value or "").strip()
     if not text:
-        raise TriggerError("Triggers must be a JSON list.")
+        raise TriggerError(_("Triggers must be a JSON list."))
     try:
         parsed = json.loads(text)
     except (TypeError, ValueError) as exc:
-        raise TriggerError("Triggers must be valid JSON.") from exc
+        raise TriggerError(_("Triggers must be valid JSON.")) from exc
     return normalize_triggers(parsed, strict=True)
 
 
@@ -349,33 +355,32 @@ def trigger_label(trigger):
     if kind == TRIGGER_INTERVAL:
         minutes = int(trigger.get("every_minutes", 60))
         if minutes == 60:
-            return "the hourly schedule"
+            return _("the hourly schedule")
         if minutes == 1440:
-            return "the daily schedule"
+            return _("the daily schedule")
         if minutes == 10080:
-            return "the weekly schedule"
-        return f"the every-{minutes}-minute schedule"
+            return _("the weekly schedule")
+        return _('the every-{minutes}-minute schedule').format(minutes=(minutes))
     if kind == TRIGGER_DAILY:
         time = trigger.get("time", "00:00")
         days = trigger.get("weekdays") or []
         if not days:
-            return f"the daily {time} schedule"
-        names = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+            return _('the daily {time} schedule').format(time=(time))
+        names = (_("Mon"), _("Tue"), _("Wed"), _("Thu"), _("Fri"), _("Sat"), _("Sun"))
         if len(days) == 5 and days == [0, 1, 2, 3, 4]:
-            prefix = "the weekday"
-        elif len(days) == 7:
-            prefix = "the daily"
-        else:
-            prefix = "the " + ", ".join(names[day] for day in days)
-        return f"{prefix} {time} schedule"
+            return _("the weekday {time} schedule").format(time=time)
+        if len(days) == 7:
+            return _("the daily {time} schedule").format(time=time)
+        return _("the {days} {time} schedule").format(
+            days=", ".join(names[day] for day in days), time=time)
     if kind == TRIGGER_FILE_CHANGE:
-        path = trigger.get("path") or "a watched path"
-        return f"a change in {path}"
+        path = trigger.get("path") or _("a watched path")
+        return _('a change in {path}').format(path=(path))
     if kind == TRIGGER_APP_START:
-        return "application start"
+        return _("application start")
     if kind == TRIGGER_WEBHOOK:
-        return "a webhook request"
-    return "an automatic run"
+        return _("a webhook request")
+    return _("an automatic run")
 
 
 def webhook_endpoint(trigger, port=DEFAULT_WEBHOOK_PORT):

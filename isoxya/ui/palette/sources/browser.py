@@ -9,6 +9,7 @@ from isoxya.browser.selection import (
     browser_choices as selectable_browsers, browser_token_for_config,
 )
 from isoxya.command_engine.language import SEPARATOR, escape_piece
+from isoxya.i18n import _
 
 
 def current_browser(palette, choices=None):
@@ -63,9 +64,10 @@ def browser_value_entries(palette, key, value, more):
         label = str(browser.get("label") or "")
         if needle and needle not in label.lower():
             continue
-        detail = f"Browser: {label}"
         if browser is current:
-            detail += " · now"
+            detail = _('Browser: {label} · now').format(label=(label))
+        else:
+            detail = _('Browser: {label}').format(label=(label))
         entries.append((label, detail,
                         f"{key}={escape_piece(label)}{SEPARATOR}"))
     return entries
@@ -95,9 +97,10 @@ def profile_value_entries(palette, key, value, more, provided=None):
     for name in names:
         if needle and needle not in name.lower():
             continue
-        detail = f"Profile: {name}"
         if name == current:
-            detail += " · now"
+            detail = _('Profile: {name} · now').format(name=(name))
+        else:
+            detail = _('Profile: {name}').format(name=(name))
         entries.append((name, detail,
                         f"{key}={escape_piece(name)}{SEPARATOR}"))
     return entries

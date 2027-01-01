@@ -3,21 +3,23 @@
 
 
 import gi
+from isoxya.i18n import _, ngettext
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gtk
 
+from isoxya.actions.localization import param_label, param_placeholder
 from isoxya.actions.spec import ParamType
 
 from isoxya.ui.icons import Icon
 
 
 SECTION_HINTS = {
-    "AI": "The provider and model for this action. Empty uses AI Settings.",
-    "Prompt": "Write @variable to insert a variable's value.",
-    "Fields": "One field per line; a colon adds a description.",
+    "AI": _("The provider and model for this action. Empty uses AI Settings."),
+    "Prompt": _("Write @variable to insert a variable's value."),
+    "Fields": _("One field per line; a colon adds a description."),
 }
 
 
@@ -50,7 +52,7 @@ class TextEntryView(_View):
 
     def __init__(self, dialog, param, value):
         super().__init__(dialog, param, value)
-        self.row = Adw.EntryRow(title=param.label)
+        self.row = Adw.EntryRow(title=param_label(param))
         self.row.set_use_markup(False)
         self.row.set_text("" if value is None else str(value))
         self.row.set_show_apply_button(False)
@@ -90,13 +92,13 @@ class LocatorTextView(TextEntryView):
         self.status_row.set_visible(False)
         self.extra_rows = [self.status_row]
 
-        self.test_button = Gtk.Button(label="Test")
+        self.test_button = Gtk.Button(label=_("Test"))
         self.test_button.add_css_class("flat")
         self.test_button.set_valign(Gtk.Align.CENTER)
         self.test_button.set_tooltip_text(
-            "Check this literal selector against the page or frame already "
+            _("Check this literal selector against the page or frame already "
             "open in the Browser panel. Testing does not start a browser, "
-            "navigate, or change the page.")
+            "navigate, or change the page."))
         self.test_button.connect("clicked", self._test_locator)
         self.row.add_suffix(self.test_button)
         self.row.connect("changed", self._on_value_changed)
@@ -130,21 +132,20 @@ class LocatorTextView(TextEntryView):
         value = self.get().strip()
         if not value:
             self._show_status(
-                "Locator error", "Enter a locator value before testing.")
+                _("Locator error"), _("Enter a locator value before testing."))
             return
         if value.startswith("@") and len(value) > 1:
             self._show_status(
-                "Locator error",
-                f"The locator is the variable {value}. Testing only resolves "
-                "literal selectors; run the action to use a variable.")
+                _("Locator error"),
+                _('The locator is the variable {value}. Testing only resolves literal selectors; run the action to use a variable.').format(value=(value)))
             return
 
         strategy_view = self.dialog.views.get(self.strategy_key)
         strategy = strategy_view.get() if strategy_view is not None else ""
         if not strategy:
             self._show_status(
-                "Locator error",
-                "Choose an element selection method before testing.")
+                _("Locator error"),
+                _("Choose an element selection method before testing."))
             return
 
         self.test_button.set_sensitive(False)
@@ -152,10 +153,10 @@ class LocatorTextView(TextEntryView):
             result = probe_locator(
                 self.dialog.parent_window, strategy, value)
         except LocatorProbeError as exc:
-            self._show_status("Locator error", str(exc))
+            self._show_status(_("Locator error"), str(exc))
         except Exception as exc:  # Keep a backend failure visible, not silent.
             self._show_status(
-                "Locator error", f"{type(exc).__name__}: {exc}")
+                _("Locator error"), _('{__name__}: {exc}').format(__name__=(type(exc).__name__), exc=(exc)))
         else:
             title, subtitle = describe_probe(result)
             self._show_status(title, subtitle)
@@ -169,7 +170,7 @@ class TextView(_View):
     def __init__(self, dialog, param, value, height=150,
                  monospace=False, wrap=Gtk.WrapMode.WORD_CHAR):
         super().__init__(dialog, param, value)
-        self.row = Adw.ExpanderRow(title=param.label)
+        self.row = Adw.ExpanderRow(title=param_label(param))
         self.row.set_use_markup(False)
         self.row.set_title_lines(2)
         self.row.set_subtitle_lines(3)
@@ -190,7 +191,7 @@ class TextView(_View):
         scrolled.add_css_class("code-editor-frame")
 
         self.hint = None
-        self.hint_text = param.placeholder or ""
+        self.hint_text = param_placeholder(param) or ""
         if self.hint_text:
             self.hint = Gtk.Label(label=self.hint_text)
             self.hint.set_halign(Gtk.Align.START)
@@ -254,10 +255,10 @@ class FieldsView(TextView):
             names = [str(field.get("name") or "") for field in fields]
             names = [name for name in names if name]
             self.row.set_subtitle(
-                f"{len(names)} field(s): {', '.join(names)}"
-                if names else "No named fields yet")
+                _('{len} field(s): {join}').format(len=(len(names)), join=(', '.join(names)))
+                if names else _("No named fields yet"))
         else:
-            self.row.set_subtitle("No fields yet")
+            self.row.set_subtitle(_("No fields yet"))
 
     def _on_changed(self, _buffer):
         self._update_hint()
@@ -276,14 +277,14 @@ class VariableView(_View):
         self.reference = "" if raw.startswith("=") else raw.lstrip("@")
         self.expression = self._expression_text(raw)
         self._syncing = False
-        self.row = Adw.ActionRow(title=param.label)
+        self.row = Adw.ActionRow(title=param_label(param))
         self.row.set_use_markup(False)
         self.row.set_title_lines(2)
 
         self.entry = None
         if param.allow_expression:
             self.entry = Gtk.Entry()
-            self.entry.set_placeholder_text('= "item_" + @index')
+            self.entry.set_placeholder_text(_('= "item_" + @index'))
             self.entry.set_width_chars(22)
             self.entry.set_valign(Gtk.Align.CENTER)
             self.entry.set_hexpand(True)
@@ -294,7 +295,7 @@ class VariableView(_View):
 
         self.button = Gtk.Button(icon_name=Icon.EXPANDED)
         self.button.set_valign(Gtk.Align.CENTER)
-        self.button.set_tooltip_text("Select or create a variable")
+        self.button.set_tooltip_text(_("Select or create a variable"))
         self.button.connect("clicked", self._pick)
 
         self.picker = None
@@ -316,7 +317,7 @@ class VariableView(_View):
             self.clear_button = Gtk.Button(icon_name=Icon.CLEAR)
             self.clear_button.add_css_class("flat")
             self.clear_button.set_valign(Gtk.Align.CENTER)
-            self.clear_button.set_tooltip_text("Clear this variable")
+            self.clear_button.set_tooltip_text(_("Clear this variable"))
             self.clear_button.connect("clicked", self._clear)
             self.row.add_suffix(self.clear_button)
 
@@ -383,7 +384,7 @@ class SelectView(_View):
 
     def __init__(self, dialog, param, value):
         super().__init__(dialog, param, value)
-        self.row = Adw.ComboRow(title=param.label)
+        self.row = Adw.ComboRow(title=param_label(param))
         self.row.set_use_markup(False)
         self.row.set_title_lines(2)
         self.values, labels = dialog.option_pairs(param, value)
@@ -419,7 +420,7 @@ class SwitchView(_View):
 
     def __init__(self, dialog, param, value):
         super().__init__(dialog, param, value)
-        self.row = Adw.SwitchRow(title=param.label)
+        self.row = Adw.SwitchRow(title=param_label(param))
         self.row.set_use_markup(False)
         if isinstance(value, str):
             active = value.strip().lower() in ("1", "true", "yes", "on")
@@ -444,15 +445,15 @@ class AttachmentsView(_View):
             if clean and clean not in self.names:
                 self.names.append(clean)
 
-        self.row = Adw.ExpanderRow(title=param.label)
+        self.row = Adw.ExpanderRow(title=param_label(param))
         self.row.set_use_markup(False)
         self.rows = []
 
-        self.attach_button = Gtk.Button(label="Attach…")
+        self.attach_button = Gtk.Button(label=_("Attach…"))
         self.attach_button.add_css_class("flat")
         self.attach_button.set_valign(Gtk.Align.CENTER)
         self.attach_button.set_tooltip_text(
-            "Attach a variable holding a file or a folder")
+            _("Attach a variable holding a file or a folder"))
         self.attach_button.connect("clicked", self._attach)
         self.row.add_suffix(self.attach_button)
         self._rebuild()
@@ -463,27 +464,27 @@ class AttachmentsView(_View):
             self.row.remove(child)
         self.rows = []
         if not self.names:
-            empty = Adw.ActionRow(title="No files attached")
+            empty = Adw.ActionRow(title=_("No files attached"))
             empty.set_use_markup(False)
-            empty.set_subtitle("Use Attach… to add a variable holding a file.")
+            empty.set_subtitle(_("Use Attach… to add a variable holding a file."))
             self.row.add_row(empty)
             self.rows.append(empty)
         for name in self.names:
             row = Adw.ActionRow()
             row.set_use_markup(False)
-            row.set_title(f"@{name}")
+            row.set_title(_('@{name}').format(name=(name)))
             remove = Gtk.Button(icon_name=Icon.DELETE)
             remove.add_css_class("flat")
             remove.set_valign(Gtk.Align.CENTER)
-            remove.set_tooltip_text("Remove this attachment")
+            remove.set_tooltip_text(_("Remove this attachment"))
             remove.connect("clicked", lambda _b, n=name: self._remove(n))
             row.add_suffix(remove)
             self.row.add_row(row)
             self.rows.append(row)
         count = len(self.names)
         self.row.set_subtitle(
-            f"{count} file{'s' if count != 1 else ''} attached"
-            if count else "No files attached")
+            ngettext("{count} file attached", "{count} files attached", count).format(count=count)
+            if count else _("No files attached"))
 
     def _attach(self, _button):
         def on_selected(name):
@@ -523,16 +524,16 @@ class VariablesView(_View):
             text = str(value or "")
         self.names = parse_output_names(text)
 
-        self.row = Adw.ExpanderRow(title=param.label)
+        self.row = Adw.ExpanderRow(title=param_label(param))
         self.row.set_use_markup(False)
         self.rows = []
 
-        self.add_button = Gtk.Button(label="Add Variables…")
+        self.add_button = Gtk.Button(label=_("Add Variables…"))
         self.add_button.set_icon_name(Icon.ADD)
         self.add_button.add_css_class("flat")
         self.add_button.set_valign(Gtk.Align.CENTER)
         self.add_button.set_tooltip_text(
-            "Choose one or more project variables")
+            _("Choose one or more project variables"))
         self.add_button.connect("clicked", self._add)
         self.row.add_suffix(self.add_button)
         self._rebuild()
@@ -543,29 +544,29 @@ class VariablesView(_View):
             self.row.remove(child)
         self.rows = []
         if not self.names:
-            empty = Adw.ActionRow(title="No variables selected")
+            empty = Adw.ActionRow(title=_("No variables selected"))
             empty.set_use_markup(False)
             empty.set_subtitle(
-                "Use Add Variables…, or leave this empty to return every "
-                "local variable.")
+                _("Use Add Variables…, or leave this empty to return every "
+                "local variable."))
             self.row.add_row(empty)
             self.rows.append(empty)
         for name in self.names:
             row = Adw.ActionRow()
             row.set_use_markup(False)
-            row.set_title(f"@{name}")
+            row.set_title(_('@{name}').format(name=(name)))
             remove = Gtk.Button(icon_name=Icon.DELETE)
             remove.add_css_class("flat")
             remove.set_valign(Gtk.Align.CENTER)
-            remove.set_tooltip_text("Remove this variable")
+            remove.set_tooltip_text(_("Remove this variable"))
             remove.connect("clicked", lambda _b, n=name: self._remove(n))
             row.add_suffix(remove)
             self.row.add_row(row)
             self.rows.append(row)
         count = len(self.names)
         self.row.set_subtitle(
-            f"Returns {count} variable{'s' if count != 1 else ''}"
-            if count else "Returns every local variable")
+            ngettext("Returns {count} variable", "Returns {count} variables", count).format(count=count)
+            if count else _("Returns every local variable"))
 
     def _add(self, _button):
         def on_selected(name):
@@ -598,15 +599,15 @@ class SubflowArgumentsView(_View):
 
     def __init__(self, dialog, param, value):
         super().__init__(dialog, param, value)
-        self.row = Adw.ExpanderRow(title=param.label)
+        self.row = Adw.ExpanderRow(title=param_label(param))
         self.row.set_use_markup(False)
         self.rows = []
         self.entries = {}
         self.subflow_view = None
         self.docs_rows = []
         self.docs_expander = Adw.ExpanderRow(
-            title="Subflow documentation",
-            subtitle="Description, inputs, outputs, and status")
+            title=_("Subflow documentation"),
+            subtitle=_("Description, inputs, outputs, and status"))
         self.docs_expander.set_expanded(True)
         self._build_from(str(value or ""))
         self.row.set_expanded(True)
@@ -639,7 +640,7 @@ class SubflowArgumentsView(_View):
             line = line.strip()
             if not line or line.startswith("#") or "=" not in line:
                 continue
-            name, _, value = line.partition("=")
+            name, _sep, value = line.partition("=")
             name = name.strip().lstrip("@")
             if name:
                 values[name] = value.strip()
@@ -656,9 +657,9 @@ class SubflowArgumentsView(_View):
         if subflow is None and self.subflow_view is not None \
                 and str(self.subflow_view.get() or "").strip():
             missing = Adw.ActionRow(
-                title="Subflow is missing",
-                subtitle="Import this project file again in Settings → "
-                         "Subflows. The saved input values are kept.")
+                title=_("Subflow is missing"),
+                subtitle=_("Import this project file again in Settings → "
+                         "Subflows. The saved input values are kept."))
             missing.add_css_class("missing-subflow")
             self.row.add_row(missing)
             self.rows.append(missing)
@@ -675,10 +676,10 @@ class SubflowArgumentsView(_View):
             if name not in known:
                 self._add_entry(name, value, "")
         if not self.entries:
-            empty = Adw.ActionRow(title="No inputs")
+            empty = Adw.ActionRow(title=_("No inputs"))
             empty.set_subtitle(
-                "Choose a subflow above to see its inputs."
-                if subflow is None else "This subflow has no exposed inputs.")
+                _("Choose a subflow above to see its inputs.")
+                if subflow is None else _("This subflow has no exposed inputs."))
             self.row.add_row(empty)
             self.rows.append(empty)
 
@@ -703,61 +704,64 @@ class SubflowArgumentsView(_View):
             selected = (self.subflow_view is not None
                         and str(self.subflow_view.get() or "").strip())
             if selected:
-                self.docs_expander.set_subtitle("Selected subflow is missing")
+                self.docs_expander.set_subtitle(_("Selected subflow is missing"))
                 self._add_docs_row(
-                    "Subflow is missing",
-                    "The saved input values are kept. Import this project "
-                    "file again in Settings → Subflows.")
+                    _("Subflow is missing"),
+                    _("The saved input values are kept. Import this project "
+                    "file again in Settings → Subflows."))
             else:
-                self.docs_expander.set_subtitle("No subflow selected")
+                self.docs_expander.set_subtitle(_("No subflow selected"))
                 self._add_docs_row(
-                    "No subflow selected",
-                    "Choose a subflow above to see its documentation.")
+                    _("No subflow selected"),
+                    _("Choose a subflow above to see its documentation."))
             return
 
         docs = subflow_documentation(subflow)
         if docs is None:
-            self.docs_expander.set_subtitle("Documentation unavailable")
+            self.docs_expander.set_subtitle(_("Documentation unavailable"))
             self._add_docs_row(
-                "Documentation unavailable",
-                "The selected subflow could not be read.")
+                _("Documentation unavailable"),
+                _("The selected subflow could not be read."))
             return
 
-        name = docs.get("name") or "Unnamed subflow"
+        name = docs.get("name") or _("Unnamed subflow")
+        count = docs.get("action_count", 0)
         self.docs_expander.set_subtitle(
-            f"{name} — {docs.get('action_count', 0)} action(s)")
-        description = docs.get("description") or "No description provided."
-        self._add_docs_row("Description", description)
+            ngettext("{name} — {count} action", "{name} — {count} actions", count).format(name=name, count=count))
+        description = docs.get("description") or _("No description provided.")
+        self._add_docs_row(_("Description"), description)
         call = docs.get("call") or {}
         tab_mode = str(call.get("tab_mode") or "")
         tab_label = SUBFLOW_TAB_MODE_LABELS.get(tab_mode, tab_mode)
         details = [tab_label] if tab_label else []
         if tab_mode == SUBFLOW_TAB_SEPARATE and call.get("tab_profile"):
-            details.append(f"profile: {call['tab_profile']}")
+            details.append(_("profile: {profile}").format(
+                profile=call["tab_profile"]))
         if tab_mode == SUBFLOW_TAB_SEPARATE and call.get("resolution"):
-            details.append(f"resolution: {call['resolution']}")
+            details.append(_("resolution: {resolution}").format(
+                resolution=call["resolution"]))
         if details:
-            self._add_docs_row("Call tab", " · ".join(details))
+            self._add_docs_row(_("Call tab"), " · ".join(details))
         self._add_docs_row(
-            "Actions", f"{docs.get('action_count', 0)} action(s)")
+            _("Actions"), ngettext("{count} action", "{count} actions", count).format(count=count))
 
         inputs = docs.get("inputs") or []
         if not inputs:
-            self._add_docs_row("Inputs", "This subflow has no inputs.")
+            self._add_docs_row(_("Inputs"), _("This subflow has no inputs."))
         for item in inputs:
             details = [str(item.get("type") or "text")]
             default = self._default_text(item.get("default"))
-            details.append(f"default: {default}")
+            details.append(_("default: {default}").format(default=default))
             description = str(item.get("description") or "").strip()
             if description:
                 details.append(description)
             self._add_docs_row(
-                f"Input: {item.get('name', '')}", " — ".join(details))
+                _('Input: {get}').format(get=(item.get('name', ''))), " — ".join(details))
 
         outputs = docs.get("outputs") or []
         self._add_docs_row(
-            "Outputs", ", ".join(str(item) for item in outputs)
-            if outputs else "No explicit outputs.")
+            _("Outputs"), ", ".join(str(item) for item in outputs)
+            if outputs else _("No explicit outputs."))
 
     @staticmethod
     def _default_text(value):
@@ -779,7 +783,7 @@ class SubflowArgumentsView(_View):
         if description:
             details.append(str(description))
         if details:
-            row.set_tooltip_text(f"{name}: {' — '.join(details)}")
+            row.set_tooltip_text(_('{name}: {join}').format(name=(name), join=(' — '.join(details))))
         row.connect("changed", lambda *_: self._emit())
         self.entries[name] = row
         self.row.add_row(row)

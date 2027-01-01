@@ -6,6 +6,7 @@ import time
 from gi.repository import GLib
 
 from isoxya.app.helpers import start_daemon_thread
+from isoxya.i18n import _
 
 
 class BrowserProfilesMixin:
@@ -39,8 +40,8 @@ class BrowserProfilesMixin:
 
     def _set_profile_saving_status(self, saving):
         """Say why the window is still open while a snapshot finishes."""
-        text = ("Saving browser profile…" if saving
-                else "Page load complete")
+        text = (_("Saving browser profile…") if saving
+                else _("Page load complete"))
         set_status = getattr(self, "_set_browser_status_text", None)
         if callable(set_status):
             set_status(text)
@@ -164,9 +165,9 @@ class BrowserProfilesMixin:
                              if self._tab_index(page) >= 0]
                 if remaining:
                     self._show_error_dialog(
-                        "Could Not Reset Incognito Profile",
-                        "Some browser tabs could not be closed. Close them "
-                        "and try again.")
+                        _("Could Not Reset Incognito Profile"),
+                        _("Some browser tabs could not be closed. Close them "
+                        "and try again."))
                     return False
                 self.sync_browser_active_view()
 
@@ -174,8 +175,8 @@ class BrowserProfilesMixin:
             profiles.reset_incognito()
         except Exception as exc:
             self._show_error_dialog(
-                "Could Not Reset Incognito Profile",
-                f"The temporary browser session could not be reset:\n{exc}")
+                _("Could Not Reset Incognito Profile"),
+                _('The temporary browser session could not be reset:\n{exc}').format(exc=(exc)))
             return False
 
         self._applied_builtin_profile = None
@@ -251,7 +252,7 @@ class BrowserProfilesMixin:
                 page = self.create_browser_tab(
                     url, select=False, profile_name=target)
                 if page is None:
-                    raise RuntimeError("the new tab could not be created")
+                    raise RuntimeError(_("the new tab could not be created"))
                 if pending is not None:
                     view = page.get_child()
                     if view is not None:
@@ -260,7 +261,7 @@ class BrowserProfilesMixin:
             for page in new_pages:
                 view = page.get_child()
                 if getattr(view, "_ws_profile_name", None) != target:
-                    raise RuntimeError("a new tab was bound to the wrong profile")
+                    raise RuntimeError(_("a new tab was bound to the wrong profile"))
 
             self._recreating_browser_tabs = True
             try:
@@ -276,7 +277,7 @@ class BrowserProfilesMixin:
                 # Never leave tabs from two profiles side by side: that is the
                 # exact confusion this rebuild exists to prevent.
                 raise RuntimeError(
-                    f"{len(remaining)} old tab(s) could not be closed")
+                    _('{len} old tab(s) could not be closed').format(len=(len(remaining))))
 
             if selected is None or selected >= len(new_pages):
                 selected = 0
@@ -335,9 +336,8 @@ class BrowserProfilesMixin:
 
     def _show_profile_switch_error(self, target, detail):
         self._show_error_dialog(
-            "Could Not Switch Browser Profile",
-            f"Isoxya could not switch to '{target}'.\n\n{detail}\n\n"
-            "The open tabs and the previous profile were kept.")
+            _("Could Not Switch Browser Profile"),
+            _("Isoxya could not switch to '{target}'.\n\n{detail}\n\nThe open tabs and the previous profile were kept.").format(target=(target), detail=(detail)))
 
     def _sync_applied_builtin_profile(self, force=False):
         """Re-home the tabs and refresh the avatar after a profile change.
@@ -376,7 +376,7 @@ class BrowserProfilesMixin:
                     pass
                 self._show_profile_switch_error(
                     new_profile,
-                    "The profile's WebKit session could not be opened safely.")
+                    _("The profile's WebKit session could not be opened safely."))
                 return False
 
         self._applied_builtin_profile = new_profile
@@ -434,9 +434,9 @@ class BrowserProfilesMixin:
             remaining = [p for p in old_pages if self._tab_index(p) >= 0]
             if remaining:
                 self._show_error_dialog(
-                    "Could Not Clear Browser Profile",
-                    "Some browser tabs could not be closed. Close them and "
-                    "try again.")
+                    _("Could Not Clear Browser Profile"),
+                    _("Some browser tabs could not be closed. Close them and "
+                    "try again."))
                 return False
             self.sync_browser_active_view()
 
@@ -444,9 +444,8 @@ class BrowserProfilesMixin:
             profiles.clear_profile_data(name, profiles.BUILTIN_TOKEN)
         except Exception as exc:
             self._show_error_dialog(
-                "Could Not Clear Browser Profile",
-                f"The cookies and site data of '{name}' could not be removed:\n"
-                f"{exc}")
+                _("Could Not Clear Browser Profile"),
+                _("The cookies and site data of '{name}' could not be removed:\n{exc}").format(name=(name), exc=(exc)))
             if was_active:
                 self._applied_builtin_profile = None
                 self.create_browser_tab(

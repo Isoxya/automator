@@ -31,6 +31,10 @@ from isoxya.ai.harness import (
     SelectorProbeGuard, ThoughtNudgeGuard, ThoughtRequirementGuard,
     classify_tool_result, selector_probe_signature,
 )
+from isoxya.ai.runtime.batching import (
+    SINGLE_READ_BATCH_NOTE, THOUGHT_ALONE_NOTE, ToolBatchGuard,
+    coalesce_thought_calls,
+)
 from isoxya.ai.runtime.reads import RepeatedReadResultGuard
 from isoxya.ai.runtime.config import RetryPolicy, RuntimePolicy
 
@@ -66,7 +70,9 @@ def _nudge_texts(messages):
             continue
         content = str(message.get("content") or "")
         if content.startswith(HARNESS_NUDGE_PREFIX):
-            texts.append(content[len(HARNESS_NUDGE_PREFIX):])
+            body = content[len(HARNESS_NUDGE_PREFIX):]
+            texts.extend(
+                part.strip() for part in body.split("\n\n") if part.strip())
     return texts
 
 
@@ -920,6 +926,147 @@ class ThoughtRequirementTest(unittest.TestCase):
         self.assertIn(THOUGHT_REQUIRED_NOTE, _nudge_texts(messages))
 
 
+class ToolBatchGuardTest(unittest.TestCase):
+    def test_multiple_thoughts_in_one_reply_merge_into_one(self):
+        calls = [
+            {"id": "t1", "name": "thought", "arguments": {"text": "first"}},
+            {"id": "t2", "name": "thought", "arguments": {"text": "second"}},
+            {"id": "i1", "name": "inspect", "arguments": {"kind": "action"}},
+        ]
+        merged = coalesce_thought_calls(calls)
+        self.assertEqual([call["name"] for call in merged],
+                         ["thought", "inspect"])
+        self.assertEqual(merged[0]["id"], "t1")
+        self.assertEqual(merged[0]["arguments"]["text"], "first\n\nsecond")
+        self.assertEqual(calls[0]["arguments"]["text"], "first")
+        self.assertLessEqual(
+            len(coalesce_thought_calls([
+                {"name": "thought", "arguments": {"text": "a" * 1500}},
+                {"name": "thought", "arguments": {"text": "b" * 1500}},
+            ])[0]["arguments"]["text"]),
+            2000)
+
+    def test_repeated_standalone_thoughts_get_a_batch_nudge(self):
+        guard = ToolBatchGuard()
+        self.assertIsNone(guard.observe_batch([{"name": "thought"}]))
+        self.assertEqual(
+            guard.observe_batch([{"name": "thought"}]), THOUGHT_ALONE_NOTE)
+        self.assertIsNone(guard.observe_batch([
+            {"name": "thought"}, {"name": "inspect"},
+        ]))
+
+    def test_repeated_single_reads_get_a_batch_nudge(self):
+        guard = ToolBatchGuard()
+        inspect = {"name": "inspect"}
+        self.assertIsNone(guard.observe_batch([inspect]))
+        self.assertEqual(guard.observe_batch([inspect]),
+                         SINGLE_READ_BATCH_NOTE)
+        self.assertIsNone(guard.observe_batch([
+            {"name": "thought"}, {"name": "inspect"}, {"name": "help"},
+        ]))
+        self.assertIsNone(guard.observe_batch([inspect]))
+        self.assertEqual(guard.observe_batch([inspect]),
+                         SINGLE_READ_BATCH_NOTE)
+
+    def test_standalone_thought_keeps_the_single_read_streak(self):
+        guard = ToolBatchGuard()
+        browser = {"name": "browser_read"}
+        self.assertIsNone(guard.observe_batch([browser]))
+        self.assertIsNone(guard.observe_batch([{"name": "thought"}]))
+        self.assertEqual(guard.observe_batch([browser]),
+                         SINGLE_READ_BATCH_NOTE)
+
+    def test_run_agent_merges_thoughts_and_nudges_thought_only_reply(self):
+        names = ("thought", "inspect")
+        turns = [
+            {"content": "", "tool_calls": [
+                {"id": "t1", "name": "thought",
+                 "arguments": {"text": "first"}},
+                {"id": "t2", "name": "thought",
+                 "arguments": {"text": "second"}},
+            ]},
+            {"content": "", "tool_calls": [
+                {"id": "t3", "name": "thought",
+                 "arguments": {"text": "still thinking"}},
+            ]},
+            {"content": "", "tool_calls": [
+                {"id": "t4", "name": "thought",
+                 "arguments": {"text": "checking"}},
+                {"id": "i1", "name": "inspect",
+                 "arguments": {"kind": "action", "id": "a1"}},
+            ]},
+            {"content": "done", "tool_calls": []},
+        ]
+        index = {"value": 0}
+        requests = []
+        run_calls = []
+
+        def call_model(messages, offered, on_chunk, should_stop):
+            requests.append([dict(message) for message in messages])
+            turn = turns[min(index["value"], len(turns) - 1)]
+            index["value"] += 1
+            return json.loads(json.dumps(turn))
+
+        def run_tool(call):
+            run_calls.append(call.get("name"))
+            return {"ok": True, "content": "ok"}
+
+        messages = []
+        result = run_agent(
+            messages, [
+                {"type": "function", "function": {"name": name}}
+                for name in names
+            ],
+            call_model, run_tool, lambda _message, _text: None, max_steps=4,
+        )
+        self.assertEqual(result["content"], "done")
+        self.assertEqual(
+            run_calls, ["thought", "thought", "thought", "inspect"])
+        provider_calls = [
+            call for message in messages
+            if message.get("role") == "assistant"
+            for call in message.get("tool_calls") or []
+        ]
+        self.assertEqual(len(provider_calls), 4)
+        self.assertEqual(_thought_texts(requests[1]), ["first\n\nsecond"])
+        self.assertIn(THOUGHT_ALONE_NOTE, _nudge_texts(requests[2]))
+
+    def test_consecutive_single_read_replies_get_a_batch_nudge(self):
+        names = ("thought", "project", "inspect", "help")
+        turns = [
+            {"content": "", "tool_calls": [
+                {"id": "p1", "name": "project",
+                 "arguments": {"op": "overview"}},
+            ]},
+            {"content": "", "tool_calls": [
+                {"id": "t1", "name": "thought",
+                 "arguments": {"text": "now inspect one action"}},
+                {"id": "i1", "name": "inspect",
+                 "arguments": {"kind": "action", "id": "a1"}},
+            ]},
+            {"content": "done", "tool_calls": []},
+        ]
+        index = {"value": 0}
+        requests = []
+
+        def call_model(messages, offered, on_chunk, should_stop):
+            requests.append([dict(message) for message in messages])
+            turn = turns[min(index["value"], len(turns) - 1)]
+            index["value"] += 1
+            return json.loads(json.dumps(turn))
+
+        result = run_agent(
+            [], [
+                {"type": "function", "function": {"name": name}}
+                for name in names
+            ],
+            call_model, lambda call: {"ok": True, "content": "ok"},
+            lambda _message, _text: None, max_steps=4,
+        )
+        self.assertEqual(result["content"], "done")
+        self.assertIn(SINGLE_READ_BATCH_NOTE, _nudge_texts(requests[2]))
+
+
 class ToolRetryTest(unittest.TestCase):
     def _run(self, name, result, retry):
         tools = [{"type": "function", "function": {"name": name}}]
@@ -1677,6 +1824,16 @@ class PromptAndCompactionTest(unittest.TestCase):
             if spec["function"]["name"] == "browser_read")
         self.assertIn("Before a dom or text element probe",
                       browser["description"])
+
+    def test_prompts_require_batched_reads_with_one_thought(self):
+        for prompt in (DEFAULT_BUILD_PROMPT, DEFAULT_AGENT_PROMPT):
+            self.assertIn("# Batching tool calls", prompt)
+            self.assertIn("same assistant reply", prompt)
+            self.assertIn("Never send `thought` alone", prompt)
+            self.assertIn("never send a thought-only reply", prompt)
+            self.assertIn("independent read-only", prompt)
+            self.assertIn("never read, wait, think alone, then read again",
+                          prompt)
 
     def test_a_run_of_silent_calls_gets_a_thought_reminder(self):
         guard = ThoughtNudgeGuard(3)

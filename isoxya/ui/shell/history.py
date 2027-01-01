@@ -20,6 +20,7 @@ from isoxya.secrets import redact_text
 from isoxya.command_engine.language import (
     CommandError,
 )
+from isoxya.i18n import _, ngettext
 from isoxya.ui.shell.bottom_console import (
     BottomConsoleRow, scroll_console_to_bottom,
 )
@@ -184,13 +185,13 @@ class WindowHistoryMixin:
             entries = getattr(self, "command_history", None) or []
             entry = entries[-1] if entries else None
         if entry is None:
-            label.set_text("No commands in session")
+            label.set_text(_("No commands in session"))
             label.set_tooltip_text(
-                "Commands and browser activity appear here.")
+                _("Commands and browser activity appear here."))
             label.add_css_class("dim-label")
             return
         text = str(entry.get("text") or "")
-        label.set_text("Command: " + text)
+        label.set_text(_("Command: {command}").format(command=text))
         message = str(entry.get("message") or "")
         label.set_tooltip_text(text + (f"\n{message}" if message else ""))
         label.remove_css_class("dim-label")
@@ -221,17 +222,21 @@ class WindowHistoryMixin:
             return
         count = len(entries)
         if not count:
-            label.set_text("No commands yet")
+            label.set_text(_("No commands yet"))
             label.remove_css_class("success")
             label.add_css_class("dim-label")
             label.set_tooltip_text(
-                "Commands run by you, the AI, or a dialog appear here.")
+                _("Commands run by you, the AI, or a dialog appear here."))
             return
-        label.set_text("Complete")
+        label.set_text(_("Complete"))
         label.remove_css_class("dim-label")
         label.add_css_class("success")
         label.set_tooltip_text(
-            f"{count} command{'s' if count != 1 else ''} in this session.")
+            ngettext(
+                "{count} command in this session.",
+                "{count} commands in this session.",
+                count,
+            ).format(count=count))
 
     def _scroll_command_history_to_bottom(self):
         """Keep the newest command in view after the list is laid out."""
@@ -247,9 +252,9 @@ class WindowHistoryMixin:
         revealer.set_reveal_child(showing)
         if showing:
             self._refresh_command_history_console()
-            button.set_tooltip_text("Hide Command History")
+            button.set_tooltip_text(_("Hide Command History"))
         else:
-            button.set_tooltip_text("Show Command History")
+            button.set_tooltip_text(_("Show Command History"))
 
     def _document_sessions_store(self):
         store = getattr(self, "_document_sessions", None)
@@ -331,7 +336,8 @@ class WindowHistoryMixin:
     def copy_action_id(self, action_id):
         """Put an action id on the clipboard, for the command palette."""
         Gdk.Display.get_default().get_clipboard().set(action_id)
-        self.toast_overlay.add_toast(Adw.Toast.new(f"Copied id {action_id}"))
+        self.toast_overlay.add_toast(
+            Adw.Toast.new(_("Copied id {id}").format(id=action_id)))
 
     def _project_history_state(self):
         """The parts of a project an undo step must restore together."""
@@ -372,7 +378,7 @@ class WindowHistoryMixin:
             return False
         if not self.undo_stack:
             if announce:
-                toast = Adw.Toast.new("Nothing to undo.")
+                toast = Adw.Toast.new(_("Nothing to undo."))
                 self.toast_overlay.add_toast(toast)
             return False
 
@@ -427,7 +433,7 @@ class WindowHistoryMixin:
             return False
         if not self.redo_stack:
             if announce:
-                toast = Adw.Toast.new("Nothing to redo.")
+                toast = Adw.Toast.new(_("Nothing to redo."))
                 self.toast_overlay.add_toast(toast)
             return False
 

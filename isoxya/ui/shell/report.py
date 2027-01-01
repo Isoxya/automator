@@ -19,6 +19,8 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gio, Gtk, Pango
 
 from isoxya.ui.key_handling import close_on_escape
+from isoxya.i18n import _, ngettext
+from isoxya.actions.localization import action_title
 from isoxya.actions.runtime.execution.journal import load_journal
 from isoxya.actions.runtime.execution.report import (
     RunReport, format_duration, load_latest_report, report_from_data,
@@ -41,10 +43,10 @@ _STATUS_ICONS = {
 }
 
 _STATUS_LABELS = {
-    "success": "Complete",
-    "failed": "Failed",
-    "stopped": "Stopped",
-    "running": "Running",
+    "success": _("Complete"),
+    "failed": _("Failed"),
+    "stopped": _("Stopped"),
+    "running": _("Running"),
 }
 
 # A large report should not build every GTK row before the window appears.
@@ -73,7 +75,8 @@ class ReportActionRow(Gtk.ListBoxRow):
         text_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         text_box.set_hexpand(True)
         index = entry.get("index")
-        name = str(entry.get("name") or "Action")
+        raw_name = str(entry.get("name") or "")
+        name = action_title(raw_name) if raw_name else _("Action")
         title_text = (
             f"{int(index) + 1}. {name}" if isinstance(index, int) else name)
         title = Gtk.Label(label=title_text)
@@ -99,14 +102,14 @@ def _action_subtitle(entry, status):
     parts = []
     if status == "failed":
         error = entry.get("error") or {}
-        message = str(error.get("message") or "Failed")
-        parts.append(f"Failed: {message}")
+        message = str(error.get("message") or _("Failed"))
+        parts.append(_("Failed: {message}").format(message=message))
     elif status == "skipped":
-        parts.append("Skipped")
+        parts.append(_("Skipped"))
     elif status == "stopped":
-        parts.append("Stopped")
+        parts.append(_("Stopped"))
     elif status == "running":
-        parts.append("Running")
+        parts.append(_("Running"))
 
     parts.append(format_duration(entry.get("duration", 0.0)))
     attempt = entry.get("attempt", 1)
@@ -115,13 +118,14 @@ def _action_subtitle(entry, status):
     except (TypeError, ValueError):
         attempt = 1
     if attempt > 1:
-        parts.append(f"attempt {attempt}")
+        parts.append(_("attempt {attempt}").format(attempt=attempt))
     retries = entry.get("retries") or []
     if retries:
-        noun = "retry" if len(retries) == 1 else "retries"
-        parts.append(f"{len(retries)} {noun}")
+        parts.append(ngettext(
+            "{count} retry", "{count} retries", len(retries),
+        ).format(count=len(retries)))
     if entry.get("from_journal"):
-        parts.append("from journal")
+        parts.append(_("from journal"))
     return " · ".join(part for part in parts if part)
 
 
@@ -299,7 +303,7 @@ class WindowReportMixin:
             report = load_latest_report(getattr(self, "state_file_path", None))
         if report is None:
             self.toast_overlay.add_toast(
-                Adw.Toast.new("No run report is available yet."))
+                Adw.Toast.new(_("No run report is available yet.")))
             return
         self._present_run_report_dialog(report)
 
@@ -315,14 +319,14 @@ class WindowReportMixin:
         dialog = Adw.Window(transient_for=parent, modal=True)
         close_on_escape(dialog)
         dialog.set_default_size(660, 660)
-        dialog.set_title("Run Report")
+        dialog.set_title(_("Run Report"))
         self._report_dialog = dialog
 
         toolbar = Adw.ToolbarView()
         header = Adw.HeaderBar()
         title = Adw.WindowTitle(
-            title="Run Report",
-            subtitle=str(data.get("project_name") or "This run"))
+            title=_("Run Report"),
+            subtitle=str(data.get("project_name") or _("This run")))
         header.set_title_widget(title)
         toolbar.add_top_bar(header)
 
@@ -355,7 +359,9 @@ class WindowReportMixin:
             error_message = str(error.get("message") or "").strip()
             if error_message:
                 error_label = Gtk.Label(
-                    label=f"{error.get('code') or 'Error'}: {error_message}")
+                    label=_("{code}: {message}").format(
+                        code=error.get("code") or _("Error"),
+                        message=error_message))
                 error_label.set_xalign(0)
                 error_label.set_wrap(True)
                 error_label.add_css_class("report-error")
@@ -363,7 +369,8 @@ class WindowReportMixin:
 
         actions = data.get("actions") or []
         total = int(data.get("action_total") or len(actions))
-        actions_label = Gtk.Label(label=f"Actions ({total})")
+        actions_label = Gtk.Label(
+            label=_("Actions ({total})").format(total=total))
         actions_label.set_xalign(0)
         actions_label.add_css_class("report-section-title")
         content.append(actions_label)
@@ -382,7 +389,7 @@ class WindowReportMixin:
         scrolled.add_css_class("report-scroll")
         content.append(scrolled)
 
-        show_more = Gtk.Button(label="Show more actions")
+        show_more = Gtk.Button(label=_("Show more actions"))
         show_more.set_halign(Gtk.Align.CENTER)
         show_more.set_visible(len(actions) < total)
         loaded = [len(actions)]
@@ -416,12 +423,12 @@ class WindowReportMixin:
         grid.set_row_spacing(4)
         grid.add_css_class("report-stats")
         stats = [
-            ("Duration", format_duration(data.get("duration", 0.0))),
-            ("Actions", str(data.get("action_count", 0))),
-            ("Completed", str(data.get("completed_count", 0))),
-            ("Skipped", str(data.get("skipped_count", 0))),
-            ("Retries", str(data.get("retry_count", 0))),
-            ("Pauses", str(data.get("pause_count", 0))),
+            (_("Duration"), format_duration(data.get("duration", 0.0))),
+            (_("Actions"), str(data.get("action_count", 0))),
+            (_("Completed"), str(data.get("completed_count", 0))),
+            (_("Skipped"), str(data.get("skipped_count", 0))),
+            (_("Retries"), str(data.get("retry_count", 0))),
+            (_("Pauses"), str(data.get("pause_count", 0))),
         ]
         for row, (label_text, value_text) in enumerate(stats):
             label = Gtk.Label(label=label_text)
@@ -440,8 +447,8 @@ class WindowReportMixin:
         box.set_margin_top(4)
 
         artifacts = report.data.get("artifacts") or {}
-        for key, label in (("screenshot", "Open Screenshot"),
-                           ("dom", "Open DOM Snapshot")):
+        for key, label in (("screenshot", _("Open Screenshot")),
+                           ("dom", _("Open DOM Snapshot"))):
             artifact = str(artifacts.get(key) or "")
             if not artifact or not os.path.exists(artifact):
                 continue
@@ -453,25 +460,25 @@ class WindowReportMixin:
 
         folder = getattr(self, "state_file_path", None)
         if folder:
-            open_btn = Gtk.Button(label="Open Project Folder")
+            open_btn = Gtk.Button(label=_("Open Project Folder"))
             open_btn.connect("clicked", self._open_project_folder)
             box.append(open_btn)
 
         if self._can_resume_from_report():
-            resume_btn = Gtk.Button(label="Resume")
+            resume_btn = Gtk.Button(label=_("Resume"))
             resume_btn.connect(
                 "clicked", lambda _button: self._resume_from_report(dialog))
             box.append(resume_btn)
 
         if (getattr(self, "run_failed_pending", False)
                 and getattr(self, "failed_run_index", None) is not None):
-            retry_btn = Gtk.Button(label="Retry Failed Action")
+            retry_btn = Gtk.Button(label=_("Retry Failed Action"))
             retry_btn.add_css_class("suggested-action")
             retry_btn.connect(
                 "clicked", lambda _button: self._retry_from_report(dialog))
             box.append(retry_btn)
 
-        close_btn = Gtk.Button(label="Close")
+        close_btn = Gtk.Button(label=_("Close"))
         close_btn.add_css_class("flat")
         close_btn.connect("clicked", lambda _button: dialog.destroy())
         box.append(close_btn)
@@ -499,11 +506,11 @@ class WindowReportMixin:
         journal = load_journal(path) if path else None
         if journal is None or not journal.is_resumable():
             self.toast_overlay.add_toast(
-                Adw.Toast.new("There is no unfinished run to resume."))
+                Adw.Toast.new(_("There is no unfinished run to resume.")))
             return
         if not journal.matches(self._project_hash()):
             self.toast_overlay.add_toast(Adw.Toast.new(
-                "The project changed since this run, so it cannot be resumed."))
+                _("The project changed since this run, so it cannot be resumed.")))
             return
         dialog.destroy()
         self._resume_journal(journal)
@@ -517,19 +524,21 @@ class WindowReportMixin:
             Gio.AppInfo.launch_default_for_uri(
                 Gio.File.new_for_path(path).get_uri(), None)
         except Exception as exc:
-            self.toast_overlay.add_toast(
-                Adw.Toast.new(f"Could not open the report artifact: {exc}"))
+            self.toast_overlay.add_toast(Adw.Toast.new(
+                _("Could not open the report artifact: {error}").format(
+                    error=exc)))
 
     def _open_project_folder(self, button=None):
         path = getattr(self, "state_file_path", None)
         if not path:
             self.toast_overlay.add_toast(
-                Adw.Toast.new("Save the project before opening its folder."))
+                Adw.Toast.new(_("Save the project before opening its folder.")))
             return
         folder = os.path.dirname(os.path.abspath(path))
         try:
             Gio.AppInfo.launch_default_for_uri(
                 Gio.File.new_for_path(folder).get_uri(), None)
         except Exception as exc:
-            self.toast_overlay.add_toast(
-                Adw.Toast.new(f"Could not open the project folder: {exc}"))
+            self.toast_overlay.add_toast(Adw.Toast.new(
+                _("Could not open the project folder: {error}").format(
+                    error=exc)))

@@ -33,6 +33,15 @@ class TokenEstimateTest(unittest.TestCase):
             }),
             {"prompt_tokens": 20, "completion_tokens": 5,
              "total_tokens": 25})
+        self.assertEqual(
+            _openai_token_usage({
+                "prompt_tokens": 20,
+                "completion_tokens": 5,
+                "total_tokens": 25,
+                "prompt_tokens_details": {"cached_tokens": 16},
+            }),
+            {"prompt_tokens": 20, "completion_tokens": 5,
+             "total_tokens": 25, "cached_tokens": 16})
         self.assertEqual(_openai_token_usage(None), {})
 
     def test_prompt_estimate_includes_messages_and_tools(self):

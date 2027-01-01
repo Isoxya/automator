@@ -17,144 +17,145 @@ from isoxya.actions.runtime.process import run_interruptibly
 from isoxya.actions.runtime.values import resolve_path, resolve_val
 from isoxya.actions.spec import ActionSpec, Param, ParamType, save_to
 from isoxya.variables import FileValue
+from isoxya.i18n import N_
 
 AUTH_TYPES = ("None", "Bearer Token", "Basic Auth")
 RESPONSE_FORMATS = ("Auto", "Text", "JSON", "Base64")
 
 SPEC = ActionSpec(
         "API_Call", "Web & Databases",
-        "Send an HTTP request and save the decoded response body to a "
+        N_("Send an HTTP request and save the decoded response body to a "
         "variable. Handles headers, JSON or form bodies, multipart uploads, "
         "Bearer or Basic auth, redirects, downloads, and optional status, "
         "header, cookie, and full-response outputs; non-2xx responses fail "
-        "with a structured error.",
+        "with a structured error."),
         (
-            Param("method", "HTTP Method", ParamType.SELECT,
+            Param("method", N_("HTTP Method"), ParamType.SELECT,
                   options=HTTP_METHODS, default="GET",
-                  help="HTTP verb sent with the request. GET, HEAD, and "
+                  help=N_("HTTP verb sent with the request. GET, HEAD, and "
                        "OPTIONS do not send Request Body; POST, PUT, PATCH, "
                        "and DELETE do. POST, PUT, PATCH, and DELETE also "
                        "receive an automatic Idempotency-Key unless one is "
-                       "set."),
-            Param("url", "Request URL", ParamType.TEXT,
+                       "set.")),
+            Param("url", N_("Request URL"), ParamType.TEXT,
                   placeholder="https://api.example.com/items",
-                  help="Full http or https URL, for example "
+                  help=N_("Full http or https URL, for example "
                        "https://api.example.com/items?limit=10. The whole "
                        "setting may be an @variable that holds the URL. "
-                       "Required."),
-            Param("headers", "Headers", ParamType.MULTILINE, required=False,
+                       "Required.")),
+            Param("headers", N_("Headers"), ParamType.MULTILINE, required=False,
                   placeholder="Content-Type: application/json",
-                  help="One 'Key: Value' header per line, a comma-separated "
+                  help=N_("One 'Key: Value' header per line, a comma-separated "
                        "list, or a JSON object. Content-Type is inferred from "
                        "the body when omitted, and an existing Authorization "
                        "header disables the Authentication setting. The whole "
                        "setting may be an @variable holding the text or "
-                       "object."),
-            Param("body", "Request Body", ParamType.MULTILINE, required=False,
+                       "object.")),
+            Param("body", N_("Request Body"), ParamType.MULTILINE, required=False,
                   placeholder='@payload  |  {"status": "paid"}',
-                  help="Request body text or an @variable. JSON-looking text "
+                  help=N_("Request body text or an @variable. JSON-looking text "
                        "or an object/array sets Content-Type to "
                        "application/json, text containing '=' sets "
                        "application/x-www-form-urlencoded, and other text "
                        "sets text/plain. Ignored for GET, HEAD, and OPTIONS; "
-                       "Multipart Files replaces it when set."),
-            Param("timeout", "Timeout (seconds)", ParamType.NUMBER,
+                       "Multipart Files replaces it when set.")),
+            Param("timeout", N_("Timeout (seconds)"), ParamType.NUMBER,
                   required=False, default=30, advanced=True, placeholder="30",
-                  help="Seconds to wait for the connection and response; "
+                  help=N_("Seconds to wait for the connection and response; "
                        "empty or 0 falls back to 30. A timeout fails the "
-                       "action and is marked retryable."),
-            Param("response_format", "Response Format", ParamType.SELECT,
+                       "action and is marked retryable.")),
+            Param("response_format", N_("Response Format"), ParamType.SELECT,
                   options=RESPONSE_FORMATS, default="Auto",
-                  help="Auto parses JSON and falls back to text; Text always "
+                  help=N_("Auto parses JSON and falls back to text; Text always "
                        "decodes text; JSON requires valid JSON and fails "
                        "otherwise; Base64 returns the raw bytes encoded as a "
                        "Base64 string. Ignored when Download To is set, "
-                       "because the raw bytes are written to the file."),
-            Param("download_to", "Download File Name", ParamType.TEXT,
+                       "because the raw bytes are written to the file.")),
+            Param("download_to", N_("Download File Name"), ParamType.TEXT,
                   required=False, default="", placeholder="report.pdf",
-                  help="File name for a file value holding the raw response "
+                  help=N_("File name for a file value holding the raw response "
                        "bytes. The file value is saved into the response "
                        "variable instead of the body. Empty saves the decoded "
                        "body. A path is reduced to its final name because file "
                        "values carry no folder path. Use Save_to_Disk to "
-                       "export it."),
-            Param("auth_type", "Authentication", ParamType.SELECT,
+                       "export it.")),
+            Param("auth_type", N_("Authentication"), ParamType.SELECT,
                   options=AUTH_TYPES, default="None", advanced=True,
-                  help="None sends no generated Authorization header. Bearer "
+                  help=N_("None sends no generated Authorization header. Bearer "
                        "Token adds 'Authorization: Bearer <token>'. Basic Auth "
                        "adds an Authorization header built from Username and "
                        "Password. A manually set Authorization header wins "
-                       "over this setting."),
-            Param("token", "Bearer Token", ParamType.TEXT,
+                       "over this setting.")),
+            Param("token", N_("Bearer Token"), ParamType.TEXT,
                   required=False, default="", advanced=True,
                   placeholder="@api_token",
                   visible_when=(("auth_type", ("Bearer Token",)),),
-                  help="Bearer token text, or an @variable that holds it. "
+                  help=N_("Bearer token text, or an @variable that holds it. "
                        "Used only when Authentication is Bearer Token and no "
-                       "Authorization header is set."),
-            Param("username", "Username", ParamType.TEXT,
+                       "Authorization header is set.")),
+            Param("username", N_("Username"), ParamType.TEXT,
                   required=False, default="", advanced=True,
                   placeholder="api-user",
                   visible_when=(("auth_type", ("Basic Auth",)),),
-                  help="Username for Basic Auth, or an @variable that holds "
-                       "it. Used only when Authentication is Basic Auth."),
-            Param("password", "Password", ParamType.TEXT,
+                  help=N_("Username for Basic Auth, or an @variable that holds "
+                       "it. Used only when Authentication is Basic Auth.")),
+            Param("password", N_("Password"), ParamType.TEXT,
                   required=False, default="", advanced=True,
                   placeholder="@api_password",
                   visible_when=(("auth_type", ("Basic Auth",)),),
-                  help="Password for Basic Auth, or an @variable that holds "
-                       "it. Used only when Authentication is Basic Auth."),
-            Param("follow_redirects", "Follow Redirects", ParamType.BOOLEAN,
+                  help=N_("Password for Basic Auth, or an @variable that holds "
+                       "it. Used only when Authentication is Basic Auth.")),
+            Param("follow_redirects", N_("Follow Redirects"), ParamType.BOOLEAN,
                   required=False, default=True, advanced=True,
-                  help="True follows HTTP redirects to the final URL. False "
+                  help=N_("True follows HTTP redirects to the final URL. False "
                        "stops at the redirect and reports it as an HTTP "
                        "error, which is useful when a redirect should not be "
-                       "followed."),
-            Param("files", "Multipart Files", ParamType.MULTILINE,
+                       "followed.")),
+            Param("files", N_("Multipart Files"), ParamType.MULTILINE,
                   required=False, default="",
                   placeholder="upload=@file_variable",
-                  help="One 'field=@variable' or 'field: @variable' per line. "
+                  help=N_("One 'field=@variable' or 'field: @variable' per line. "
                        "The variable must hold a file value; files are read as "
                        "bytes and sent as multipart/form-data with a generated "
-                       "boundary. When set, this replaces Request Body."),
-            Param("idempotency_key", "Idempotency Key", ParamType.TEXT,
+                       "boundary. When set, this replaces Request Body.")),
+            Param("idempotency_key", N_("Idempotency Key"), ParamType.TEXT,
                   required=False,
-                  placeholder="Leave empty to use run_id + action id",
-                  help="Value sent as Idempotency-Key when set. Leave empty "
+                  placeholder=N_("Leave empty to use run_id + action id"),
+                  help=N_("Value sent as Idempotency-Key when set. Leave empty "
                        "to use run id plus action id for POST, PUT, PATCH, and "
                        "DELETE; that value stays the same across retries. A "
                        "manually set Idempotency-Key header wins. The "
                        "automatic value is not added for GET, HEAD, or "
                        "OPTIONS, but a value entered here is sent for any "
-                       "method."),
-            save_to("Save response into variable name",
+                       "method.")),
+            save_to(N_("Save response into variable name"),
                      accepts=(str, dict, list), default="api_response"),
-            Param("save_response_to", "Save Full Response (optional)",
+            Param("save_response_to", N_("Save Full Response (optional)"),
                   ParamType.VARIABLE, required=False, default="",
                   ref_prefix="@", advanced=True,
-                  help="Optional variable name, without @, that receives a "
+                  help=N_("Optional variable name, without @, that receives a "
                        "dictionary with status, url, headers, cookies, body, "
-                       "and elapsed. Leave empty to skip it."),
-            Param("save_status_to", "Save Status (optional)",
+                       "and elapsed. Leave empty to skip it.")),
+            Param("save_status_to", N_("Save Status (optional)"),
                   ParamType.VARIABLE, required=False, default="",
                   ref_prefix="@", advanced=True,
-                  help="Optional variable name, without @, that receives the "
-                       "integer HTTP status code. Leave empty to skip it."),
-            Param("save_headers_to", "Save Headers (optional)",
+                  help=N_("Optional variable name, without @, that receives the "
+                       "integer HTTP status code. Leave empty to skip it.")),
+            Param("save_headers_to", N_("Save Headers (optional)"),
                   ParamType.VARIABLE, required=False, default="",
                   ref_prefix="@", advanced=True,
-                  help="Optional variable name, without @, that receives "
+                  help=N_("Optional variable name, without @, that receives "
                        "response headers as a dictionary. Leave empty to skip "
-                       "it."),
-            Param("save_cookies_to", "Save Cookies (optional)",
+                       "it.")),
+            Param("save_cookies_to", N_("Save Cookies (optional)"),
                   ParamType.VARIABLE, required=False, default="",
                   ref_prefix="@", advanced=True,
-                  help="Optional variable name, without @, that receives "
+                  help=N_("Optional variable name, without @, that receives "
                        "cookies from Set-Cookie as a name-to-value dictionary. "
-                       "Leave empty to skip it."),
+                       "Leave empty to skip it.")),
         ),
-        catalog_summary="Send an HTTP request and save the response",
-        notes="Writes the body to 'api_response' by default; set the optional "
+        catalog_summary=N_("Send an HTTP request and save the response"),
+        notes=N_("Writes the body to 'api_response' by default; set the optional "
               "variables to keep the status code, headers, cookies, or a "
               "dictionary with status, final URL, headers, cookies, body, and "
               "elapsed seconds. POST, PUT, PATCH, and DELETE get a stable "
@@ -164,7 +165,7 @@ SPEC = ActionSpec(
               "network access and sends auth tokens and bodies to the target "
               "host, so use https for credentials. Prefer Download To for "
               "binary responses, since Auto and Text decoding are meant for "
-              "text or JSON.",
+              "text or JSON."),
     )
 
 

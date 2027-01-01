@@ -10,6 +10,7 @@ from isoxya.browser.session_state import (
     normalize_browser_session, restore_browser_session,
 )
 from isoxya.ui.browser.frame_scripts import FRAME_SCRIPT, NETWORK_IDLE_SCRIPT
+from isoxya.i18n import _
 
 
 class BrowserTabsMixin:
@@ -30,7 +31,7 @@ class BrowserTabsMixin:
             page = None
         if page is None:
             return
-        title = web_view.get_title() or "New Tab"
+        title = web_view.get_title() or _("New Tab")
         page.set_title(title)
         page.set_tooltip(title)
 
@@ -279,7 +280,7 @@ class BrowserTabsMixin:
                 page = self.create_browser_tab(
                     url, select=False, profile_name=profile_name)
                 if page is None:
-                    raise RuntimeError("the saved tab could not be created")
+                    raise RuntimeError(_("the saved tab could not be created"))
                 view = page.get_child()
                 if view is not None:
                     view._ws_restored_url = url
@@ -353,7 +354,7 @@ class BrowserTabsMixin:
 
     def _report_profile_error(self, profile_name, exc):
         """Make a failed profile open visible instead of silently using Default."""
-        message = (f"Could not open the built-in profile '{profile_name}': {exc}")
+        message = (_("Could not open the built-in profile '{profile_name}': {exc}").format(profile_name=(profile_name), exc=(exc)))
         print(message)
         try:
             self.log_browser_message(message)
@@ -385,18 +386,18 @@ class BrowserTabsMixin:
 
     def on_cdp_process_failed(self, _host, kind):
         names = {
-            0: "browser process exited",
-            1: "render process exited",
-            2: "render process unresponsive",
-            3: "frame render process exited",
-            4: "utility process exited",
-            5: "sandbox helper process exited",
-            6: "GPU process exited",
-            7: "PPAPI plugin process exited",
-            8: "PPAPI broker process exited",
+            0: _("browser process exited"),
+            1: _("render process exited"),
+            2: _("render process unresponsive"),
+            3: _("frame render process exited"),
+            4: _("utility process exited"),
+            5: _("sandbox helper process exited"),
+            6: _("GPU process exited"),
+            7: _("PPAPI plugin process exited"),
+            8: _("PPAPI broker process exited"),
         }
-        message = "CDP process failure: %s" % (
-            names.get(int(kind), "unknown (%s)" % (kind,)))
+        message = _("CDP process failure: {reason}").format(
+            reason=names.get(int(kind), _("unknown ({kind})").format(kind=kind)))
         print(message)
         try:
             self.log_browser_message(message)
@@ -433,8 +434,7 @@ class BrowserTabsMixin:
         actual = view.get_network_session()
         if actual is not session:
             raise profiles.ProfileSessionError(
-                "WebKit ignored the requested network session for "
-                f"profile '{name}'.")
+                _("WebKit ignored the requested network session for profile '{name}'.").format(name=(name)))
         data_dir, _cache_dir = profiles.profile_dirs(name)
         try:
             base_dir = actual.get_website_data_manager().get_base_data_directory()
@@ -442,8 +442,7 @@ class BrowserTabsMixin:
             base_dir = None
         if base_dir and os.path.realpath(base_dir) != os.path.realpath(data_dir):
             raise profiles.ProfileSessionError(
-                f"Profile '{name}' opened with the wrong data directory: "
-                f"{base_dir} (expected {data_dir}).")
+                _("Profile '{name}' opened with the wrong data directory: {base_dir} (expected {data_dir}).").format(name=(name), base_dir=(base_dir), data_dir=(data_dir)))
 
         view._ws_profile_name = name
         view._ws_profile_session = session
@@ -580,8 +579,8 @@ class BrowserTabsMixin:
         # as code-driven so it is never recorded as a user tab switch.
         self._mark_tab_event_from_code()
         page = self.browser_tab_view.append(child)
-        page.set_title("New Tab")
-        page.set_tooltip("New Tab")
+        page.set_title(_("New Tab"))
+        page.set_tooltip(_("New Tab"))
         if getattr(child, "_ws_profile_name", None):
             page._ws_profile_name = child._ws_profile_name
 
@@ -598,7 +597,7 @@ class BrowserTabsMixin:
         if record_open:
             self._record_tab_action(
                 {"name": "Open_New_Tab", "children": None, "collapsed": False},
-                "Recorded new tab")
+                _("Recorded new tab"))
 
         return page
 
@@ -694,7 +693,7 @@ class BrowserTabsMixin:
                 self._record_tab_action(
                     {"name": "Switch_Tab", "index": str(index),
                      "children": None, "collapsed": False},
-                    f"Recorded switch to tab {index}")
+                    _('Recorded switch to tab {index}').format(index=(index)))
         self._remember_browser_session()
         if (getattr(self, "is_recording", False)
                 or getattr(self, "eyedropper_active", False)
@@ -712,10 +711,10 @@ class BrowserTabsMixin:
                 self._record_tab_action(
                     {"name": "Switch_Tab", "index": str(index),
                      "children": None, "collapsed": False},
-                    f"Recorded switch to tab {index}")
+                    _('Recorded switch to tab {index}').format(index=(index)))
             self._record_tab_action(
                 {"name": "Close_Tab", "children": None, "collapsed": False},
-                "Recorded close tab")
+                _("Recorded close tab"))
 
         # The close selects an adjacent page; that is part of the close, not a
         # user tab switch.

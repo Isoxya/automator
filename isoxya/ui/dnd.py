@@ -8,6 +8,7 @@ the two lists cannot drift apart.  File lists dropped from other applications
 use the same helper, so accepting them is not tied to one panel.
 """
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 
@@ -149,7 +150,7 @@ def set_drop_zone(row, place):
         row.add_css_class(f"drop-{place}")
 
 
-def attach_drag_handle(row, prepare, tooltip="Drag to reorder or move",
+def attach_drag_handle(row, prepare, tooltip=_("Drag to reorder or move"),
                        icon=None):
     """Add the standard drag handle to ``row`` and return the button.
 

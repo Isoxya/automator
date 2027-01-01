@@ -13,6 +13,7 @@ from isoxya.ui.a11y import describe_icon_controls
 from isoxya.ui.shell.errors import clear_status_error
 
 from isoxya.ui.icons import Icon
+from isoxya.i18n import _
 
 LOG = get_logger("ui.ai.chat_view")
 
@@ -109,7 +110,7 @@ class AIChatViewMixin:
             # Writing the message again and taking it back are the two ways
             # out of it, and they sit together under one button.
             more = Gtk.MenuButton(icon_name=Icon.MORE)
-            more.set_tooltip_text("More options")
+            more.set_tooltip_text(_("More options"))
             more.add_css_class("flat")
             more.add_css_class("ai-more")
             more.set_focus_on_click(False)
@@ -127,8 +128,8 @@ class AIChatViewMixin:
             more.insert_action_group("message", group)
 
             menu = Gio.Menu()
-            menu.append("Edit Message", "message.edit")
-            menu.append("Delete Message", "message.delete")
+            menu.append(_("Edit Message"), "message.edit")
+            menu.append(_("Delete Message"), "message.delete")
             more.set_menu_model(menu)
 
             # The button is only there while the message is looked at.
@@ -273,7 +274,7 @@ class AIChatViewMixin:
         """Keep the status bar text and the visible line in step."""
         label = getattr(self, "status_label", None)
         if label is not None and not getattr(self, "is_running", False):
-            label.set_text(getattr(self, "_ai_status_text", "") or "Ready")
+            label.set_text(getattr(self, "_ai_status_text", "") or _("Ready"))
         sync = getattr(self, "_sync_status_bar_mode", None)
         if callable(sync):
             sync()
@@ -367,7 +368,7 @@ class AIChatViewMixin:
             # The active run will pick this up before its next model call.
             self._ai_queue_user_message(message)
             self._set_ai_status(
-                "Message queued. The AI will see it after the current step.")
+                _("Message queued. The AI will see it after the current step."))
         else:
             # A new user turn starts from whichever browser tab is visible
             # now.  A queued message must not move the anchor of a run that
@@ -397,35 +398,34 @@ class AIChatViewMixin:
             stopping = self.ai_busy and not has_text and not compacting
             if stopping:
                 button.set_icon_name(Icon.STOP)
-                button.set_tooltip_text("Stop the answer")
+                button.set_tooltip_text(_("Stop the answer"))
                 button.remove_css_class("suggested-action")
                 button.add_css_class("destructive-action")
             else:
                 button.set_icon_name(self._ai_send_icon())
                 if compacting:
                     button.set_tooltip_text(
-                        "Summarizing older messages to free context…")
+                        _("Summarizing older messages to free context…"))
                 elif run_mode:
                     button.set_tooltip_text(
-                        "Send while the automation is running")
+                        _("Send while the automation is running"))
                 elif self.ai_busy:
                     button.set_tooltip_text(
-                        "Send while the AI is working")
+                        _("Send while the AI is working"))
                 else:
-                    button.set_tooltip_text("Send")
+                    button.set_tooltip_text(_("Send"))
                 button.remove_css_class("destructive-action")
                 button.add_css_class("suggested-action")
             if not compacting and getattr(self, "ai_chat", None):
                 button.set_tooltip_text(
-                    f"{button.get_tooltip_text()}\n"
-                    "Right-click to compact the conversation.")
+                    _('{get_tooltip_text}\nRight-click to compact the conversation.').format(get_tooltip_text=(button.get_tooltip_text())))
             if not compacting:
                 context_tooltip = getattr(
                     self, "_ai_context_tooltip", None)
                 note = context_tooltip() if callable(context_tooltip) else ""
                 if note:
                     button.set_tooltip_text(
-                        f"{button.get_tooltip_text()}\n{note}")
+                        _('{get_tooltip_text}\n{note}').format(get_tooltip_text=(button.get_tooltip_text()), note=(note)))
             # Run mode is read-only for the project, but the chat is not:
             # a typed message is queued during an AI run and starts a normal
             # answer when the automation was started by the user.  An empty
@@ -471,12 +471,12 @@ class AIChatViewMixin:
         if not self.ai_chat:
             return
         dialog = Adw.AlertDialog(
-            heading="Clear the conversation?",
-            body="Every message in this conversation is deleted, and this "
-                 "cannot be undone.",
+            heading=_("Clear the conversation?"),
+            body=_("Every message in this conversation is deleted, and this "
+                 "cannot be undone."),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("clear", "Clear")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("clear", _("Clear"))
         dialog.set_response_appearance(
             "clear", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("cancel")

@@ -5,6 +5,7 @@ import fnmatch
 import os
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 
@@ -39,7 +40,7 @@ class GioFileChangeWatcher:
         except Exception as exc:
             self._monitor = None
             raise OSError(
-                f"Could not watch '{self.path}': {exc}") from exc
+                _("Could not watch '{path}': {exc}").format(path=(self.path), exc=(exc))) from exc
         return self._monitor
 
     def _changed(self, _monitor, file, _other_file, _event_type):

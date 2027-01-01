@@ -9,6 +9,7 @@ offers them, and scrolling up to the top brings them in.
 """
 
 from gi.repository import GLib, Gtk
+from isoxya.i18n import _
 
 CHAT_PAGE = 12
 LOAD_CHUNK = 12
@@ -115,7 +116,8 @@ def sync_earlier_row(host):
     earlier_list.set_visible(True)
     count = min(LOAD_CHUNK, hidden)
     row.get_child().set_label(
-        f"Show {count:,} earlier messages ({hidden:,} hidden)")
+        _("Show {count:,} earlier messages ({hidden:,} hidden)").format(
+            count=count, hidden=hidden))
 
 
 def _top_chunk(host):

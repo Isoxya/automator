@@ -3,35 +3,36 @@
 
 from isoxya.actions.spec import ActionSpec, Param, ParamType
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 
 SPEC = ActionSpec(
     "Press_Keys", "Browser - hard actions",
-    "Send keystrokes to the page's currently focused element without finding "
-    "or clicking an element first.",
+    N_("Send keystrokes to the page's currently focused element without finding "
+    "or clicking an element first."),
     (
-        Param("keys", "Keys to Send", ParamType.TEXT,
+        Param("keys", N_("Keys to Send"), ParamType.TEXT,
               placeholder="hello@example.com, or ENTER",
-              help="Literal text, or one special key name when Send As is "
-                   "Special key. An @variable is accepted."),
-        Param("send_as", "Send As", ParamType.SELECT,
+              help=N_("Literal text, or one special key name when Send As is "
+                   "Special key. An @variable is accepted.")),
+        Param("send_as", N_("Send As"), ParamType.SELECT,
               options=("Text", "Key name"), default="Text",
-              option_labels={"Text": "Literal text",
-                             "Key name": "Special key"},
-              help="Literal text types every character in order. Special key "
+              option_labels={"Text": N_("Literal text"),
+                             "Key name": N_("Special key")},
+              help=N_("Literal text types every character in order. Special key "
                    "sends one named key such as ENTER, TAB, ESCAPE, "
                    "ARROW_DOWN, BACKSPACE, DELETE, HOME, END, PAGE_UP, "
-                   "PAGE_DOWN, SPACE, or F1-F12."),
-        Param("delay", "Delay (seconds)", ParamType.NUMBER, default=2,
+                   "PAGE_DOWN, SPACE, or F1-F12.")),
+        Param("delay", N_("Delay (seconds)"), ParamType.NUMBER, default=2,
               placeholder="2",
-              help="Seconds to wait before sending the keys. Use 0 to send "
-                   "them immediately."),
+              help=N_("Seconds to wait before sending the keys. Use 0 to send "
+                   "them immediately.")),
     ),
-    catalog_summary="Send keys to the focused page",
-    notes="Uses the browser's active element, so click or focus a field "
+    catalog_summary=N_("Send keys to the focused page"),
+    notes=N_("Uses the browser's active element, so click or focus a field "
           "beforehand when text should be typed into it. Nothing is selected "
           "or scrolled into view by this action. Literal text is inserted at "
-          "the caret and existing content is kept. No result is stored.",
+          "the caret and existing content is kept. No result is stored."),
 )
 
 from isoxya.actions.runtime.browser import (

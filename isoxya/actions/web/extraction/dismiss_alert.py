@@ -5,18 +5,19 @@ from isoxya.actions.spec import (
     ActionSpec,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
     "Dismiss_Alert", "Browser - Extraction & Waits",
-    "Wait for a JavaScript dialog such as alert, confirm, or prompt, then "
-    "dismiss it by pressing Cancel. Uses the project wait timeout.",
+    N_("Wait for a JavaScript dialog such as alert, confirm, or prompt, then "
+    "dismiss it by pressing Cancel. Uses the project wait timeout."),
     (),
-    catalog_summary="Dismiss a JavaScript dialog",
-    notes="An open dialog blocks page JavaScript, so handle it before other "
+    catalog_summary=N_("Dismiss a JavaScript dialog"),
+    notes=N_("An open dialog blocks page JavaScript, so handle it before other "
           "page actions. Dismissing a confirm returns false to the page, and "
           "cancelling a prompt returns null. It waits up to the project wait "
           "timeout and raises TimeoutException if no dialog opens. Use "
-          "Accept_Alert to press OK instead.",
+          "Accept_Alert to press OK instead."),
 )
 
 from isoxya.actions.runtime.browser import (

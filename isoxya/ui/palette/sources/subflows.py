@@ -2,6 +2,7 @@
 """Subflow names for the palette's subflow commands."""
 
 from isoxya.command_engine.language import SEPARATOR, escape_piece
+from isoxya.i18n import _
 
 
 def subflow_choice_entries(palette, typing="", insert_separator=False):
@@ -16,7 +17,7 @@ def subflow_choice_entries(palette, typing="", insert_separator=False):
             continue
         detail = str(record.get("subflow_description") or "").strip()
         if not detail:
-            detail = "In this project"
+            detail = _("In this project")
         insert = escape_piece(name)
         if insert_separator:
             insert += SEPARATOR

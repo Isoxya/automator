@@ -5,34 +5,35 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Scroll_by_Pixels", "Browser - hard actions",
-        "Scroll the active page viewport by a horizontal and vertical pixel "
+        N_("Scroll the active page viewport by a horizontal and vertical pixel "
         "offset. Positive values move right and down; negative values move "
-        "left and up.",
+        "left and up."),
         (
-            Param("x", "Scroll X", ParamType.NUMBER, default=0,
+            Param("x", N_("Scroll X"), ParamType.NUMBER, default=0,
                   placeholder="0",
-                  help="Horizontal pixels to scroll. Positive values move "
+                  help=N_("Horizontal pixels to scroll. Positive values move "
                        "right and negative values move left. An @variable "
-                       "holding a number is accepted."),
-            Param("y", "Scroll Y", ParamType.NUMBER, default=0,
+                       "holding a number is accepted.")),
+            Param("y", N_("Scroll Y"), ParamType.NUMBER, default=0,
                   placeholder="500",
-                  help="Vertical pixels to scroll. Positive values move down "
+                  help=N_("Vertical pixels to scroll. Positive values move down "
                        "and negative values move up. An @variable holding a "
-                       "number is accepted."),
-            Param("delay", "Delay (seconds)", ParamType.NUMBER, default=2,
+                       "number is accepted.")),
+            Param("delay", N_("Delay (seconds)"), ParamType.NUMBER, default=2,
                   placeholder="2",
-                  help="Seconds to wait before scrolling. Use 0 to scroll "
-                       "immediately."),
+                  help=N_("Seconds to wait before scrolling. Use 0 to scroll "
+                       "immediately.")),
         ),
-        catalog_summary="Scroll the page by pixels",
-        notes="Scrolls the window viewport, not a scrollable inner element. It "
+        catalog_summary=N_("Scroll the page by pixels"),
+        notes=N_("Scrolls the window viewport, not a scrollable inner element. It "
               "returns immediately and does not wait for lazy-loaded content; "
               "add Wait_for_Element_Visible when more content should appear. "
               "Use Scroll_to_Element to bring a known element into view. "
-              "No result is stored.",
+              "No result is stored."),
     )
 
 from isoxya.actions.runtime.browser import (

@@ -218,12 +218,12 @@ class ProjectResolutionStructureTest(unittest.TestCase):
         warning = self._source(
             "isoxya/ui/shell/run_viewport_warning.py")
         self.assertIn(
-            'dialog.add_response("fixed", "Use 1024 × 720 and Run")',
+            'dialog.add_response("fixed", _("Use 1024 × 720 and Run"))',
             warning)
         self.assertIn(
-            "f\"The fixed {label} viewport is currently off.", warning)
+            "The fixed {label} viewport is currently off.", warning)
         self.assertIn(
-            'dialog.add_response("fixed", f"Use {label} and Run")', warning)
+            '_("Use {label} and Run").format(label=label)', warning)
 
 
 if __name__ == "__main__":

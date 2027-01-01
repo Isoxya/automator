@@ -10,6 +10,7 @@ from isoxya.ui.browser.recorder_support import (
     BROWSER_TOOL_COORDINATE_PICKER, BROWSER_TOOL_EYEDROPPER,
     script_result_text,
 )
+from isoxya.i18n import _
 
 
 class BrowserRecorderHandlersMixin:
@@ -25,8 +26,7 @@ class BrowserRecorderHandlersMixin:
         button.add_css_class("suggested-action")
         self._refresh_eyedropper_selector_button()
         selector = self._current_eyedropper_selector()
-        message = (f"Eyedropper active ({selector}): "
-                   "Click any element in the browser")
+        message = (_('Eyedropper active ({selector}): Click any element in the browser').format(selector=(selector)))
         toast = Adw.Toast.new(message)
         self.toast_overlay.add_toast(toast)
         self.log_browser_message(message)
@@ -66,10 +66,9 @@ class BrowserRecorderHandlersMixin:
             self.log_browser_message(msg)
 
             if frame_note:
-                toast_text = (f"Copied {method} from frame {frame_note} "
-                              f"to clipboard: {xpath_str}")
+                toast_text = (_('Copied {method} from frame {frame_note} to clipboard: {xpath_str}').format(method=(method), frame_note=(frame_note), xpath_str=(xpath_str)))
             else:
-                toast_text = f"Copied {method} to clipboard: {xpath_str}"
+                toast_text = _('Copied {method} to clipboard: {xpath_str}').format(method=(method), xpath_str=(xpath_str))
             if match_desc:
                 toast_text = f"{toast_text} · {match_desc}"
             toast = Adw.Toast.new(toast_text)

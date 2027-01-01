@@ -396,6 +396,81 @@ class WorkerTest(SessionCase):
         starts = [e for e in run.entries if e[0].startswith("Run started")]
         self.assertEqual(len(starts), 1)
 
+    def test_the_run_journal_records_outputs_and_terminal_snapshots(self):
+        class Driver:
+            def snapshot_state(self):
+                return {
+                    "available": True,
+                    "window_count": 1,
+                    "current_url": "https://example.com/",
+                }
+
+        driver = Driver()
+
+        def execute(headless, actions, variables, **kwargs):
+            journal = kwargs["journal"]
+            self.assertIs(journal, run.run_journal)
+            variables["city"] = "Paris"
+            journal.record_action(
+                0, actions[0], dict(variables),
+                outputs={"city": "Paris"}, output_total=1)
+            return driver, None
+
+        self.patch_worker(execute=execute)
+        run = self.started()
+        run._worker(run.actions, run.variables)
+        self.finish(run)
+
+        snapshot = run.run_journal.view_snapshot()
+        self.assertEqual(snapshot["status"], SUCCESS)
+        self.assertEqual(snapshot["completed"][0]["name"], "Go")
+        self.assertEqual(
+            snapshot["completed"][0]["outputs"], {"city": "Paris"})
+        self.assertEqual(
+            snapshot["final_variables"]["items"]["city"], "Paris")
+        self.assertEqual(
+            snapshot["browser_state"]["current_url"],
+            "https://example.com/")
+
+    def test_a_failed_run_keeps_its_terminal_snapshot_in_the_journal(self):
+        def execute(headless, actions, variables, **kwargs):
+            variables["after"] = 3
+            raise Failure("it broke", index=1, snapshot={"a": 2})
+
+        self.patch_worker(execute=execute)
+        run = self.started()
+        run._worker(run.actions, run.variables)
+        run.tick()
+
+        snapshot = run.run_journal.view_snapshot()
+        self.assertEqual(snapshot["status"], FAILED)
+        self.assertEqual(snapshot["failed_index"], 1)
+        self.assertEqual(
+            snapshot["final_variables"]["items"]["after"], 3)
+        self.assertIn("browser_state", snapshot)
+
+    def test_a_forced_stop_captures_before_teardown(self):
+        class Driver:
+            def snapshot_state(self):
+                return {
+                    "available": True,
+                    "window_count": 1,
+                    "current_url": "https://example.com/stopped",
+                }
+
+        run = self.started()
+        run.headless.active_driver = Driver()
+        run.runtime_snapshot = {"state": "mid-run"}
+        run.finish(STOPPED, "Stopped.")
+
+        snapshot = run.run_journal.view_snapshot()
+        self.assertEqual(snapshot["status"], STOPPED)
+        self.assertEqual(
+            snapshot["final_variables"]["items"]["state"], "mid-run")
+        self.assertEqual(
+            snapshot["browser_state"]["current_url"],
+            "https://example.com/stopped")
+
 
 class FailureActionTest(unittest.TestCase):
     def failed(self, behavior, retries=None, window=None, **state):

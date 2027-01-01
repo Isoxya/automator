@@ -10,6 +10,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GLib
 
 from isoxya.app.helpers import start_daemon_thread
+from isoxya.i18n import _
 from isoxya.ui import file_dialogs
 
 
@@ -79,7 +80,7 @@ def _open_profile_bundle(parent, on_picked):
     """Ask for a .isy profile bundle to import."""
     return file_dialogs.open_file(
         parent,
-        "Import Browser Profile",
+        _("Import Browser Profile"),
         filters=file_dialogs.project_filter(),
         on_picked=on_picked,
     )
@@ -93,7 +94,7 @@ def _save_profile_bundle(parent, initial_name, on_picked):
 
     return file_dialogs.save_file(
         parent,
-        "Export Browser Profile",
+        _("Export Browser Profile"),
         filters=file_dialogs.project_filter(),
         initial_name=initial_name,
         on_picked=on_saved,

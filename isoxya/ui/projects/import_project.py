@@ -10,6 +10,7 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gtk
 
+from isoxya.i18n import _
 from isoxya.ui.browser.profile_prompt import prompt_bundle_extras
 from isoxya.projects import library as project_library
 from isoxya.projects.importing import (
@@ -59,7 +60,7 @@ class ProjectImporter(_HeadlessProjectImporter):
         self._progress = Adw.Window(
             transient_for=self.dialog_parent, modal=True)
         self._progress.set_default_size(340, 150)
-        self._progress.set_title("Importing Project")
+        self._progress.set_title(_("Importing Project"))
         self._progress.set_destroy_with_parent(True)
         self._progress.connect("close-request", lambda _window: True)
         toolbar = Adw.ToolbarView()
@@ -72,7 +73,7 @@ class ProjectImporter(_HeadlessProjectImporter):
         self._progress_spinner.set_size_request(32, 32)
         self._progress_spinner.start()
         box.append(self._progress_spinner)
-        box.append(Gtk.Label(label="Copying project and extras…"))
+        box.append(Gtk.Label(label=_("Copying project and extras…")))
         toolbar.set_content(box)
         self._progress.present()
 
@@ -99,13 +100,13 @@ def open_or_import_project(parent_window, dialog_parent, path,
 
     dialog = Adw.MessageDialog(
         transient_for=dialog_parent,
-        heading="Open or Import?",
-        body=(f"'{project_library.project_name(path)}' is outside your "
-              "project library."),
+        heading=_("Open or Import?"),
+        body=_("'{project}' is outside your project library.").format(
+            project=project_library.project_name(path)),
     )
-    dialog.add_response("cancel", "Cancel")
-    dialog.add_response("open", "Open in Place")
-    dialog.add_response("import", "Import into Library")
+    dialog.add_response("cancel", _("Cancel"))
+    dialog.add_response("open", _("Open in Place"))
+    dialog.add_response("import", _("Import into Library"))
     dialog.set_response_appearance("import", Adw.ResponseAppearance.SUGGESTED)
     dialog.set_default_response("open")
     dialog.set_close_response("cancel")

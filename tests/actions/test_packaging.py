@@ -2,6 +2,9 @@
 """The installed app is built from a fixed list of packages."""
 
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -26,14 +29,152 @@ class PackagingTest(unittest.TestCase):
 
     def test_desktop_entries_open_project_files(self):
         for relative in (
-            "assets/build-assets/io.github.isoxya.automator.desktop",
-            "tools/assets/isoxya.desktop",
+            "assets/build-assets/io.github.isoxya.automator.desktop.in",
+            "tools/assets/isoxya.desktop.in",
         ):
             with self.subTest(path=relative):
                 desktop = (ROOT / relative).read_text(encoding="utf-8")
                 self.assertIn("Exec=isoxya %f", desktop)
                 self.assertIn(
                     f"MimeType={PROJECT_MIME_TYPE};", desktop)
+
+    def test_gettext_catalogs_and_build_are_configured(self):
+        linguas = [
+            line.strip()
+            for line in (ROOT / "po" / "LINGUAS").read_text(
+                encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        self.assertEqual(linguas, ["ar", "fr"])
+        ar = (ROOT / "po" / "ar.po").read_text(encoding="utf-8")
+        fr = (ROOT / "po" / "fr.po").read_text(encoding="utf-8")
+        self.assertIn('"Language: ar\\n"', ar)
+        self.assertIn('"Language: fr\\n"', fr)
+        self.assertIn('"Plural-Forms: nplurals=6;', ar)
+        self.assertIn('"Plural-Forms: nplurals=2;', fr)
+        self.assertIn('"Content-Type: text/plain; charset=UTF-8\\n"', ar)
+        self.assertIn('"Content-Type: text/plain; charset=UTF-8\\n"', fr)
+
+        entries = [
+            line.strip()
+            for line in (ROOT / "po" / "POTFILES.in").read_text(
+                encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        self.assertTrue(entries)
+        for relative in entries:
+            self.assertTrue((ROOT / relative).is_file(), relative)
+
+        po_meson = (ROOT / "po" / "meson.build").read_text(encoding="utf-8")
+        self.assertIn("i18n.gettext", po_meson)
+        self.assertIn("'io.github.isoxya.automator'", po_meson)
+        meson = (ROOT / "meson.build").read_text(encoding="utf-8")
+        self.assertIn("i18n.merge_file", meson)
+        self.assertIn("io.github.isoxya.automator.desktop.in", meson)
+        self.assertIn("subdir('po')", meson)
+
+    def test_wrapped_ui_strings_reach_both_catalogs(self):
+        entries = {
+            line.strip()
+            for line in (ROOT / "po" / "POTFILES.in").read_text(
+                encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        }
+        for relative in (
+            "isoxya/main.py",
+            "isoxya/projects/importing.py",
+            "isoxya/ui/projects/export_dialog.py",
+            "isoxya/ui/projects/manager.py",
+            "isoxya/ui/shell/history.py",
+            "isoxya/ui/shell/library_panel.py",
+            "isoxya/ui/shell/local_subflows.py",
+            "isoxya/ui/shell/lock.py",
+            "isoxya/ui/shell/report.py",
+            "isoxya/ui/shell/session.py",
+        ):
+            with self.subTest(source=relative):
+                self.assertIn(relative, entries)
+        for language in ("ar", "fr"):
+            catalog = (ROOT / "po" / f"{language}.po").read_text(
+                encoding="utf-8")
+            for msgid in (
+                "Import Failed",
+                "Project Is Open",
+                "Extract to Subflow",
+                "No run report is available yet.",
+                "Run Report",
+                "Could Not Save Project",
+                "Copied status to clipboard",
+            ):
+                with self.subTest(language=language, msgid=msgid):
+                    self.assertIn(f'\nmsgid "{msgid}"\n', catalog)
+            plurals = sum(
+                1 for line in catalog.splitlines()
+                if line.startswith("msgid_plural "))
+            self.assertGreaterEqual(plurals, 5, language)
+
+    def test_committed_catalogs_pass_msgfmt_check(self):
+        msgfmt = shutil.which("msgfmt")
+        if not msgfmt:
+            self.skipTest("msgfmt is not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            for language in ("ar", "fr"):
+                with self.subTest(language=language):
+                    result = subprocess.run(
+                        [
+                            msgfmt, "--check",
+                            "-o", str(Path(tmp) / f"{language}.mo"),
+                            str(ROOT / "po" / f"{language}.po"),
+                        ],
+                        capture_output=True, text=True, timeout=30)
+                    self.assertEqual(
+                        result.returncode, 0,
+                        result.stdout + result.stderr)
+            for template in (
+                "assets/build-assets/io.github.isoxya.automator.desktop.in",
+                "tools/assets/isoxya.desktop.in",
+            ):
+                with self.subTest(template=template):
+                    output = Path(tmp) / (Path(template).name + ".desktop")
+                    result = subprocess.run(
+                        [
+                            msgfmt, "--desktop",
+                            f"--template={ROOT / template}",
+                            "-d", str(ROOT / "po"),
+                            "-o", str(output),
+                        ],
+                        capture_output=True, text=True, timeout=30)
+                    self.assertEqual(
+                        result.returncode, 0,
+                        result.stdout + result.stderr)
+                    merged = output.read_text(encoding="utf-8")
+                    self.assertIn("Name=Isoxya", merged)
+                    self.assertIn("Exec=isoxya %f", merged)
+
+    def test_localization_launchers_and_packaging_are_wired(self):
+        launcher = (ROOT / "assets" / "build-assets" / "isoxya.in").read_text(
+            encoding="utf-8")
+        self.assertIn("ISOXYA_LOCALEDIR", launcher)
+        self.assertIn("@DATADIR@/locale", launcher)
+        apprun = (ROOT / "tools" / "assets" / "AppRun").read_text(
+            encoding="utf-8")
+        self.assertIn("ISOXYA_LOCALEDIR", apprun)
+        self.assertIn("usr/share/locale", apprun)
+        windows_launcher = (
+            ROOT / "tools" / "assets" / "isoxya.pyw").read_text(
+                encoding="utf-8")
+        self.assertIn("ISOXYA_LOCALEDIR", windows_launcher)
+        windows_script = (
+            ROOT / "tools" / "build-windows.ps1").read_text(
+                encoding="utf-8")
+        self.assertIn("msgfmt.exe", windows_script)
+        self.assertIn("Compiling translations", windows_script)
+        self.assertIn('locale\\$language\\LC_MESSAGES', windows_script)
+        release_script = (
+            ROOT / "tools" / "build-release.sh").read_text(
+                encoding="utf-8")
+        self.assertIn("msgfmt --desktop", release_script)
+        self.assertIn("isoxya.desktop.in", release_script)
 
     def test_project_mime_type_is_installed_for_isy_files(self):
         mime_path = (

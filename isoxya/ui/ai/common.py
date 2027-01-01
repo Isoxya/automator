@@ -3,6 +3,7 @@
 
 from gi.repository import Gdk
 
+from isoxya.i18n import _
 from isoxya.ui.icons import Icon
 
 
@@ -16,14 +17,14 @@ class AICommonMixin:
     }
 
     AI_TOOL_STATUS = {
-        "pending": "Queued",
-        "awaiting_approval": "Waiting for approval",
-        "awaiting_answer": "Waiting for answer",
-        "running": "Running…",
-        "done": "Done",
-        "error": "Failed",
-        "denied": "Denied",
-        "cancelled": "Cancelled",
+        "pending": _("Queued"),
+        "awaiting_approval": _("Waiting for approval"),
+        "awaiting_answer": _("Waiting for answer"),
+        "running": _("Running…"),
+        "done": _("Done"),
+        "error": _("Failed"),
+        "denied": _("Denied"),
+        "cancelled": _("Cancelled"),
     }
 
     AI_INTERRUPTED_TOOL_TEXT = (

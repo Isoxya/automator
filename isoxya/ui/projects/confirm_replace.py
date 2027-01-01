@@ -10,6 +10,7 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw
 
+from isoxya.i18n import _
 from isoxya.projects.core import backup_state_file
 
 
@@ -22,11 +23,11 @@ def confirm_replace(parent_window, path, on_replace, body,
 
     dialog = Adw.MessageDialog(
         transient_for=transient_for,
-        heading="Replace Existing File?",
+        heading=_("Replace Existing File?"),
         body=body,
     )
-    dialog.add_response("cancel", "Cancel")
-    dialog.add_response("replace", "Replace")
+    dialog.add_response("cancel", _("Cancel"))
+    dialog.add_response("replace", _("Replace"))
     dialog.set_response_appearance(
         "replace", Adw.ResponseAppearance.DESTRUCTIVE)
     dialog.set_default_response("cancel")
@@ -40,15 +41,18 @@ def confirm_replace(parent_window, path, on_replace, body,
         except Exception as exc:
             if callable(on_error):
                 on_error(
-                    "Could Not Back Up Existing File",
-                    "The existing file was not replaced because a backup "
-                    f"could not be made:\n\n{exc}",
+                    _("Could Not Back Up Existing File"),
+                    _(
+                        "The existing file was not replaced because a backup "
+                        "could not be made:\n\n{error}"
+                    ).format(error=exc),
                     transient_for=transient_for,
                 )
             return
         if backup:
             parent_window.toast_overlay.add_toast(
-                Adw.Toast.new(f"Backup saved: {os.path.basename(backup)}"))
+                Adw.Toast.new(_("Backup saved: {name}").format(
+                    name=os.path.basename(backup))))
         on_replace()
 
     dialog.connect("response", on_response)

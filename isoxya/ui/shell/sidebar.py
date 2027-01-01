@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from gi.repository import Adw
 
+from isoxya.i18n import _
 from isoxya.ui.icons import Icon
 
 class WindowSidebarMixin:
@@ -56,7 +57,7 @@ class WindowSidebarMixin:
             self.detached_var_window = self._prepare_detached_window(
                 Adw.Window())
             self.detached_var_window.set_default_size(400, 550)
-            self.detached_var_window.set_title("Project Library")
+            self.detached_var_window.set_title(_("Project Library"))
             self.detached_var_window.connect("close-request", lambda _w: self.on_reattach_var_panel())
 
             detached_tb = Adw.ToolbarView()
@@ -105,7 +106,7 @@ class WindowSidebarMixin:
             self.var_sidebar_header.pack_end(self.var_detach_btn)
             self.var_detach_btn.set_icon_name(Icon.DETACH)
             self.var_detach_btn.set_tooltip_text(
-                "Detach Project Library into Separate Window")
+                _("Detach Project Library into Separate Window"))
 
             self.var_sidebar_toolbar.set_content(self.var_content_widget)
             self.main_split_view.set_sidebar(self.var_sidebar_toolbar)
@@ -168,7 +169,8 @@ class WindowSidebarMixin:
             # open tab, so detaching/reattaching looked like a browser reset.
             self.sidebar_toolbar.set_content(None)
             self.detach_btn.set_icon_name(Icon.DETACH)
-            self.detach_btn.set_tooltip_text("Reattach Panel back to Main Window")
+            self.detach_btn.set_tooltip_text(
+                _("Reattach Panel back to Main Window"))
 
             detached_tb.set_content(self.browser_content_widget)
             self.detached_browser_toolbar = detached_tb
@@ -215,7 +217,8 @@ class WindowSidebarMixin:
             self.overlay_split_view.set_show_sidebar(True)
 
             self.detach_btn.set_icon_name(Icon.DETACH)
-            self.detach_btn.set_tooltip_text("Detach Panel into Separate Window")
+            self.detach_btn.set_tooltip_text(
+                _("Detach Panel into Separate Window"))
         return True
 
     def on_toggle_browser_sidebar(self, button):

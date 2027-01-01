@@ -5,18 +5,19 @@ from isoxya.actions.spec import (
     ActionSpec, LOCATOR,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
     "Scroll_to_Element", "Browser - Page Interactions",
-    "Smoothly scroll the page until the target element is centered in the "
-    "viewport. Waits for the element to be present before scrolling.",
+    N_("Smoothly scroll the page until the target element is centered in the "
+    "viewport. Waits for the element to be present before scrolling."),
     LOCATOR,
-    catalog_summary="Scroll an element into view",
-    notes="Waits up to the project wait timeout for the element to be "
+    catalog_summary=N_("Scroll an element into view"),
+    notes=N_("Waits up to the project wait timeout for the element to be "
           "present, not necessarily visible. The scroll uses smooth behavior, "
           "so it animates and may still be moving when the next action starts; "
           "add a short Wait before clicking or taking a screenshot. Use "
-          "Scroll_by_Pixels for exact offsets. No result is stored.",
+          "Scroll_by_Pixels for exact offsets. No result is stored."),
 )
 
 from isoxya.actions.runtime.browser import EC, wait_for

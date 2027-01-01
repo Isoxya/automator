@@ -12,6 +12,7 @@ from isoxya.ai.harness import (
     ThoughtNudgeGuard, ThoughtRequirementGuard, capture_guard_state,
     restore_guard_state,
 )
+from isoxya.ai.runtime.batching import ToolBatchGuard
 from isoxya.ai.runtime.checkpoint import GuardCheckpoint, checkpoint_for
 from isoxya.ai.runtime.guards import GuardEffect, GuardEffectType, GuardState
 from isoxya.ai.runtime.transient import TransientExecuteGuard
@@ -69,6 +70,9 @@ class GuardStateTest(unittest.TestCase):
             transient_failures=1,
             transient_noted=True,
             transient_note_at=1,
+            batch_read_streak=2,
+            batch_read_note_at=1,
+            batch_thought_streak=1,
             retry_counters={"model": 2},
         )
         copied = GuardState.from_dict(state.to_dict())
@@ -184,11 +188,15 @@ class GuardStateTest(unittest.TestCase):
         transient = TransientExecuteGuard(
             limit=5, failure_limit=5, repeat_limit=5)
         transient.observe(_execute_call(), _ok())
+        batches = ToolBatchGuard()
+        batches.read_streak = 2
+        batches.read_note_at = 1
+        batches.thought_streak = 1
 
         state = capture_guard_state(
             failures=repeat, selectors=selectors, prewrite=prewrite,
             thoughts=thoughts, thought_required=thought_required,
-            transient=transient)
+            transient=transient, batches=batches)
         self.assertEqual(state.repeat_count, 2)
         self.assertTrue(state.repeat_noted)
         self.assertEqual(state.selector_count, 2)
@@ -201,6 +209,9 @@ class GuardStateTest(unittest.TestCase):
         self.assertEqual(state.thought_write_count, 3)
         self.assertEqual(state.thought_note_at, 2)
         self.assertEqual(state.transient_count, 1)
+        self.assertEqual(state.batch_read_streak, 2)
+        self.assertEqual(state.batch_read_note_at, 1)
+        self.assertEqual(state.batch_thought_streak, 1)
 
         restored_repeat = RepeatFailureGuard(note_after=2, stop_after=3)
         restored_selectors = SelectorProbeGuard(3)
@@ -209,11 +220,13 @@ class GuardStateTest(unittest.TestCase):
         restored_required = ThoughtRequirementGuard()
         restored_transient = TransientExecuteGuard(
             limit=5, failure_limit=5, repeat_limit=5)
+        restored_batches = ToolBatchGuard()
         restore_guard_state(
             state, failures=restored_repeat,
             selectors=restored_selectors, prewrite=restored_prewrite,
             thoughts=restored_thoughts,
-            thought_required=restored_required, transient=restored_transient)
+            thought_required=restored_required, transient=restored_transient,
+            batches=restored_batches)
         self.assertEqual(
             restored_repeat.observe(call, failure), "stop")
         self.assertEqual(restored_selectors.observe(call, failure)[
@@ -226,6 +239,9 @@ class GuardStateTest(unittest.TestCase):
         self.assertEqual(restored_required.write_count, 3)
         self.assertEqual(restored_required.note_at, 2)
         self.assertEqual(restored_transient.count, 1)
+        self.assertEqual(restored_batches.read_streak, 2)
+        self.assertEqual(restored_batches.read_note_at, 1)
+        self.assertEqual(restored_batches.thought_streak, 1)
 
 
 class GuardCheckpointTest(unittest.TestCase):

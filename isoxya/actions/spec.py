@@ -12,6 +12,7 @@ from typing import Any, Iterable
 from isoxya.actions.constants import (
     CHIP_COLORS, CHIP_COLOR_LABELS, LOCATOR_STRATEGIES,
 )
+from isoxya.i18n import N_
 
 class ParamType(str, Enum):
     """What a setting holds, and therefore how it is edited.
@@ -125,48 +126,48 @@ class Param:
 # the editor, palette and command engine add them with params_with_retry.
 RETRY_PARAMS = (
     Param(
-        "retry_attempts", "Retry Attempts", ParamType.INTEGER,
+        "retry_attempts", N_("Retry Attempts"), ParamType.INTEGER,
         required=False, default=0, advanced=True, section="Retry",
         placeholder="0",
-        help="Extra runs after the first failure; this is not the total "
-             "number of runs. 0 disables retries. A retry happens only when "
-             "the error is marked retryable and the action is safe to repeat, "
-             "unless Retry Unsafe Actions is enabled.",
+        help=N_("Extra runs after the first failure; this is not the total "
+                "number of runs. 0 disables retries. A retry happens only when "
+                "the error is marked retryable and the action is safe to repeat, "
+                "unless Retry Unsafe Actions is enabled."),
     ),
     Param(
-        "retry_delay", "Retry Delay (seconds)", ParamType.NUMBER,
+        "retry_delay", N_("Retry Delay (seconds)"), ParamType.NUMBER,
         required=False, default=1.0, advanced=True, section="Retry",
         placeholder="1",
-        help="Seconds to wait before the first retry. Later retries multiply "
-             "this by the backoff and are capped by Retry Max Delay.",
+        help=N_("Seconds to wait before the first retry. Later retries multiply "
+                "this by the backoff and are capped by Retry Max Delay."),
     ),
     Param(
-        "retry_backoff", "Retry Backoff", ParamType.NUMBER,
+        "retry_backoff", N_("Retry Backoff"), ParamType.NUMBER,
         required=False, default=2.0, advanced=True, section="Retry",
         placeholder="2",
-        help="Multiplier applied to Retry Delay after each failed attempt. "
-             "2 doubles the wait each time; the minimum is 1.",
+        help=N_("Multiplier applied to Retry Delay after each failed attempt. "
+                "2 doubles the wait each time; the minimum is 1."),
     ),
     Param(
-        "retry_max_delay", "Retry Max Delay (seconds)", ParamType.NUMBER,
+        "retry_max_delay", N_("Retry Max Delay (seconds)"), ParamType.NUMBER,
         required=False, default=30.0, advanced=True, section="Retry",
         placeholder="30",
-        help="Upper limit in seconds for any single wait between attempts.",
+        help=N_("Upper limit in seconds for any single wait between attempts."),
     ),
     Param(
-        "retry_on", "Retry On", ParamType.TEXT,
+        "retry_on", N_("Retry On"), ParamType.TEXT,
         required=False, default="", advanced=True, section="Retry",
         placeholder="http_5*, connection_error",
-        help="Comma-separated error codes or glob patterns. * matches any "
-             "suffix. Leave empty to retry every error marked retryable.",
+        help=N_("Comma-separated error codes or glob patterns. * matches any "
+                "suffix. Leave empty to retry every error marked retryable."),
     ),
     Param(
-        "retry_unsafe", "Retry Unsafe Actions", ParamType.BOOLEAN,
+        "retry_unsafe", N_("Retry Unsafe Actions"), ParamType.BOOLEAN,
         required=False, default=False, advanced=True, section="Retry",
-        help="Set true to retry actions such as clicks or POST requests that "
-             "are not known to be safe to repeat. This can duplicate a "
-             "purchase, message, or record; enable it only when repetition "
-             "is harmless.",
+        help=N_("Set true to retry actions such as clicks or POST requests that "
+                "are not known to be safe to repeat. This can duplicate a "
+                "purchase, message, or record; enable it only when repetition "
+                "is harmless."),
     ),
 )
 RETRY_KEYS = tuple(param.key for param in RETRY_PARAMS)
@@ -217,48 +218,48 @@ class ActionSpec:
 # --------------------------------------------------------------------------- #
 def chip_color(help_text: str) -> Param:
     return Param(
-        "color", "Chip Color", ParamType.SELECT,
+        "color", N_("Chip Color"), ParamType.SELECT,
         options=CHIP_COLORS,
         option_labels=CHIP_COLOR_LABELS,
         required=False, default="blue",
-        help=help_text or "Color used for the row label.",
+        help=help_text or N_("Color used for the row label."),
     )
 
 
 def locator(key: str = "locator_strategy") -> Param:
     return Param(
-        key, "Element Selection Method", ParamType.SELECT,
+        key, N_("Element Selection Method"), ParamType.SELECT,
         options=LOCATOR_STRATEGIES, default="XPath",
         project_default="default_selector",
-        help="How Locator Value is interpreted. XPath uses expressions such "
-             "as //button[@id='buy']; CSS Selector uses rules such as "
-             "button.buy; Shadow CSS searches that rule across open shadow "
-             "roots; Shadow Text matches exact visible text across open "
-             "shadow roots; ID, Class Name, Name, and Tag Name match that "
-             "HTML attribute; Link Text and Partial Link Text match visible "
-             "link text. Closed shadow roots cannot be searched. Same-origin "
-             "frames are searched after Switch_to_Frame; cross-origin frames "
-             "cannot be inspected by the built-in browser. The project may "
-             "supply a different default strategy.",
+        help=N_("How Locator Value is interpreted. XPath uses expressions such "
+                "as //button[@id='buy']; CSS Selector uses rules such as "
+                "button.buy; Shadow CSS searches that rule across open shadow "
+                "roots; Shadow Text matches exact visible text across open "
+                "shadow roots; ID, Class Name, Name, and Tag Name match that "
+                "HTML attribute; Link Text and Partial Link Text match visible "
+                "link text. Closed shadow roots cannot be searched. Same-origin "
+                "frames are searched after Switch_to_Frame; cross-origin frames "
+                "cannot be inspected by the built-in browser. The project may "
+                "supply a different default strategy."),
     )
 
 
 def locator_value(key: str = "locator_value") -> Param:
     return Param(
-        key, "Locator Value", ParamType.TEXT,
+        key, N_("Locator Value"), ParamType.TEXT,
         locator=True,
         placeholder="//button[@id='buy']  |  .price  |  @selector",
-        help="The selector text for Element Selection Method, or an explicit "
-             "@variable that holds it. Do not prefix XPath with xpath= or CSS "
-             "with css=; the method already says which kind it is. Choose a "
-             "locator that matches exactly one element. Use Test to check a "
-             "literal value against the page already open in the Browser "
-             "panel; testing does not start or navigate the browser and uses "
-             "the current frame when a run session has one.",
+        help=N_("The selector text for Element Selection Method, or an explicit "
+                "@variable that holds it. Do not prefix XPath with xpath= or CSS "
+                "with css=; the method already says which kind it is. Choose a "
+                "locator that matches exactly one element. Use Test to check a "
+                "literal value against the page already open in the Browser "
+                "panel; testing does not start or navigate the browser and uses "
+                "the current frame when a run session has one."),
     )
 
 
-def save_to(label: str = "Save into variable name", accepts: tuple = (),
+def save_to(label: str = N_("Save into variable name"), accepts: tuple = (),
             default: str = "", section: str = "") -> Param:
     if default:
         help_text = (

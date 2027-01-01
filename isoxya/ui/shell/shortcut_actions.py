@@ -10,6 +10,7 @@ import weakref
 
 from isoxya.app import shortcut_registry as registry
 from isoxya.command_engine.language import SEPARATOR
+from isoxya.i18n import _
 
 
 def _editing_allowed(window):
@@ -254,17 +255,17 @@ HANDLERS = {
 
 # The header buttons whose tooltip names their shortcut.
 TOOLTIP_BUTTONS = (
-    ("search_btn", "Search Commands", "command_palette"),
-    ("settings_btn", "Settings", "open_settings"),
-    ("projects_btn", "Project Manager", "open_projects"),
-    ("var_sidebar_toggle_btn", "Show or Hide the Project Library",
+    ("search_btn", _("Search Commands"), "command_palette"),
+    ("settings_btn", _("Settings"), "open_settings"),
+    ("projects_btn", _("Project Manager"), "open_projects"),
+    ("var_sidebar_toggle_btn", _("Show or Hide the Project Library"),
      "toggle_library"),
-    ("browser_sidebar_toggle_btn", "Show or Hide the Embedded Browser Sidebar",
-     "toggle_browser"),
-    ("view_configure_btn", "Configure this project", "view_configure"),
-    ("view_edit_btn", "Edit actions", "view_edit"),
-    ("view_graph_btn", "Arrange and connect actions", "view_graph"),
-    ("view_prompt_btn", "Prompt the AI", "view_prompt"),
+    ("browser_sidebar_toggle_btn",
+     _("Show or Hide the Embedded Browser Sidebar"), "toggle_browser"),
+    ("view_configure_btn", _("Configure this project"), "view_configure"),
+    ("view_edit_btn", _("Edit actions"), "view_edit"),
+    ("view_graph_btn", _("Arrange and connect actions"), "view_graph"),
+    ("view_prompt_btn", _("Prompt the AI"), "view_prompt"),
 )
 
 
@@ -276,7 +277,9 @@ def apply_tooltips(window):
             continue
         accels = registry.accels_for(shortcut_id)
         label = registry.accel_label(accels[0]) if accels else ""
-        button.set_tooltip_text(f"{text} ({label})" if label else text)
+        button.set_tooltip_text(
+            _("{tooltip} ({shortcut})").format(tooltip=text, shortcut=label)
+            if label else text)
 
 
 def watch_tooltips(window):

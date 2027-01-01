@@ -389,12 +389,15 @@ def _anthropic_usage(usage, metadata):
     if not isinstance(metadata, dict):
         return
     for source, target in (("input_tokens", "prompt_tokens"),
-                           ("output_tokens", "completion_tokens")):
+                           ("output_tokens", "completion_tokens"),
+                           ("cache_read_input_tokens", "cached_tokens"),
+                           ("cache_creation_input_tokens",
+                            "cache_write_tokens")):
         value = metadata.get(source)
         if value is None:
             continue
         try:
-            usage[target] = int(value)
+            usage[target] = max(0, int(value))
         except (TypeError, ValueError):
             continue
 

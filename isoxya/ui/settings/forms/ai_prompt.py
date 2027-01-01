@@ -2,6 +2,7 @@
 """The dialog that edits one AI mode's system prompt."""
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -26,8 +27,8 @@ class PromptEditorDialog(Adw.Window):
         self.on_save = on_save
         self._loading = False
 
-        title = ("Agent Mode Prompt" if self.mode == "agent"
-                 else "Build Mode Prompt")
+        title = (_("Agent Mode Prompt") if self.mode == "agent"
+                 else _("Build Mode Prompt"))
         self.set_title(title)
         self.set_default_size(760, 720)
         self.set_size_request(560, 420)
@@ -58,8 +59,8 @@ class PromptEditorDialog(Adw.Window):
         page.append(self.status_label)
 
         hint = Gtk.Label(
-            label=("This is the base prompt for this mode. The current "
-                   "project and browser state is appended automatically."),
+            label=(_("This is the base prompt for this mode. The current "
+                   "project and browser state is appended automatically.")),
             xalign=0,
         )
         hint.set_wrap(True)
@@ -91,7 +92,7 @@ class PromptEditorDialog(Adw.Window):
         bar.set_margin_start(24)
         bar.set_margin_end(24)
 
-        self.reset_button = Gtk.Button(label="Reset to Default")
+        self.reset_button = Gtk.Button(label=_("Reset to Default"))
         self.reset_button.add_css_class("flat")
         self.reset_button.connect("clicked", self._on_reset)
         bar.append(self.reset_button)
@@ -100,13 +101,13 @@ class PromptEditorDialog(Adw.Window):
         spacer.set_hexpand(True)
         bar.append(spacer)
 
-        cancel = Gtk.Button(label="Cancel")
+        cancel = Gtk.Button(label=_("Cancel"))
         cancel.add_css_class("flat")
         cancel.set_size_request(100, -1)
         cancel.connect("clicked", lambda _button: self.close())
         bar.append(cancel)
 
-        save = Gtk.Button(label="Save")
+        save = Gtk.Button(label=_("Save"))
         save.add_css_class("suggested-action")
         save.add_css_class("action-dialog-primary")
         save.set_size_request(120, -1)
@@ -142,10 +143,10 @@ class PromptEditorDialog(Adw.Window):
 
     def _update_state(self):
         if self._is_default():
-            self.status_label.set_text("Using the built-in default.")
+            self.status_label.set_text(_("Using the built-in default."))
         else:
             self.status_label.set_text(
-                "Customized. Reset to Default restores the built-in prompt.")
+                _("Customized. Reset to Default restores the built-in prompt."))
         self.reset_button.set_sensitive(not self._is_default())
 
     # -- actions -------------------------------------------------------------- #

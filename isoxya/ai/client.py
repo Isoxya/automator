@@ -5,6 +5,7 @@ import json
 import urllib.error
 import urllib.request
 
+from isoxya.ai import rate_limit
 from isoxya.ai.attachments import prepare_attachments
 from isoxya.ai.config import (
     normalize_config, provider_info, provider_label, provider_protocol,
@@ -188,8 +189,78 @@ def stream_chat(config, messages, tools=None, on_chunk=None, should_stop=None):
     )
 
 
+DEFAULT_TOOL_RESULT_TOKENS = 16000
+# Age stale tool results only after they grow to twice the budget.  The
+# prompt then stays cache-friendly while it grows, instead of changing one old
+# message on every single tool round.
+TOOL_RESULT_AGING_FACTOR = 2.0
+# Small results are not worth clearing: they save little cached input, while
+# losing one can make the model spend a whole extra round re-reading it.
+TOOL_RESULT_AGING_MIN_TOKENS = 512
+PROTECTED_TOOL_RESULTS = frozenset({"update_plan"})
+
+
+def _aged_tool_result_content(name, content):
+    name = str(name or "tool").strip() or "tool"
+    return (
+        f"[Earlier {name} result omitted from this request to save context "
+        f"({len(content):,} characters). Re-run the tool if you need it.]")
+
+
+def age_tool_results(messages, keep_tokens=DEFAULT_TOOL_RESULT_TOKENS):
+    """Abbreviate older, large tool results in a provider message list.
+
+    Only the request copy is changed.  The conversation saved for the UI
+    keeps every result in full.  The newest result and plan updates stay
+    exact; smaller results are left alone because replacing them saves little.
+    """
+    if not isinstance(messages, list):
+        return messages
+    try:
+        budget = int(keep_tokens)
+    except (TypeError, ValueError):
+        budget = DEFAULT_TOOL_RESULT_TOKENS
+    if budget <= 0:
+        return messages
+    tool_indexes = [
+        index for index, message in enumerate(messages)
+        if isinstance(message, dict)
+        and str(message.get("role") or "").strip().lower() == "tool"
+    ]
+    if len(tool_indexes) <= 1:
+        return messages
+    costs = {
+        index: rate_limit.estimate_tokens(
+            messages[index].get("content") or "")
+        for index in tool_indexes
+    }
+    if sum(costs.values()) <= int(budget * TOOL_RESULT_AGING_FACTOR):
+        return messages
+    newest = tool_indexes[-1]
+    remaining = budget
+    for index in reversed(tool_indexes):
+        message = messages[index]
+        cost = costs[index]
+        name = str(message.get("tool_name") or "tool").strip() or "tool"
+        content = str(message.get("content") or "")
+        if index == newest or name in PROTECTED_TOOL_RESULTS:
+            remaining = max(0, remaining - cost)
+            continue
+        if cost <= TOOL_RESULT_AGING_MIN_TOKENS or remaining >= cost:
+            remaining = max(0, remaining - cost)
+            continue
+        placeholder = _aged_tool_result_content(name, content)
+        if len(placeholder) < len(content):
+            message["content"] = placeholder
+            remaining = max(
+                0, remaining - rate_limit.estimate_tokens(placeholder))
+    return messages
+
+
 def build_agent_messages(chat, system_prompt="",
-                         unsigned_tool_results_as_text=False):
+                         unsigned_tool_results_as_text=False,
+                         tool_result_tokens=None,
+                         trailing_context=""):
     """Turn the project conversation into the provider's chat messages.
 
     Assistant commentary stays an assistant message.  Every tool result is
@@ -198,6 +269,10 @@ def build_agent_messages(chat, system_prompt="",
     signatures, a saved call from before they were preserved cannot be
     replayed; its result becomes a user message instead of an invalid
     unsigned function call.
+
+    ``trailing_context`` is generated fresh for each request and appended
+    after the conversation.  Keeping it at the end leaves the static system
+    prompt and prior transcript as a stable prefix for prompt caching.
     """
     messages = []
     prompt = str(system_prompt or "").strip()
@@ -298,7 +373,13 @@ def build_agent_messages(chat, system_prompt="",
                 continue
             if content.strip():
                 messages.append({"role": role, "content": content})
-    return messages
+    context = str(trailing_context or "").strip()
+    if context:
+        messages.append({"role": "user", "content": context})
+    return age_tool_results(
+        messages,
+        DEFAULT_TOOL_RESULT_TOKENS
+        if tool_result_tokens is None else tool_result_tokens)
 
 def extract_fields(config, fields, content="", attachments=None, instructions="",
                     on_answer=None):

@@ -5,28 +5,29 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Add_Cookie", "Browser - Cookies",
-        "Add a cookie to the current browser session for the active page's "
+        N_("Add a cookie to the current browser session for the active page's "
         "domain. Accepts Name=Value text or a dictionary variable with "
-        "optional domain, path, and flags.",
+        "optional domain, path, and flags."),
         (
-            Param("cookie", "Cookie Name=Value or @variable", ParamType.TEXT,
+            Param("cookie", N_("Cookie Name=Value or @variable"), ParamType.TEXT,
                   placeholder="session=abc123",
-                  help="Write name=value, for example session=abc123, or use "
+                  help=N_("Write name=value, for example session=abc123, or use "
                        "an @variable that holds a dictionary with name, value, "
                        "and optional domain, path, secure, httpOnly, "
-                       "sameSite, and expiry fields. The name is required."),
+                       "sameSite, and expiry fields. The name is required.")),
         ),
-        catalog_summary="Add a cookie to the browser",
-        notes="Open the target site first: the cookie is applied to the "
+        catalog_summary=N_("Add a cookie to the browser"),
+        notes=N_("Open the target site first: the cookie is applied to the "
               "active page's domain, and the built-in browser refuses "
               "about:blank and data pages. Name=Value sets only those two "
               "fields; use a dictionary variable for domain, path, secure, "
               "httpOnly, sameSite, or expiry. Cookies last for the browser "
               "session or until Delete_Cookie or Delete_All_Cookies. "
-              "No result is stored.",
+              "No result is stored."),
     )
 
 from isoxya.actions.runtime.browser import require_driver

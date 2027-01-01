@@ -25,6 +25,7 @@ from isoxya.ui.animation import scroll_child_into_view
 from isoxya.ui.shell.errors import show_error_toast
 
 from isoxya.ui.icons import Icon
+from isoxya.i18n import _
 
 
 def _detach_widget(widget):
@@ -120,7 +121,7 @@ class ActionPanelMixin:
             breakpoints.discard(action_id)
         if button is not None:
             button.set_tooltip_text(
-                "Remove breakpoint" if enabled else "Pause before this action")
+                _("Remove breakpoint") if enabled else _("Pause before this action"))
         controller = getattr(self, "debug_controller", None)
         if controller is not None:
             controller.set_breakpoints(breakpoints)
@@ -553,7 +554,7 @@ class ActionPanelMixin:
         icon = getattr(row_box, "_ws_running_icon", None)
         if icon is not None:
             icon.set_visible(True)
-        title_lbl.set_label("⚡ [RUNNING] " + base_title)
+        title_lbl.set_label(_("⚡ [RUNNING] {title}").format(title=base_title))
         self.current_running_widget = row_box
         self._sync_graph_running(action)
         return True

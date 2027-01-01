@@ -21,6 +21,8 @@ project(
   license: 'GPL-3.0-or-later',
 )
 
+i18n = import('i18n')
+
 app_source = 'isoxya'
 datadir = join_paths(get_option('prefix'), get_option('datadir'))
 bindir = join_paths(get_option('prefix'), get_option('bindir'))
@@ -62,12 +64,16 @@ foreach module : run_command(
 endforeach
 install_data(top_level_python, install_dir: package_dir)
 
-install_data(
-  join_paths(
+i18n.merge_file(
+  input: join_paths(
     'assets',
     'build-assets',
-    'io.github.isoxya.automator.desktop',
+    'io.github.isoxya.automator.desktop.in',
   ),
+  output: 'io.github.isoxya.automator.desktop',
+  po_dir: 'po',
+  type: 'desktop',
+  install: true,
   install_dir: join_paths(get_option('datadir'), 'applications'),
 )
 install_data(
@@ -92,6 +98,8 @@ install_data(
     'apps',
   ),
 )
+
+subdir('po')
 
 # The About page reads this copy from the installed package.
 install_data(

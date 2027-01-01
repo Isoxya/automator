@@ -20,6 +20,7 @@ from isoxya.settings.success import (
     SUCCESS_BEHAVIORS, SUCCESS_LABELS, notify_on_failure, notify_on_success,
     success_behavior, success_max_restarts, success_restart_window,
 )
+from isoxya.i18n import _
 
 
 def current_project_setting(palette, key, choices=None):
@@ -139,19 +140,23 @@ def project_setting_value_entries(palette, provided, key, value, more):
 
     if key == "lock":
         current = current_project_setting(palette, key)
-        return [entry(option,
-                      f"Lock editing: {option}"
-                      + (" · now" if option == current else ""))
-                for option in ("true", "false")
-                if needle in option]
+        return [entry(
+            option,
+            _('Lock editing: {option} · now').format(option=option)
+            if option == current else
+            _('Lock editing: {option}').format(option=option))
+            for option in ("true", "false")
+            if needle in option]
 
     if key == "default_selector":
         current = current_project_setting(palette, key)
-        return [entry(option,
-                      f"Default selector: {option}"
-                      + (" · now" if option == current else ""))
-                for option in DEFAULT_SELECTORS
-                if needle in option.lower()]
+        return [entry(
+            option,
+            _('Default selector: {option} · now').format(option=option)
+            if option == current else
+            _('Default selector: {option}').format(option=option))
+            for option in DEFAULT_SELECTORS
+            if needle in option.lower()]
 
     if key == "on_run_end_fail":
         current = current_project_setting(palette, key)
@@ -161,9 +166,9 @@ def project_setting_value_entries(palette, provided, key, value, more):
             if needle and (needle not in behavior.lower()
                            and needle not in label.lower()):
                 continue
-            detail = f"On run end fail: {label}"
-            if behavior == current:
-                detail += " · now"
+            detail = (_('On run end fail: {label} · now').format(label=label)
+                      if behavior == current else
+                      _('On run end fail: {label}').format(label=label))
             entries.append((behavior, detail,
                             f"{key}={escape_piece(behavior)}{SEPARATOR}"))
         return entries
@@ -176,32 +181,34 @@ def project_setting_value_entries(palette, provided, key, value, more):
             if needle and (needle not in behavior.lower()
                            and needle not in label.lower()):
                 continue
-            detail = f"On run end success: {label}"
-            if behavior == current:
-                detail += " · now"
+            detail = (_('On run end success: {label} · now').format(label=label)
+                      if behavior == current else
+                      _('On run end success: {label}').format(label=label))
             entries.append((behavior, detail,
                             f"{key}={escape_piece(behavior)}{SEPARATOR}"))
         return entries
 
     if key in ("notify_on_success", "notify_on_failure"):
         current = current_project_setting(palette, key)
-        label = ("Notify on success" if key == "notify_on_success"
-                 else "Notify on failure")
-        return [entry(option,
-                      f"{label}: {option}"
-                      + (" · now" if option == current else ""))
-                for option in ("true", "false")
-                if needle in option]
+        label = (_("Notify on success") if key == "notify_on_success"
+                 else _("Notify on failure"))
+        return [entry(
+            option,
+            _('{label}: {option} · now').format(label=label, option=option)
+            if option == current else
+            _('{label}: {option}').format(label=label, option=option))
+            for option in ("true", "false")
+            if needle in option]
 
     if key == "subflow_inputs":
         variables = getattr(palette, "variables", None) or {}
-        return [(str(name), "Expose this variable",
+        return [(str(name), _("Expose this variable"),
                  f"{key}={escape_piece(str(name))}{SEPARATOR}")
                 for name in variables if needle in str(name).lower()]
 
     if key == "subflow_input_description":
         variables = getattr(palette, "variables", None) or {}
-        return [(str(name), "Describe this input",
+        return [(str(name), _("Describe this input"),
                  f"{key}={escape_piece(str(name))}=")
                 for name in variables if needle in str(name).lower()]
 
@@ -213,9 +220,9 @@ def project_setting_value_entries(palette, provided, key, value, more):
             if needle and (needle not in mode.lower()
                            and needle not in label.lower()):
                 continue
-            detail = f"Call tab: {label}"
-            if mode == current:
-                detail += " · now"
+            detail = (_('Call tab: {label} · now').format(label=label)
+                      if mode == current else
+                      _('Call tab: {label}').format(label=label))
             entries.append((mode, detail,
                             f"{key}={escape_piece(mode)}{SEPARATOR}"))
         return entries
@@ -234,9 +241,9 @@ def project_setting_value_entries(palette, provided, key, value, more):
         for name in names:
             if needle and needle not in name.lower():
                 continue
-            detail = f"Separate tab profile: {name}"
-            if name == current:
-                detail += " · now"
+            detail = (_('Separate tab profile: {name} · now').format(name=name)
+                      if name == current else
+                      _('Separate tab profile: {name}').format(name=name))
             entries.append((name, detail,
                             f"{key}={escape_piece(name)}{SEPARATOR}"))
         return entries

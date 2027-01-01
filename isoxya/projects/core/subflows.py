@@ -14,6 +14,7 @@ from isoxya import variables as variable_module
 from isoxya.projects.core.errors import StateLoadError
 from isoxya.variables import FileValue, file_from_path
 from isoxya.variables.file_value import FILE_DESCRIPTOR_KEY
+from isoxya.i18n import _, ngettext
 
 # How Call_Subflow places the subflow in the browser.  A separate tab is
 # temporary: it is closed and the caller's tab is selected again when the
@@ -22,8 +23,8 @@ SUBFLOW_TAB_SAME = "same"
 SUBFLOW_TAB_SEPARATE = "separate"
 SUBFLOW_TAB_MODES = (SUBFLOW_TAB_SAME, SUBFLOW_TAB_SEPARATE)
 SUBFLOW_TAB_MODE_LABELS = {
-    SUBFLOW_TAB_SAME: "Same tab as project",
-    SUBFLOW_TAB_SEPARATE: "Separate tab",
+    SUBFLOW_TAB_SAME: _("Same tab as project"),
+    SUBFLOW_TAB_SEPARATE: _("Separate tab"),
 }
 SUBFLOW_TAB_MODE_ALIASES = {
     "same": SUBFLOW_TAB_SAME,
@@ -103,12 +104,12 @@ def normalize_subflow_inputs(value, variables):
     if value is None:
         return None
     if not isinstance(value, (list, tuple)):
-        raise StateLoadError("'subflow_inputs' is not a list.")
+        raise StateLoadError(_("'subflow_inputs' is not a list."))
     selected = set()
     for item in value:
         if not isinstance(item, str):
             raise StateLoadError(
-                "'subflow_inputs' must contain variable names.")
+                _("'subflow_inputs' must contain variable names."))
         selected.add(item)
     return [str(name) for name in (variables or {}) if str(name) in selected]
 
@@ -118,7 +119,7 @@ def normalize_subflow_description(value):
     if value is None:
         return None
     if not isinstance(value, str):
-        raise StateLoadError("'subflow_description' must be text.")
+        raise StateLoadError(_("'subflow_description' must be text."))
     return value.strip()
 
 
@@ -132,12 +133,12 @@ def normalize_subflow_tab_mode(value):
     if value is None:
         return None
     if not isinstance(value, str):
-        raise StateLoadError("'subflow_tab_mode' must be text.")
+        raise StateLoadError(_("'subflow_tab_mode' must be text."))
     text = value.strip().casefold()
     mode = SUBFLOW_TAB_MODE_ALIASES.get(text)
     if mode is None:
         raise StateLoadError(
-            "'subflow_tab_mode' must be 'same' or 'separate'.")
+            _("'subflow_tab_mode' must be 'same' or 'separate'."))
     return mode
 
 
@@ -150,7 +151,7 @@ def normalize_subflow_tab_profile(value):
     if value is None:
         return None
     if not isinstance(value, str):
-        raise StateLoadError("'subflow_tab_profile' must be text.")
+        raise StateLoadError(_("'subflow_tab_profile' must be text."))
     return value.strip() or None
 
 
@@ -164,7 +165,7 @@ def normalize_subflow_resolution(value):
     if value is None:
         return None
     if not isinstance(value, str):
-        raise StateLoadError("'subflow_resolution' must be text.")
+        raise StateLoadError(_("'subflow_resolution' must be text."))
     text = value.strip()
     if not text:
         return None
@@ -175,7 +176,7 @@ def normalize_subflow_resolution(value):
     parsed = parse_project_resolution(text)
     if parsed is None:
         raise StateLoadError(
-            "'subflow_resolution' must be WIDTHxHEIGHT in pixels.")
+            _("'subflow_resolution' must be WIDTHxHEIGHT in pixels."))
     return format_project_resolution(*parsed)
 
 
@@ -188,7 +189,7 @@ def normalize_subflow_input_descriptions(value, variables):
     if value is None:
         return None
     if not isinstance(value, dict):
-        raise StateLoadError("'subflow_input_descriptions' is not a dictionary.")
+        raise StateLoadError(_("'subflow_input_descriptions' is not a dictionary."))
     names = {str(name) for name in (variables or {})}
     result = {}
     for name, description in value.items():
@@ -196,7 +197,7 @@ def normalize_subflow_input_descriptions(value, variables):
             continue
         if not isinstance(description, str):
             raise StateLoadError(
-                "'subflow_input_descriptions' values must be text.")
+                _("'subflow_input_descriptions' values must be text."))
         text = description.strip()
         if text:
             result[name] = text
@@ -331,13 +332,13 @@ def parse_argument_lines(text):
         if not line or line.startswith("#"):
             continue
         if "=" not in line:
-            raise ValueError(f"Argument line {line_number} needs name=value.")
-        name, _, value = line.partition("=")
+            raise ValueError(_('Argument line {line_number} needs name=value.').format(line_number=(line_number)))
+        name, _separator, value = line.partition("=")
         name = name.strip().lstrip("@")
         if not name:
-            raise ValueError(f"Argument line {line_number} has no name.")
+            raise ValueError(_('Argument line {line_number} has no name.').format(line_number=(line_number)))
         if name in arguments:
-            raise ValueError(f'Argument "{name}" is given more than once.')
+            raise ValueError(_('Argument "{name}" is given more than once.').format(name=(name)))
         arguments[name] = value.strip()
     return arguments
 
@@ -345,9 +346,9 @@ def parse_argument_lines(text):
 def call_argument_problems(subflow, arguments):
     """What is wrong with a set of input values before running."""
     if not isinstance(subflow, dict):
-        return ["The subflow does not exist."]
+        return [_("The subflow does not exist.")]
     known = set(input_names(subflow))
-    problems = [f'The subflow has no variable called "{name}".'
+    problems = [_('The subflow has no variable called "{name}".').format(name=(name))
                 for name in arguments if name not in known]
     problems.extend(literal_argument_problems(subflow, arguments))
     return problems
@@ -366,7 +367,7 @@ def literal_argument_problems(subflow, arguments):
         old = local[name]
         if isinstance(old, FileValue):
             if not os.path.isfile(os.path.abspath(os.path.expanduser(text))):
-                problems.append(f'"{name}": "{text}" is not a readable file.')
+                problems.append(_('"{name}": "{text}" is not a readable file.').format(name=(name), text=(text)))
             continue
         if not isinstance(old, (dict, list, bool, int, float)):
             continue
@@ -411,10 +412,10 @@ def return_dictionary(scope, text):
         names = list(local)
     missing = [name for name in names if name not in local]
     if missing:
-        raise ValueError(
-            "The subflow did not set its return variable"
-            + ("s: " if len(missing) > 1 else ": ")
-            + ", ".join(missing) + ".")
+        raise ValueError(ngettext(
+            "The subflow did not set its return variable: {names}.",
+            "The subflow did not set its return variables: {names}.",
+            len(missing)).format(names=", ".join(missing)))
     return {name: copy.deepcopy(local[name]) for name in names}
 
 
@@ -487,19 +488,19 @@ def validate_project_inputs(inputs):
     if inputs is None:
         return []
     if not isinstance(inputs, list):
-        return ["'inputs' must be a list."]
+        return [_("'inputs' must be a list.")]
     problems = []
     seen = set()
     for index, param in enumerate(inputs):
         param = normalize_param(param, index + 1)
         name = param["name"]
         if not name:
-            problems.append(f"Input {index + 1} has no name.")
+            problems.append(_('Input {value} has no name.').format(value=(index + 1)))
         elif name in seen:
-            problems.append(f'The input name "{name}" is used twice.')
+            problems.append(_('The input name "{name}" is used twice.').format(name=(name)))
         seen.add(name)
         if param["type"] not in PARAM_TYPES:
-            problems.append(f'Input "{name}" has an unknown type.')
+            problems.append(_('Input "{name}" has an unknown type.').format(name=(name)))
     return problems
 
 
@@ -508,15 +509,15 @@ def validate_project_outputs(outputs):
     if outputs is None:
         return []
     if not isinstance(outputs, list):
-        return ["'outputs' must be a list."]
+        return [_("'outputs' must be a list.")]
     problems = []
     seen = set()
     for index, output in enumerate(outputs):
         name = normalize_output(output)
         if not name:
-            problems.append(f"Output {index + 1} has no name.")
+            problems.append(_('Output {value} has no name.').format(value=(index + 1)))
         elif name in seen:
-            problems.append(f'The output name "{name}" is used twice.')
+            problems.append(_('The output name "{name}" is used twice.').format(name=(name)))
         seen.add(name)
     return problems
 
@@ -534,7 +535,7 @@ def coerce_param_value(param, value):
                 os.path.abspath(os.path.expanduser(value))):
             return file_from_path(value)
         raise variable_module.VariableError(
-            f'"{param.get("name")}" needs a file value.')
+            _('"{get}" needs a file value.').format(get=(param.get("name"))))
     if base == "boolean" and isinstance(value, bool):
         return value
     if base == "integer" and isinstance(value, int) and not isinstance(value, bool):
@@ -561,7 +562,7 @@ def param_default_value(param):
     if not has_default:
         if param["required"]:
             raise variable_module.VariableError(
-                f'"{param["name"]}" is required.')
+                _('"{value}" is required.').format(value=(param["name"])))
         return _default_for_type(param["type"])
     return coerce_param_value(param, raw)
 
@@ -603,8 +604,8 @@ def parse_params_document(text):
     try:
         data = json.loads(raw)
     except (TypeError, ValueError) as exc:
-        raise StateLoadError(f"The parameter list is not valid JSON: {exc}") from exc
+        raise StateLoadError(_('The parameter list is not valid JSON: {exc}').format(exc=(exc))) from exc
     if not isinstance(data, list):
-        raise StateLoadError("The parameter list must be a JSON array.")
+        raise StateLoadError(_("The parameter list must be a JSON array."))
     return [normalize_param(item, index + 1)
             for index, item in enumerate(data)]

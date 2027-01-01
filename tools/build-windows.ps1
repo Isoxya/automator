@@ -82,8 +82,10 @@ $Ucrt = Join-Path $Msys2Root 'ucrt64'
 $Python = Join-Path $Ucrt 'bin\python.exe'
 $Makensis = Join-Path $Ucrt 'bin\makensis.exe'
 $Gxx = Join-Path $Ucrt 'bin\g++.exe'
+$Msgfmt = Join-Path $Ucrt 'bin\msgfmt.exe'
 Require-Path $Python 'MSYS2 UCRT64 Python'
 Require-Path $Gxx 'MSYS2 UCRT64 g++ (for cef2gtk)'
+Require-Path $Msgfmt 'MSYS2 UCRT64 msgfmt (gettext)'
 if (-not $SkipInstaller) {
     Require-Path $Makensis 'NSIS makensis'
 }
@@ -387,6 +389,23 @@ try {
         -Destination $Stage -Force
     Copy-Item -LiteralPath (Join-Path $Source 'tools\assets\isoxya.cmd') `
         -Destination (Join-Path $Stage 'Isoxya.cmd') -Force
+
+    Write-Step 'Compiling translations'
+    $poDir = Join-Path $Source 'po'
+    $languages = Get-Content -LiteralPath (Join-Path $poDir 'LINGUAS') |
+        ForEach-Object { $_.Trim() } |
+        Where-Object { $_ -and -not $_.StartsWith('#') }
+    foreach ($language in $languages) {
+        $poFile = Join-Path $poDir "$language.po"
+        Require-Path $poFile "translation catalog for $language"
+        $moDir = Join-Path $Stage "locale\$language\LC_MESSAGES"
+        New-Item -ItemType Directory -Force -Path $moDir | Out-Null
+        $moFile = Join-Path $moDir 'io.github.isoxya.automator.mo'
+        & $Msgfmt --check -o $moFile $poFile
+        if ($LASTEXITCODE -ne 0) {
+            throw "msgfmt failed for $language with exit code $LASTEXITCODE"
+        }
+    }
 
     Write-Step 'Staging the cef2gtk Python binding'
     $cefPython = Join-Path $cef2gtkSource 'python\cef2gtk'

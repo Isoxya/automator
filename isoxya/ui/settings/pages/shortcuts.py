@@ -4,6 +4,7 @@
 import weakref
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -19,7 +20,7 @@ from isoxya.ui.icons import Icon
 def _shortcut_label(accels):
     """The keys of a shortcut as drawn keycaps, or a quiet "Not set"."""
     if not accels:
-        label = Gtk.Label(label="Not set")
+        label = Gtk.Label(label=_("Not set"))
         label.add_css_class("dim-label")
         return label
     widget = Gtk.ShortcutLabel(accelerator=" ".join(accels))
@@ -39,7 +40,7 @@ class ShortcutCaptureDialog(Adw.Dialog):
         self.shortcut = shortcut
         self.on_changed = on_changed
         self._pending = None
-        self.set_title("Set Shortcut")
+        self.set_title(_("Set Shortcut"))
         self.set_content_width(420)
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
@@ -53,7 +54,7 @@ class ShortcutCaptureDialog(Adw.Dialog):
         heading.set_wrap(True)
         box.append(heading)
 
-        prompt = Gtk.Label(label="Press the keys you want to use.")
+        prompt = Gtk.Label(label=_("Press the keys you want to use."))
         prompt.add_css_class("dim-label")
         box.append(prompt)
 
@@ -72,18 +73,18 @@ class ShortcutCaptureDialog(Adw.Dialog):
 
         buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         buttons.set_halign(Gtk.Align.CENTER)
-        cancel = Gtk.Button(label="Cancel")
+        cancel = Gtk.Button(label=_("Cancel"))
         cancel.connect("clicked", lambda *_args: self.close())
         buttons.append(cancel)
-        clear = Gtk.Button(label="Remove Keys")
-        clear.set_tooltip_text("Leave this shortcut without a key (Backspace)")
+        clear = Gtk.Button(label=_("Remove Keys"))
+        clear.set_tooltip_text(_("Leave this shortcut without a key (Backspace)"))
         clear.connect("clicked", lambda *_args: self._apply([]))
         buttons.append(clear)
-        restore = Gtk.Button(label="Default")
-        restore.set_tooltip_text("Go back to the standard key")
+        restore = Gtk.Button(label=_("Default"))
+        restore.set_tooltip_text(_("Go back to the standard key"))
         restore.connect("clicked", lambda *_args: self._restore_default())
         buttons.append(restore)
-        self.replace_btn = Gtk.Button(label="Replace")
+        self.replace_btn = Gtk.Button(label=_("Replace"))
         self.replace_btn.add_css_class("destructive-action")
         self.replace_btn.set_visible(False)
         self.replace_btn.connect("clicked", lambda *_args: self._replace())
@@ -134,8 +135,7 @@ class ShortcutCaptureDialog(Adw.Dialog):
             names = ", ".join(registry.BY_ID[other].title for other in clashes)
             self._pending = accel
             self._problem(
-                f"{registry.accel_label(accel)} is already used by {names}. "
-                "Replace it?", replace=True)
+                _('{accel_label} is already used by {names}. Replace it?').format(accel_label=(registry.accel_label(accel)), names=(names)), replace=True)
             return True
         self._apply([accel])
         return True
@@ -166,7 +166,7 @@ class KeyboardShortcutsDialog(Adw.Window):
         super().__init__(transient_for=parent, modal=True)
         close_on_escape(self)
         self.set_default_size(560, 640)
-        self.set_title("Keyboard Shortcuts")
+        self.set_title(_("Keyboard Shortcuts"))
 
         toolbar_view = Adw.ToolbarView()
         self.set_content(toolbar_view)
@@ -182,15 +182,15 @@ class KeyboardShortcutsDialog(Adw.Window):
         self._rows = {}
 
         intro = Adw.PreferencesGroup()
-        intro.set_title("Keyboard Shortcuts")
+        intro.set_title(_("Keyboard Shortcuts"))
         intro.set_description(
-            "Choose a row to press a new key combination for it. A shortcut "
+            _("Choose a row to press a new key combination for it. A shortcut "
             "marked as working everywhere also works while you type in a "
-            "text field.")
+            "text field."))
         restore_row = Adw.ActionRow(
-            title="Restore Default Shortcuts",
-            subtitle="Every shortcut goes back to its standard keys.")
-        restore = Gtk.Button(label="Restore")
+            title=_("Restore Default Shortcuts"),
+            subtitle=_("Every shortcut goes back to its standard keys."))
+        restore = Gtk.Button(label=_("Restore"))
         restore.set_valign(Gtk.Align.CENTER)
         restore.connect("clicked", lambda *_args: registry.reset_all())
         restore_row.add_suffix(restore)
@@ -206,9 +206,9 @@ class KeyboardShortcutsDialog(Adw.Window):
             page.add(group)
 
         always = Adw.PreferencesGroup()
-        always.set_title("Always Available")
+        always.set_title(_("Always Available"))
         close_row = Adw.ActionRow(
-            title="Close the open dialog, popup or palette")
+            title=_("Close the open dialog, popup or palette"))
         close_row.add_suffix(Gtk.ShortcutLabel(accelerator="Escape"))
         always.add(close_row)
         page.add(always)
@@ -230,14 +230,14 @@ class KeyboardShortcutsDialog(Adw.Window):
         if shortcut.description:
             row.set_subtitle(shortcut.description)
         row.set_activatable(True)
-        row.set_tooltip_text("Choose to set a new key combination")
+        row.set_tooltip_text(_("Choose to set a new key combination"))
         holder = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         holder.set_valign(Gtk.Align.CENTER)
         row.add_suffix(holder)
         reset = Gtk.Button(icon_name=Icon.UNDO)
         reset.add_css_class("flat")
         reset.set_valign(Gtk.Align.CENTER)
-        reset.set_tooltip_text("Reset to the standard keys")
+        reset.set_tooltip_text(_("Reset to the standard keys"))
         reset.connect(
             "clicked", lambda *_args: registry.reset(shortcut.id))
         row.add_suffix(reset)

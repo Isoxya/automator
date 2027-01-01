@@ -7,6 +7,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from gi.repository import Gtk, Adw
+from isoxya.i18n import _
 from isoxya.ui.key_handling import close_on_escape
 
 
@@ -18,7 +19,7 @@ class UserPromptDialog(Adw.Window):
         self._submitted = False
         self.connect("close-request", self._on_close_request)
         self.set_default_size(380, 220)
-        self.set_title(prompt_title or "User Input Required")
+        self.set_title(prompt_title or _("User Input Required"))
 
         toolbar_view = Adw.ToolbarView()
         self.set_content(toolbar_view)
@@ -33,7 +34,8 @@ class UserPromptDialog(Adw.Window):
         content_box.set_margin_end(20)
         toolbar_view.set_content(content_box)
 
-        lbl = Gtk.Label(label=prompt_message or "Please provide input:")
+        lbl = Gtk.Label(
+            label=prompt_message or _("Please provide input:"))
         lbl.set_halign(Gtk.Align.START)
         lbl.set_wrap(True)
         content_box.append(lbl)
@@ -43,7 +45,7 @@ class UserPromptDialog(Adw.Window):
         self.entry.connect("activate", self.on_submit_clicked)
         content_box.append(self.entry)
 
-        submit_btn = Gtk.Button(label="Submit Input")
+        submit_btn = Gtk.Button(label=_("Submit Input"))
         submit_btn.add_css_class("suggested-action")
         submit_btn.add_css_class("pill")
         submit_btn.set_margin_top(8)

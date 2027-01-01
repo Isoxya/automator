@@ -4,6 +4,7 @@
 from isoxya.settings.ui_preferences import (
     RECORDER_MODE_COORDINATES, RECORDER_MODE_NORMAL,
 )
+from isoxya.i18n import _
 
 BROWSER_TOOL_RECORDER = "recorder"
 BROWSER_TOOL_EYEDROPPER = "eyedropper"
@@ -33,6 +34,6 @@ def script_result_text(result):
 
 
 RECORDER_MODE_LABELS = {
-    RECORDER_MODE_NORMAL: "Normal mode",
-    RECORDER_MODE_COORDINATES: "Coordinates mode",
+    RECORDER_MODE_NORMAL: _("Normal mode"),
+    RECORDER_MODE_COORDINATES: _("Coordinates mode"),
 }

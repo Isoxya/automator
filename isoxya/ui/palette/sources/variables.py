@@ -3,6 +3,7 @@
 
 from isoxya import variables as variable_module
 from isoxya.command_engine.language import SEPARATOR, escape_piece
+from isoxya.i18n import _
 
 
 def variable_candidates(palette, accepts=()):
@@ -31,7 +32,7 @@ def transient_choice_entries(palette, typing="", insert_separator=False):
             continue
         insert = escape_piece(str(name)) + (
             SEPARATOR if insert_separator else "")
-        entries.append((str(name), "Transient value", insert))
+        entries.append((str(name), _("Transient value"), insert))
     return entries
 
 

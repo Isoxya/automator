@@ -18,6 +18,11 @@ from isoxya.secrets import redact_text
 # context window gets a proportionally smaller keep budget.
 DEFAULT_KEEP_TOKENS = 15000
 UNKNOWN_KEEP_TOKENS = 4000
+# A large context window is not a reason to replay hundreds of thousands of
+# tokens on every tool round.  Automatic compaction also has an absolute
+# ceiling; the window fraction still wins for smaller windows.
+DEFAULT_COMPACT_AFTER_TOKENS = 40_000
+AUTO_COMPACT_RATIO = 0.80
 # Without published metadata, assume a small local model.  This keeps the
 # request inside an 8k window (5k prompt + 2k summary + safety) instead of
 # guessing a large window and failing with a request-too-large error.
@@ -125,6 +130,31 @@ def message_tokens(value):
     return rate_limit.estimate_tokens(value)
 
 
+def compact_after_tokens(config=None):
+    """The absolute prompt-token ceiling for automatic compaction."""
+    value = DEFAULT_COMPACT_AFTER_TOKENS
+    if isinstance(config, dict):
+        try:
+            value = int(config.get(
+                "compact_after_tokens", DEFAULT_COMPACT_AFTER_TOKENS))
+        except (TypeError, ValueError):
+            value = DEFAULT_COMPACT_AFTER_TOKENS
+    return max(1, value)
+
+
+def auto_compact_threshold(config=None, ratio=AUTO_COMPACT_RATIO):
+    """The estimated prompt size at which automatic compaction starts."""
+    window = context_window(config)
+    if window <= 0:
+        return 0
+    try:
+        ratio = float(ratio)
+    except (TypeError, ValueError):
+        ratio = AUTO_COMPACT_RATIO
+    return max(1, min(int(window * max(0.0, ratio)),
+                      compact_after_tokens(config)))
+
+
 def keep_tokens_for(config=None):
     """How many recent tokens a compaction should keep verbatim."""
     window = context_window(config)
@@ -133,11 +163,38 @@ def keep_tokens_for(config=None):
     return max(500, min(DEFAULT_KEEP_TOKENS, int(window * 0.30)))
 
 
+def _entry_role(entry):
+    return str(entry.get("role") or "").strip().lower()
+
+
+def _safe_recent_start(entries, start):
+    """Do not begin the recent chunk in the middle of a tool-call batch."""
+    if start <= 0 or start >= len(entries):
+        return start
+    if _entry_role(entries[start]) != "tool":
+        return start
+    batch = str(entries[start].get("batch") or "").strip()
+    while start > 0:
+        previous = entries[start - 1]
+        if _entry_role(previous) != "tool":
+            break
+        previous_batch = str(previous.get("batch") or "").strip()
+        if batch:
+            if previous_batch != batch:
+                break
+        elif previous_batch:
+            break
+        start -= 1
+    return start
+
+
 def split_for_compaction(chat, keep_tokens=DEFAULT_KEEP_TOKENS):
     """Split a conversation into the older part and the recent exact part.
 
-    The boundary is moved back to a user message so a turn's assistant reply
-    and tool results are never separated from the message that asked for it.
+    The recent part is chosen by token budget.  It is moved back to include a
+    whole tool batch and, when that stays within the budget, the whole current
+    user turn.  A long turn with no newer user message must not drag a huge
+    history back into the recent part; in that case the token boundary wins.
     """
     entries = [entry for entry in (chat or []) if isinstance(entry, dict)]
     if not entries:
@@ -155,12 +212,23 @@ def split_for_compaction(chat, keep_tokens=DEFAULT_KEEP_TOKENS):
             break
         total += cost
         start = index
+    start = _safe_recent_start(entries, start)
 
-    while start > 0:
-        role = str(entries[start].get("role") or "").strip().lower()
-        if role == "user":
-            break
-        start -= 1
+    if start > 0:
+        candidate = start
+        while candidate > 0 and _entry_role(entries[candidate]) != "user":
+            candidate -= 1
+        if (_entry_role(entries[candidate]) == "user"
+                and candidate < start):
+            recent_tokens = sum(
+                message_tokens(entries[index])
+                for index in range(candidate, len(entries)))
+            # Keep the newest user turn whole when it is reasonably close to
+            # the budget.  Tiny budgets (tests, very small windows) still get
+            # one complete turn instead of an empty split.
+            slack = max(budget, 1024)
+            if recent_tokens <= budget + slack:
+                start = candidate
     return entries[:start], entries[start:]
 
 
@@ -323,6 +391,9 @@ def summary_request(config, chat):
     call_config["num_predict"] = output_tokens
     call_config["temperature"] = 0.2
     call_config["top_p"] = 0.9
+    # Do not share the conversation's cache key with the different summary
+    # prompt.  The provider request then derives a stable key of its own.
+    call_config.pop("prompt_cache_key", None)
     return call_config, messages
 
 

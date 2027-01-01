@@ -30,6 +30,56 @@ class BuiltinWindowMixin:
     def switch_to(self):
         return SwitchTo(self)
 
+    def snapshot_state(self, timeout=2.0):
+        """A small, main-loop-safe summary of the open tabs and frame path."""
+        def read():
+            sync = getattr(self, "_sync_views_main", None)
+            if callable(sync):
+                try:
+                    sync()
+                except Exception:
+                    pass
+            order = list(getattr(self, "_order", []) or [])
+            tabs = []
+            for handle, view, _page in order[:100]:
+                uri = ""
+                title = ""
+                try:
+                    getter = getattr(view, "get_uri", None)
+                    if callable(getter):
+                        uri = getter() or ""
+                    getter = getattr(view, "get_title", None)
+                    if callable(getter):
+                        title = getter() or ""
+                except Exception:
+                    pass
+                tabs.append({
+                    "handle": str(handle),
+                    "url": str(uri),
+                    "title": str(title),
+                })
+            current = getattr(self, "_current_handle", None)
+            current_tab = next(
+                (tab for tab in tabs if tab["handle"] == str(current)), {})
+            return {
+                "available": True,
+                "backend": (
+                    "cdp" if getattr(self, "IS_CDP", False) else "builtin"),
+                "window_count": len(order),
+                "current_window": "" if current is None else str(current),
+                "current_url": current_tab.get("url", ""),
+                "title": current_tab.get("title", ""),
+                "tabs": tabs,
+                "frame_path": list(
+                    getattr(self, "_frame_path", []) or []),
+            }
+        try:
+            return self._submit(
+                read, "read browser state", timeout=timeout,
+                interruptible=False)
+        except Exception as exc:
+            return {"available": False, "error": str(exc)}
+
     def wait_for_alert(self, timeout=20.0):
         """Poll until a page dialog is open (``EC.alert_is_present`` equivalent).
 

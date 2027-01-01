@@ -11,6 +11,7 @@ from isoxya.app.clone import clone_data
 from isoxya.app.shortcut_registry import primary_label
 from isoxya.app.document_sessions import switch_plan
 from isoxya.browser.session_state import normalize_browser_session
+from isoxya.i18n import _, ngettext
 from isoxya.projects.core import (
     StateLoadError,
     backup_state_file,
@@ -39,9 +40,12 @@ class WindowSessionMixin:
         if not missing or overlay is None:
             return
         shown = ", ".join(missing)
-        toast = Adw.Toast.new(
-            f"Missing subflow{'s' if len(missing) > 1 else ''}: {shown}. "
-            "Choose an existing subflow in the Call_Subflow action.")
+        toast = Adw.Toast.new(ngettext(
+            "Missing subflow: {names}. Choose an existing subflow in the "
+            "Call_Subflow action.",
+            "Missing subflows: {names}. Choose an existing subflow in the "
+            "Call_Subflow action.",
+            len(missing)).format(names=shown))
         toast.set_timeout(10)
 
         def show():
@@ -52,7 +56,7 @@ class WindowSessionMixin:
 
     def _project_name(self):
         if not self.state_file_path:
-            return "project"
+            return _("project")
         return os.path.basename(self.state_file_path).removesuffix(".isy")
 
     def _show_error_dialog(self, heading, body, transient_for=None):
@@ -62,7 +66,7 @@ class WindowSessionMixin:
             heading=heading,
             body=body,
         )
-        dialog.add_response("ok", "OK")
+        dialog.add_response("ok", _("OK"))
         dialog.present()
 
     SAVE_DEBOUNCE_MS = 350
@@ -105,19 +109,18 @@ class WindowSessionMixin:
         names = [str(name) for name in (names or ()) if str(name)]
         if not names:
             return True
-        if len(names) == 1:
-            subject = f'The transient value "{names[0]}"'
-        else:
-            listed = ", ".join(f'"{name}"' for name in names)
-            subject = f"The transient values {listed}"
+        values = (f'"{names[0]}"' if len(names) == 1
+                  else ", ".join(f'"{name}"' for name in names))
+        body = ngettext(
+            "The transient value {values} would be read more than once. "
+            "Promote it to a normal variable so every reader uses one value?",
+            "The transient values {values} would be read more than once. "
+            "Promote it to a normal variable so every reader uses one value?",
+            len(names)).format(values=values)
         dialog = Adw.MessageDialog(
-            transient_for=self,
-            heading="Promote Transient Value?",
-            body=(f"{subject} would be read more than once. Promote "
-                  "it to a normal variable so every reader uses one value?"),
-        )
-        dialog.add_response("cancel", "Keep Transient")
-        dialog.add_response("promote", "Promote")
+            transient_for=self, heading=_("Promote Transient Value?"), body=body)
+        dialog.add_response("cancel", _("Keep Transient"))
+        dialog.add_response("promote", _("Promote"))
         dialog.set_response_appearance(
             "promote", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response("promote")
@@ -261,12 +264,11 @@ class WindowSessionMixin:
             if path == current_path and self._save_error_path != path:
                 self._save_error_path = path
                 self._show_error_dialog(
-                    "Could Not Save Project",
-                    f"Isoxya could not write to:\n{path}\n\n"
-                    "Your changes are still in memory. Check that the folder "
-                    "exists and is writable, then try again "
-                    f"({primary_label('save')}).",
-                )
+                    _("Could Not Save Project"),
+                    _("Isoxya could not write to:\n{path}\n\nYour changes are "
+                      "still in memory. Check that the folder exists and is "
+                      "writable, then try again ({shortcut}).").format(
+                          path=path, shortcut=primary_label("save")))
         pending = getattr(self, "_save_pending_after_worker", False)
         self._save_pending_after_worker = False
         synced = getattr(self, "_save_synced_generation", -1)
@@ -290,9 +292,8 @@ class WindowSessionMixin:
         if not path:
             self.has_unsaved_changes = True
             self._show_error_dialog(
-                "Cannot Save Project",
-                "No project file is selected. Open or create a project first.",
-            )
+                _("Cannot Save Project"),
+                _("No project file is selected. Open or create a project first."))
             return False
 
         self._save_generation = getattr(self, "_save_generation", 0) + 1
@@ -314,14 +315,14 @@ class WindowSessionMixin:
         if self._save_error_path != path:
             self._save_error_path = path
             self._show_error_dialog(
-                "Could Not Save Project",
-                f"Isoxya could not write to:\n{path}\n\n"
-                "Your changes are still in memory. Check that the folder exists and is "
-                f"writable, then try again ({primary_label('save')}).",
-            )
+                _("Could Not Save Project"),
+                _("Isoxya could not write to:\n{path}\n\nYour changes are "
+                  "still in memory. Check that the folder exists and is "
+                  "writable, then try again ({shortcut}).").format(
+                      path=path, shortcut=primary_label("save")))
         return False
 
-    def guard_unsaved_changes(self, on_proceed, action="continue", transient_for=None):
+    def guard_unsaved_changes(self, on_proceed, action=None, transient_for=None):
         """Run ``on_proceed`` after offering to save any unsaved changes.
 
         Cancelling leaves the current project untouched.  If saving fails the
@@ -331,16 +332,19 @@ class WindowSessionMixin:
             self._flush_pending_configure_edits()
             on_proceed()
             return
+        if action is None:
+            action = _("continue")
 
         dialog = Adw.MessageDialog(
             transient_for=transient_for or self,
-            heading="Unsaved Changes",
-            body=f"You have unsaved changes in '{self._project_name()}'. "
-                 f"Save them before you {action}?",
+            heading=_("Unsaved Changes"),
+            body=_("You have unsaved changes in '{project}'. "
+                   "Save them before you {action}?").format(
+                       project=self._project_name(), action=action),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("discard", "Discard Changes")
-        dialog.add_response("save", "Save")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("discard", _("Discard Changes"))
+        dialog.add_response("save", _("Save"))
         dialog.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_response_appearance("discard", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("save")
@@ -366,13 +370,14 @@ class WindowSessionMixin:
 
         dialog = Adw.MessageDialog(
             transient_for=self,
-            heading="Unsaved Changes",
-            body=f"You have unsaved changes in '{self._project_name()}'. "
-                 "Do you want to save before closing this project?",
+            heading=_("Unsaved Changes"),
+            body=_("You have unsaved changes in '{project}'. "
+                   "Do you want to save before closing this project?").format(
+                       project=self._project_name()),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("discard", "Discard")
-        dialog.add_response("save", "Save")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("discard", _("Discard"))
+        dialog.add_response("save", _("Save"))
         dialog.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_response_appearance("discard", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("save")
@@ -408,10 +413,9 @@ class WindowSessionMixin:
         """
         if not self.application_state.save_webdriver_config(new_config):
             self._show_error_dialog(
-                "Could Not Save Preferences",
-                "Isoxya could not write the application settings. "
-                "Your changes are still applied for this session.",
-            )
+                _("Could Not Save Preferences"),
+                _("Isoxya could not write the application settings. "
+                  "Your changes are still applied for this session."))
         return True
 
     def on_ai_settings_saved(self, new_config, _new_name=None):
@@ -422,10 +426,9 @@ class WindowSessionMixin:
         """
         if not self.application_state.save_ai_config(new_config):
             self._show_error_dialog(
-                "Could Not Save AI Settings",
-                "Isoxya could not write the AI settings. "
-                "Your changes are still applied for this session.",
-            )
+                _("Could Not Save AI Settings"),
+                _("Isoxya could not write the AI settings. "
+                  "Your changes are still applied for this session."))
         refresh = getattr(self, "_ai_update_context_meter", None)
         if callable(refresh):
             refresh()
@@ -483,10 +486,9 @@ class WindowSessionMixin:
             return GLib.SOURCE_REMOVE
         if not self._flush_ui_preferences_now():
             self._show_error_dialog(
-                "Could Not Save Preferences",
-                "Isoxya could not write the application settings. "
-                "Your changes are still applied for this session.",
-            )
+                _("Could Not Save Preferences"),
+                _("Isoxya could not write the application settings. "
+                  "Your changes are still applied for this session."))
         return GLib.SOURCE_REMOVE
 
     def project_name(self):
@@ -563,9 +565,8 @@ class WindowSessionMixin:
         """
         if not is_safe_project_name(new_name):
             self._show_error_dialog(
-                "Invalid Project Name",
-                "Use a single file name without '/' or '\\' characters.",
-            )
+                _("Invalid Project Name"),
+                _("Use a single file name without '/' or '\\' characters."))
             return False
         old_path = self.state_file_path
         directory = os.path.dirname(old_path) or "."
@@ -574,10 +575,10 @@ class WindowSessionMixin:
             return True
         if os.path.exists(new_path):
             self._show_error_dialog(
-                "Project Already Exists",
-                f"A project named '{new_name}' already exists:\n{new_path}\n\n"
-                "Choose a different name.",
-            )
+                _("Project Already Exists"),
+                _("A project named '{name}' already exists:\n{path}\n\n"
+                  "Choose a different name.").format(
+                      name=new_name, path=new_path))
             return False
         try:
             backup_state_file(self.state_file_path, reason="before-rename")
@@ -585,9 +586,8 @@ class WindowSessionMixin:
             shutil.move(self.state_file_path, new_path)
         except Exception as exc:
             self._show_error_dialog(
-                "Could Not Rename Project",
-                f"The project could not be renamed:\n{exc}",
-            )
+                _("Could Not Rename Project"),
+                _("The project could not be renamed:\n{error}").format(error=exc))
             return False
         # Move the rotating backup alongside, so the renamed project keeps its
         # safety net instead of leaving it orphaned under the old name.
@@ -746,7 +746,7 @@ class WindowSessionMixin:
         clear_status_bar_outcome(getattr(self, "status_bar_box", None))
         status_label = getattr(self, "status_label", None)
         if status_label is not None:
-            status_label.set_text("Ready")
+            status_label.set_text(_("Ready"))
         sync_status = getattr(self, "_sync_status_bar_mode", None)
         if callable(sync_status):
             sync_status()
@@ -812,8 +812,9 @@ class WindowSessionMixin:
         """Point a loaded project config at an installed profile."""
         config["builtin_profile"] = profile_name
 
-    def show_loading(self, message="Opening project…"):
+    def show_loading(self, message=None):
         """Show the busy overlay while a project is read and adopted."""
+        message = _("Opening project…") if message is None else message
         layer = getattr(self, "loading_layer", None)
         if layer is None:
             return
@@ -889,33 +890,33 @@ class WindowSessionMixin:
         # file must report an error instead of showing a blank editor.
         if not filepath or not os.path.isfile(filepath):
             self._show_error_dialog(
-                "Could Not Open Project",
-                f"Isoxya could not read:\n{filepath or '(no file)'}\n\n"
-                "The project file does not exist or is not a file.\n\n"
-                "The current project was left open and unchanged.",
-                transient_for=transient_for,
-            )
+                _("Could Not Open Project"),
+                _("Isoxya could not read:\n{path}\n\n"
+                  "The project file does not exist or is not a file.\n\n"
+                  "The current project was left open and unchanged.").format(
+                      path=filepath or _("(no file)")),
+                transient_for=transient_for)
             return False
-        self.show_loading("Opening project…")
+        self.show_loading(_("Opening project…"))
         try:
             loaded = self._read_project_async(filepath)
         except StateLoadError as exc:
             self.hide_loading()
             self._show_error_dialog(
-                "Could Not Open Project",
-                f"Isoxya could not read:\n{filepath}\n\n{exc}\n\n"
-                "The current project was left open and unchanged.",
-                transient_for=transient_for,
-            )
+                _("Could Not Open Project"),
+                _("Isoxya could not read:\n{path}\n\n{error}\n\n"
+                  "The current project was left open and unchanged.").format(
+                      path=filepath, error=exc),
+                transient_for=transient_for)
             return False
         except Exception as exc:
             self.hide_loading()
             self._show_error_dialog(
-                "Could Not Open Project",
-                f"Isoxya could not read:\n{filepath}\n\n{exc}\n\n"
-                "The current project was left open and unchanged.",
-                transient_for=transient_for,
-            )
+                _("Could Not Open Project"),
+                _("Isoxya could not read:\n{path}\n\n{error}\n\n"
+                  "The current project was left open and unchanged.").format(
+                      path=filepath, error=exc),
+                transient_for=transient_for)
             return False
 
         try:
@@ -966,11 +967,10 @@ class WindowSessionMixin:
 
         def failed(exc):
             self._show_error_dialog(
-                "Could Not Install Project Extras",
-                f"The bundle's embedded content could not be "
-                f"installed:\n\n{exc}",
-                transient_for=transient_for,
-            )
+                _("Could Not Install Project Extras"),
+                _("The bundle's embedded content could not be "
+                  "installed:\n\n{error}").format(error=exc),
+                transient_for=transient_for)
 
         open_bundle_project(
             transient_for or self, filepath, ready, on_error=failed)
@@ -986,14 +986,13 @@ class WindowSessionMixin:
 
         if getattr(self, "is_running", False):
             self._show_error_dialog(
-                "Automation Running",
-                "Stop the running automation before switching projects.",
-                transient_for=transient_for,
-            )
+                _("Automation Running"),
+                _("Stop the running automation before switching projects."),
+                transient_for=transient_for)
             return
 
         def proceed():
             self._open_project_with_extras(
                 filepath, on_loaded, transient_for)
 
-        self.guard_unsaved_changes(proceed, "open another project", transient_for=transient_for)
+        self.guard_unsaved_changes(proceed, _("open another project"), transient_for=transient_for)

@@ -14,6 +14,7 @@ from isoxya.command_engine.language import (
 from isoxya.ui.palette.sources import (
     actions, project_settings, subflows, variables,
 )
+from isoxya.i18n import _
 
 # A large project can have thousands of actions and variables.  The palette
 # still reports the full match count, but only builds a bounded number of rows
@@ -227,7 +228,7 @@ class CommandCompletionsMixin:
         insert = str(step.get("insert") or "")
         if not insert:
             return []
-        return [(insert, f"{step.get('label', 'Value')} — type a value.",
+        return [(insert, _('{get} — type a value.').format(get=(step.get('label', _('Value')))),
                  insert)]
 
     # -- running ------------------------------------------------------------- #

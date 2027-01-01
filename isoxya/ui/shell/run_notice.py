@@ -7,6 +7,7 @@ for that outcome.  A run an assistant starts to test an edit is a probe, not
 something the user is waiting on, so it stays quiet.
 """
 
+from isoxya.i18n import _
 from isoxya.runs.notices import ATTENTION, FAILED, SUCCESS
 from isoxya.runs.status import first_line, format_elapsed
 from isoxya.secrets import redact_text
@@ -22,9 +23,11 @@ def _notifier(window):
 def _name(window):
     namer = getattr(window, "project_name", None)
     try:
-        return str(namer() or "Project") if callable(namer) else "Project"
+        if callable(namer):
+            return str(namer() or _("Project"))
+        return _("Project")
     except Exception:
-        return "Project"
+        return _("Project")
 
 
 def _force_alert(window, kind):
@@ -70,5 +73,6 @@ def finished_detail(event):
     """The line for a finished run: how long it took, if that is known."""
     duration = getattr(event, "duration", 0) or 0
     if duration:
-        return f"Finished in {format_elapsed(duration)}."
-    return "Finished."
+        return _("Finished in {duration}.").format(
+            duration=format_elapsed(duration))
+    return _("Finished.")

@@ -7,10 +7,12 @@ arbitrary panel size can send clicks and drags to the wrong place, so the
 editor asks before starting such a run.
 """
 
+from isoxya.actions.localization import action_title
 from isoxya.actions.registry import (
     ACTION_SCHEMA, BROWSER_HARD_ACTIONS_GROUP,
 )
 from isoxya.actions.tree import iter_actions
+from isoxya.i18n import _
 from isoxya.projects.core.subflows import find_subflow
 from isoxya.settings.project_resolution import (
     DEFAULT_PROJECT_HEIGHT, DEFAULT_PROJECT_WIDTH, project_resolution,
@@ -92,35 +94,38 @@ def present_viewport_warning(host, names, on_run):
     label = resolution_label(width, height)
     default = (width, height) == (
         DEFAULT_PROJECT_WIDTH, DEFAULT_PROJECT_HEIGHT)
-    listed = "\n".join(f"• {name}" for name in names)
+    listed = "\n".join(f"• {action_title(name)}" for name in names)
     if default:
-        body = (
+        body = _(
             "This automation uses browser actions from the hard actions "
-            f"group:\n\n{listed}\n\n"
+            "group:\n\n{listed}\n\n"
             "The fixed 1024 × 720 viewport is currently off. Actions that use "
             "coordinates may click, hover, or drag in the wrong place. Switch "
-            "the viewport before running, or run anyway.")
+            "the viewport before running, or run anyway."
+        ).format(listed=listed)
     else:
-        body = (
+        body = _(
             "This automation uses browser actions from the hard actions "
-            f"group:\n\n{listed}\n\n"
-            f"The fixed {label} viewport is currently off. Actions that use "
+            "group:\n\n{listed}\n\n"
+            "The fixed {label} viewport is currently off. Actions that use "
             "coordinates may click, hover, or drag in the wrong place. Switch "
-            "the viewport before running, or run anyway.")
+            "the viewport before running, or run anyway."
+        ).format(listed=listed, label=label)
     run_parent = getattr(host, "run_ui_parent", None)
     parent = run_parent() if callable(run_parent) else host
     dialog = Adw.MessageDialog(
         transient_for=parent,
         modal=True,
-        heading="Use the Fixed Browser Viewport?",
+        heading=_("Use the Fixed Browser Viewport?"),
         body=body,
     )
-    dialog.add_response("cancel", "Cancel")
-    dialog.add_response("run", "Run Anyway")
+    dialog.add_response("cancel", _("Cancel"))
+    dialog.add_response("run", _("Run Anyway"))
     if default:
-        dialog.add_response("fixed", "Use 1024 × 720 and Run")
+        dialog.add_response("fixed", _("Use 1024 × 720 and Run"))
     else:
-        dialog.add_response("fixed", f"Use {label} and Run")
+        dialog.add_response(
+            "fixed", _("Use {label} and Run").format(label=label))
     dialog.set_response_appearance(
         "fixed", Adw.ResponseAppearance.SUGGESTED)
     dialog.set_default_response("fixed")
@@ -134,7 +139,7 @@ def present_viewport_warning(host, names, on_run):
                 force_fixed = getattr(
                     host, "_force_fixed_browser_viewport", None)
                 if callable(force_fixed):
-                    force_fixed("hard browser actions")
+                    force_fixed(_("hard browser actions"))
             on_run()
             return
         notify = getattr(host, "_notify_run_ui_observer", None)

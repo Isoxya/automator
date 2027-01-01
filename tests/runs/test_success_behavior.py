@@ -188,10 +188,10 @@ class SuccessSurfaceTest(unittest.TestCase):
         self.assertIn('"When a Run Succeeds"', layout)
         self.assertIn("SUCCESS_LABELS", layout)
         self.assertIn("self.success_expander", layout)
-        self.assertIn('set_title("Maximum Restarts")', layout)
-        self.assertIn('set_title("Restart Window (seconds)")', layout)
-        self.assertIn('set_title("Notify on Success")', layout)
-        self.assertIn('set_title("Notify on Failure")', layout)
+        self.assertIn('set_title(_("Maximum Restarts"))', layout)
+        self.assertIn('set_title(_("Restart Window (seconds)"))', layout)
+        self.assertIn('set_title(_("Notify on Success"))', layout)
+        self.assertIn('set_title(_("Notify on Failure"))', layout)
         self.assertIn(
             'settings.append(("on_run_end_success", success))', config)
         self.assertIn(
@@ -236,7 +236,7 @@ class SuccessSurfaceTest(unittest.TestCase):
         runner = (REPO_ROOT / "isoxya" / "ui" / "shell" /
                   "runner.py").read_text(encoding="utf-8")
         self.assertIn("and self._failure_alert_enabled()", runner)
-        self.assertIn("NOTICE_STOPPED, \"Stopped.\"", runner)
+        self.assertIn('NOTICE_STOPPED, _("Stopped.")', runner)
 
     def test_the_editor_uses_the_success_handler(self):
         runner = (REPO_ROOT / "isoxya" / "ui" / "shell" /

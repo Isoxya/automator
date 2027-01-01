@@ -7,12 +7,13 @@ flow here means import failures are testable without a display, and every
 failure path reports through the same callbacks.
 """
 
+from isoxya.i18n import _
 from isoxya.projects.core.bundle import bundle_profile
 from isoxya.projects.core.chat_archive import project_has_chat
 from isoxya.projects import library as project_library
 
 
-CORRUPT_PROJECT_TOAST = "Could not import this file as a project."
+CORRUPT_PROJECT_TOAST = _("Could not import this file as a project.")
 
 
 def _run_inline(worker, on_ok, on_err):
@@ -69,10 +70,11 @@ class ProjectImporter:
 
     # -- steps ------------------------------------------------------------ #
 
-    def _fail(self, exc, heading="Import Failed",
+    def _fail(self, exc, heading=_("Import Failed"),
               message=CORRUPT_PROJECT_TOAST):
         self.toast(message)
-        self.on_error(heading, f"Could not import:\n\n{exc}")
+        self.on_error(heading, _("Could not import:\n\n{error}").format(
+            error=exc))
 
     def _copy(self, source):
         try:
@@ -97,9 +99,9 @@ class ProjectImporter:
         active = self.active_path
         if active and os.path.abspath(destination) == os.path.abspath(active):
             self.on_error(
-                "Project Is Open",
-                "That project is currently open. Switch to another project "
-                "before importing over it.")
+                _("Project Is Open"),
+                _("That project is currently open. Switch to another project "
+                  "before importing over it."))
             return
 
         def proceed():
@@ -110,8 +112,9 @@ class ProjectImporter:
         else:
             self.confirm(
                 destination, proceed,
-                f"'{name}' already exists in the project library.\n\n"
-                "Replacing it will permanently overwrite that project file.")
+                _("'{name}' already exists in the project library.\n\n"
+                  "Replacing it will permanently overwrite that project "
+                  "file.").format(name=name))
 
     def _ask_extras(self, source, destination):
         try:

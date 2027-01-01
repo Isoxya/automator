@@ -18,6 +18,7 @@ from isoxya.ui.ai.tools import AIToolsMixin
 from isoxya.ui.ai.transcript import AITranscriptMixin
 
 from isoxya.ui.icons import Icon
+from isoxya.i18n import _
 
 
 
@@ -146,7 +147,7 @@ class AIPanelMixin(AICommonMixin, AIChatViewMixin, AIContextMixin, AIEditingMixi
         self.ai_batch_rows = {}
 
         self.ai_clear_btn = Gtk.Button(icon_name=Icon.CLEAR_ALL)
-        self.ai_clear_btn.set_tooltip_text("Clear the conversation")
+        self.ai_clear_btn.set_tooltip_text(_("Clear the conversation"))
         self.ai_clear_btn.add_css_class("flat")
         self.ai_clear_btn.set_visible(False)
         self.ai_clear_btn.connect("clicked", self.on_ai_clear_clicked)
@@ -180,9 +181,9 @@ class AIPanelMixin(AICommonMixin, AIChatViewMixin, AIContextMixin, AIEditingMixi
         """What the panel shows before anything has been said."""
         page = Adw.StatusPage(
             icon_name=Icon.AI,
-            title="Work on This Project",
-            description="Ask what is in the project, or describe a change.\n"
-                        "Every change is shown for your approval first.",
+            title=_("Work on This Project"),
+            description=_("Ask what is in the project, or describe a change.\n"
+                        "Every change is shown for your approval first."),
         )
         page.set_vexpand(True)
         page.set_valign(Gtk.Align.CENTER)
@@ -247,12 +248,12 @@ class AIPanelMixin(AICommonMixin, AIChatViewMixin, AIContextMixin, AIEditingMixi
         self.ai_resume_icon = Gtk.Image.new_from_icon_name(
             Icon.REFRESH)
         self.ai_resume_icon.set_pixel_size(16)
-        self.ai_resume_label = Gtk.Label(label="Retry")
+        self.ai_resume_label = Gtk.Label(label=_("Retry"))
         inner = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         inner.append(self.ai_resume_icon)
         inner.append(self.ai_resume_label)
         self.ai_resume_btn.set_child(inner)
-        self.ai_resume_btn.set_tooltip_text("Retry the AI after a failure")
+        self.ai_resume_btn.set_tooltip_text(_("Retry the AI after a failure"))
         self.ai_resume_btn.add_css_class("pill")
         self.ai_resume_btn.add_css_class("suggested-action")
         self.ai_resume_btn.connect("clicked", self.on_ai_resume_clicked)
@@ -292,7 +293,7 @@ class AIPanelMixin(AICommonMixin, AIChatViewMixin, AIContextMixin, AIEditingMixi
         # The hint sits behind the text and steps aside once something is
         # written, the same way the field list in the action editor does it.
         self.ai_input_hint = Gtk.Label(
-            label="build an automation or order pizza")
+            label=_("build an automation or order pizza"))
         self.ai_input_hint.set_halign(Gtk.Align.START)
         self.ai_input_hint.set_valign(Gtk.Align.START)
         self.ai_input_hint.set_margin_start(12)
@@ -324,7 +325,7 @@ class AIPanelMixin(AICommonMixin, AIChatViewMixin, AIContextMixin, AIEditingMixi
         # The send button carries the context ring around it.  The ring is
         # painted in the margin kept free around the button.
         self.ai_send_btn = Gtk.Button(icon_name=self._ai_send_icon())
-        self.ai_send_btn.set_tooltip_text("Send")
+        self.ai_send_btn.set_tooltip_text(_("Send"))
         self.ai_send_btn.add_css_class("suggested-action")
         self.ai_send_btn.add_css_class("circular")
         self.ai_send_btn.add_css_class("ai-send-button")
@@ -359,7 +360,7 @@ class AIPanelMixin(AICommonMixin, AIChatViewMixin, AIContextMixin, AIEditingMixi
         box.set_margin_start(6)
         box.set_margin_end(6)
 
-        item = Gtk.Button(label="Compact conversation now")
+        item = Gtk.Button(label=_("Compact conversation now"))
         item.add_css_class("flat")
         item.set_halign(Gtk.Align.FILL)
         label = item.get_child()
@@ -396,13 +397,13 @@ class AIPanelMixin(AICommonMixin, AIChatViewMixin, AIContextMixin, AIEditingMixi
             return False
         if self._ai_compaction_active():
             item.set_sensitive(False)
-            item.set_tooltip_text("A summary is already in progress.")
+            item.set_tooltip_text(_("A summary is already in progress."))
         elif not getattr(self, "ai_chat", None):
             item.set_sensitive(False)
-            item.set_tooltip_text("There is no conversation to compact.")
+            item.set_tooltip_text(_("There is no conversation to compact."))
         else:
             item.set_sensitive(True)
-            item.set_tooltip_text("Summarize older messages now.")
+            item.set_tooltip_text(_("Summarize older messages now."))
         menu.popup()
         return True
 
@@ -442,13 +443,13 @@ class AIPanelMixin(AICommonMixin, AIChatViewMixin, AIContextMixin, AIEditingMixi
         box.set_margin_end(6)
         self._ai_mode_checks = {}
         box.append(self._build_ai_mode_option(
-            "Build mode",
-            "Create and edit the project",
+            _("Build mode"),
+            _("Create and edit the project"),
             "build",
         ))
         box.append(self._build_ai_mode_option(
-            "Agent mode",
-            "Do the task directly in the browser",
+            _("Agent mode"),
+            _("Do the task directly in the browser"),
             "agent",
         ))
         popover.set_child(box)
@@ -495,9 +496,9 @@ class AIPanelMixin(AICommonMixin, AIChatViewMixin, AIContextMixin, AIEditingMixi
         mode = self._ai_mode()
         button.set_icon_name(self._ai_mode_icon(mode))
         if mode == "agent":
-            tip = "Agent mode: do the task directly in the browser"
+            tip = _("Agent mode: do the task directly in the browser")
         else:
-            tip = "Build mode: create and edit the project"
+            tip = _("Build mode: create and edit the project")
         button.set_tooltip_text(tip)
         inner = button.get_first_child()
         if inner is not None:
@@ -507,15 +508,15 @@ class AIPanelMixin(AICommonMixin, AIChatViewMixin, AIContextMixin, AIEditingMixi
         empty = getattr(self, "ai_empty_page", None)
         if empty is not None:
             if mode == "agent":
-                empty.set_title("Work in the Browser")
+                empty.set_title(_("Work in the Browser"))
                 empty.set_description(
-                    "Ask the AI to do something on the current page.\n"
-                    "It works in the browser and asks before acting.")
+                    _("Ask the AI to do something on the current page.\n"
+                    "It works in the browser and asks before acting."))
             else:
-                empty.set_title("Work on This Project")
+                empty.set_title(_("Work on This Project"))
                 empty.set_description(
-                    "Ask what is in the project, or describe a change.\n"
-                    "Every change is shown for your approval first.")
+                    _("Ask what is in the project, or describe a change.\n"
+                    "Every change is shown for your approval first."))
 
     def set_ai_mode(self, mode, save=True):
         """Switch the AI between building in the project and using the browser."""

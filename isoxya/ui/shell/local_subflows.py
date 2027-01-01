@@ -19,6 +19,7 @@ from gi.repository import Adw
 
 from isoxya.app.session import command_target
 from isoxya.graph import extract, subflow_ops
+from isoxya.i18n import _, ngettext
 from isoxya.graph.edit import GraphEditError
 from isoxya.projects.core.local_subflows import (
     find_local, is_local, unique_name, visible_subflows,
@@ -245,7 +246,7 @@ class WindowLocalSubflowsMixin:
     def build_subflow_banner(self):
         """The bar that says a subflow is open instead of the workflow."""
         banner = Adw.Banner()
-        banner.set_button_label("Back to Project")
+        banner.set_button_label(_("Back to Project"))
         banner.connect("button-clicked", lambda _b: self.back_from_subflow())
         self.subflow_banner = banner
         self.refresh_subflow_banner()
@@ -256,8 +257,9 @@ class WindowLocalSubflowsMixin:
         if banner is None:
             return
         name = self.active_local_subflow
-        banner.set_title(f"Editing the subflow \u201c{name}\u201d" if name
-                         else "")
+        banner.set_title(
+            _("Editing the subflow \u201c{name}\u201d").format(name=name)
+            if name else "")
         banner.set_revealed(bool(name))
 
     # -- making, renaming, extracting ------------------------------------------------- #
@@ -276,10 +278,10 @@ class WindowLocalSubflowsMixin:
                 return
             self.open_local_subflow(record["name"])
 
-        ask_text(self, "New Subflow",
-                 "A subflow is a set of actions you can call from anywhere "
-                 "in this project. You can add its actions next.",
-                 suggestion, "Create", make)
+        ask_text(self, _("New Subflow"),
+                 _("A subflow is a set of actions you can call from anywhere "
+                   "in this project. You can add its actions next."),
+                 suggestion, _("Create"), make)
 
     def extract_to_subflow(self, ids, on_done=None):
         """Ask for a name, then move the actions into a new subflow.
@@ -296,12 +298,19 @@ class WindowLocalSubflowsMixin:
             self._subflow_toast(exc)
             return
         count = len(ids)
-        body = (
-            f"{count} action{'s' if count != 1 else ''} will move into a "
-            "new subflow of this project and a call will take their "
-            "place.\n\n"
-            f"Passed in: {', '.join(result.inputs) or 'nothing'}\n"
-            f"Handed back: {', '.join(result.outputs) or 'nothing'}")
+        inputs = ", ".join(result.inputs) or _("nothing")
+        outputs = ", ".join(result.outputs) or _("nothing")
+        body = ngettext(
+            "{count} action will move into a new subflow of this project "
+            "and a call will take their place.\n\n"
+            "Passed in: {inputs}\n"
+            "Handed back: {outputs}",
+            "{count} actions will move into a new subflow of this project "
+            "and a call will take their place.\n\n"
+            "Passed in: {inputs}\n"
+            "Handed back: {outputs}",
+            count,
+        ).format(count=count, inputs=inputs, outputs=outputs)
         if result.warnings:
             body += "\n\n" + " ".join(result.warnings)
 
@@ -312,11 +321,14 @@ class WindowLocalSubflowsMixin:
             except GraphEditError as exc:
                 self._subflow_toast(exc)
                 return
-            self._subflow_toast(f'Moved into the subflow \u201c{done.name}\u201d.')
+            self._subflow_toast(
+                _("Moved into the subflow \u201c{name}\u201d.").format(
+                    name=done.name))
             if on_done is not None:
                 on_done(call)
 
-        ask_text(self, "Extract to Subflow", body, suggestion, "Extract", run)
+        ask_text(self, _("Extract to Subflow"), body, suggestion,
+                 _("Extract"), run)
 
     def rename_subflow(self, name):
         from isoxya.ui.graph.dialogs import ask_text
@@ -329,13 +341,19 @@ class WindowLocalSubflowsMixin:
                 self._subflow_toast(exc)
                 return
             self.refresh_subflow_banner()
-            self._subflow_toast(
-                f"Renamed. {count} call{'s' if count != 1 else ''} updated."
-                if count else "Renamed.")
+            if count:
+                message = ngettext(
+                    "Renamed. {count} call updated.",
+                    "Renamed. {count} calls updated.",
+                    count,
+                ).format(count=count)
+            else:
+                message = _("Renamed.")
+            self._subflow_toast(message)
 
-        ask_text(self, "Rename Subflow",
-                 "Every action that calls it will use the new name.",
-                 name, "Rename", run)
+        ask_text(self, _("Rename Subflow"),
+                 _("Every action that calls it will use the new name."),
+                 name, _("Rename"), run)
 
     def delete_unused_subflows(self):
         try:
@@ -343,5 +361,8 @@ class WindowLocalSubflowsMixin:
         except GraphEditError as exc:
             self._subflow_toast(exc)
             return
-        self._subflow_toast(f"Removed {count} unused subflow"
-                            f"{'s' if count != 1 else ''}.")
+        self._subflow_toast(ngettext(
+            "Removed {count} unused subflow.",
+            "Removed {count} unused subflows.",
+            count,
+        ).format(count=count))

@@ -5,20 +5,21 @@ from isoxya.actions.spec import (
     ActionSpec, LOCATOR,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
     "Assert_Element_Exists", "Browser - Extraction & Waits",
-    "Check that the target element exists in the DOM and fail the action when "
-    "it does not. Waits up to the project wait timeout.",
+    N_("Check that the target element exists in the DOM and fail the action when "
+    "it does not. Waits up to the project wait timeout."),
     LOCATOR,
-    catalog_summary="Assert that an element exists",
-    notes="Uses presence only, so a hidden element passes; combine it with "
+    catalog_summary=N_("Assert that an element exists"),
+    notes=N_("Uses presence only, so a hidden element passes; combine it with "
           "Wait_for_Element_Visible when visibility matters. On timeout it "
           "raises AssertionError naming the selection method and selector, "
           "which stops the workflow unless a Catch block handles it. It stores "
           "no result and does not change the page. Use "
           "Wait_for_Element_Visible when a missing element should only pause "
-          "the flow.",
+          "the flow."),
 )
 
 from isoxya.actions.runtime.browser import (

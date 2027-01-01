@@ -11,6 +11,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
 from isoxya.ui.key_handling import close_on_escape
+from isoxya.i18n import _
 from isoxya.browser.profiles.names import browser_token, is_incognito
 from isoxya.projects.core import load_project_actions
 from isoxya.projects.core.bundle import export_bundle
@@ -43,12 +44,12 @@ class ProjectExportDialog(Adw.Window):
         self._exporting = False
 
         self.set_default_size(560, 560)
-        self.set_title(f"Export '{project_name}'")
+        self.set_title(_("Export '{project}'").format(project=project_name))
         toolbar = Adw.ToolbarView()
         self.set_content(toolbar)
         header = Adw.HeaderBar()
         toolbar.add_top_bar(header)
-        self.export_button = Gtk.Button(label="Export…")
+        self.export_button = Gtk.Button(label=_("Export…"))
         self.export_button.add_css_class("suggested-action")
         self.export_button.connect("clicked", self._on_export)
         header.pack_end(self.export_button)
@@ -62,7 +63,7 @@ class ProjectExportDialog(Adw.Window):
         self.progress_bar = Gtk.ActionBar()
         self.progress_spinner = Gtk.Spinner()
         self.progress_spinner.set_size_request(24, 24)
-        self.progress_label = Gtk.Label(label="Exporting project…")
+        self.progress_label = Gtk.Label(label=_("Exporting project…"))
         progress_box = Gtk.Box(
             orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         progress_box.set_halign(Gtk.Align.CENTER)
@@ -74,15 +75,16 @@ class ProjectExportDialog(Adw.Window):
         self.connect("close-request", self._on_close_request)
 
         group = Adw.PreferencesGroup()
-        group.set_title("Archive Contents")
-        group.set_description(
+        group.set_title(_("Archive Contents"))
+        group.set_description(_(
             "The project and its file or folder assets are always included. "
-            "Choose the extras to add.")
+            "Choose the extras to add."))
         page.add(group)
 
         project_row = Adw.ActionRow(
-            title="Project",
-            subtitle=f"{os.path.basename(filepath)} · always included")
+            title=_("Project"),
+            subtitle=_("{name} · always included").format(
+                name=os.path.basename(filepath)))
         project_row.add_prefix(Gtk.Image.new_from_icon_name(
             Icon.SAVE))
         included = Gtk.Image.new_from_icon_name(Icon.SUCCESS)
@@ -92,24 +94,24 @@ class ProjectExportDialog(Adw.Window):
         group.add(project_row)
 
         self.chat_switch = Adw.SwitchRow(
-            title="AI chat",
-            subtitle="Include the project's saved AI conversation")
+            title=_("AI chat"),
+            subtitle=_("Include the project's saved AI conversation"))
         self.chat_switch.add_prefix(Gtk.Image.new_from_icon_name(
             Icon.AI))
         self.chat_switch.set_active(True)
         group.add(self.chat_switch)
 
         self.tabs_switch = Adw.SwitchRow(
-            title="Browser tabs",
-            subtitle="Include the URLs of the project's open browser tabs")
+            title=_("Browser tabs"),
+            subtitle=_("Include the URLs of the project's open browser tabs"))
         self.tabs_switch.add_prefix(Gtk.Image.new_from_icon_name(
             Icon.BROWSER))
         self.tabs_switch.set_active(True)
         group.add(self.tabs_switch)
 
         self.run_history_switch = Adw.SwitchRow(
-            title="Run history",
-            subtitle="Include the last execution journal and run report")
+            title=_("Run history"),
+            subtitle=_("Include the last execution journal and run report"))
         self.run_history_switch.add_prefix(Gtk.Image.new_from_icon_name(
             Icon.JOURNAL))
         self.run_history_switch.set_active(True)
@@ -118,16 +120,17 @@ class ProjectExportDialog(Adw.Window):
         profile_name = self._profile_name()
         ephemeral_profile = bool(profile_name and is_incognito(profile_name))
         if ephemeral_profile:
-            profile_subtitle = (
+            profile_subtitle = _(
                 "Incognito is temporary and cannot be included in an export")
         elif profile_name:
-            profile_subtitle = (f"Include '{profile_name}' with its cookies "
-                                "and site data")
+            profile_subtitle = _(
+                "Include '{profile}' with its cookies and site data"
+            ).format(profile=profile_name)
         else:
-            profile_subtitle = (
+            profile_subtitle = _(
                 "No browser profile is selected for this project")
         self.profile_switch = Adw.SwitchRow(
-            title="Browser profile", subtitle=profile_subtitle)
+            title=_("Browser profile"), subtitle=profile_subtitle)
         self.profile_switch.add_prefix(Gtk.Image.new_from_icon_name(
             Icon.BROWSER))
         # Off by default: a profile contains cookies and site sessions.
@@ -136,7 +139,7 @@ class ProjectExportDialog(Adw.Window):
             bool(profile_name) and not ephemeral_profile)
         if profile_name and not ephemeral_profile:
             self.profile_switch.set_tooltip_text(
-                "Profiles contain cookies and site data. Off by default.")
+                _("Profiles contain cookies and site data. Off by default."))
         group.add(self.profile_switch)
 
     def _load_project_config(self):
@@ -184,19 +187,21 @@ class ProjectExportDialog(Adw.Window):
                 path += project_library.PROJECT_EXTENSION
             if os.path.abspath(path) == os.path.abspath(self.filepath):
                 self._show_error(
-                    "Choose a different file",
-                    "Exporting a project onto itself would overwrite it "
-                    "without making a portable copy.")
+                    _("Choose a different file"),
+                    _("Exporting a project onto itself would overwrite it "
+                      "without making a portable copy."))
                 return
 
             if os.path.exists(path):
                 confirm = Adw.MessageDialog(
                     transient_for=self,
-                    heading="Replace Existing File?",
-                    body=f"'{os.path.basename(path)}' already exists. "
-                         "Replacing it will permanently overwrite that file.")
-                confirm.add_response("cancel", "Cancel")
-                confirm.add_response("replace", "Replace")
+                    heading=_("Replace Existing File?"),
+                    body=_(
+                        "'{name}' already exists. Replacing it will "
+                        "permanently overwrite that file."
+                    ).format(name=os.path.basename(path)))
+                confirm.add_response("cancel", _("Cancel"))
+                confirm.add_response("replace", _("Replace"))
                 confirm.set_response_appearance(
                     "replace", Adw.ResponseAppearance.DESTRUCTIVE)
                 confirm.set_close_response("cancel")
@@ -211,9 +216,9 @@ class ProjectExportDialog(Adw.Window):
 
         file_dialogs.save_file(
             self,
-            f"Export '{self.project_name}'",
+            _("Export '{project}'").format(project=self.project_name),
             filters=file_dialogs.project_filter(
-                "Isoxya Project Archives (*.isy)"),
+                _("Isoxya Project Archives (*.isy)")),
             initial_name=f"{self.project_name}.isy",
             on_picked=on_file,
         )
@@ -255,7 +260,7 @@ class ProjectExportDialog(Adw.Window):
 
     def _export_failed(self, exc):
         self._stop_export_progress()
-        self._show_error("Export Failed", str(exc))
+        self._show_error(_("Export Failed"), str(exc))
 
     def _on_close_request(self, _window):
         # The archive is being written; closing now would orphan the worker.
@@ -265,6 +270,6 @@ class ProjectExportDialog(Adw.Window):
         report_status_error(self, body, heading=heading)
         dialog = Adw.MessageDialog(
             transient_for=self, heading=heading, body=body)
-        dialog.add_response("close", "Close")
+        dialog.add_response("close", _("Close"))
         dialog.set_close_response("close")
         dialog.present()

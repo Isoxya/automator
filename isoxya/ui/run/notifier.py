@@ -10,6 +10,7 @@ A project may opt into forcing its success or failure alert even in front.
 
 from gi.repository import Gio, GLib
 
+from isoxya.i18n import _
 from isoxya.ui.run.sound import play_notification_sound
 from isoxya.runs.notices import (
     ATTENTION, FAILED, HIGH, LOW, MilestoneTracker, SUCCESS, make_notice,
@@ -22,7 +23,7 @@ PRIORITIES = {
     HIGH: Gio.NotificationPriority.HIGH,
 }
 
-BUTTON_LABELS = {"stop": "Stop", "retry": "Retry", "skip": "Skip"}
+BUTTON_LABELS = {"stop": _("Stop"), "retry": _("Retry"), "skip": _("Skip")}
 
 
 class RunNotifier:
@@ -105,7 +106,7 @@ class RunNotifier:
     def announce_automatic_run_error(self, message):
         """Tell the user a trigger could not start a project."""
         return self._send(make_notice(
-            "automatic-run-error", "Automatic runs", FAILED, str(message)))
+            "automatic-run-error", _("Automatic runs"), FAILED, str(message)))
 
     # -- sending ---------------------------------------------------------- #
     def _send(self, notice):

@@ -247,10 +247,9 @@ WINDOW_CSS_PANELS = """
                 border-top-color: alpha(@warning_color, 0.55);
                 color: @warning_color;
             }
-            /* The project card's last-run timestamp: click it for the
-               journal.  The colour is the same signal as the status bar.
-               GtkMenuButton supplies its own internal button, so the badge
-               owns the surface and the inner button stays invisible. */
+            /* The project card's last-run timestamp: click it to expand the
+               inline journal.  The colour is the same signal as the status
+               bar. */
             .last-run-badge {
                 min-height: 32px;
                 padding: 0 9px;
@@ -377,6 +376,25 @@ WINDOW_CSS_PANELS = """
             .journal-row-subtitle {
                 font-size: 10px;
                 color: alpha(currentColor, 0.65);
+            }
+            .journal-row-outputs {
+                font-size: 11px;
+                color: alpha(currentColor, 0.78);
+            }
+            .journal-final-state-row {
+                background-color: alpha(currentColor, 0.06);
+                margin-top: 6px;
+            }
+            .journal-final-state-content {
+                padding: 4px 8px;
+            }
+            .journal-final-state-title {
+                font-size: 11px;
+                font-weight: bold;
+            }
+            .journal-final-state-text {
+                font-size: 11px;
+                color: alpha(currentColor, 0.72);
             }
             .journal-entry-completed image {
                 color: @success_color;

@@ -3,6 +3,7 @@
 
 from gi.repository import Gtk, Gdk
 
+from isoxya.i18n import _
 from isoxya.ui.icons import Icon
 
 
@@ -87,14 +88,14 @@ class AIEditingMixin:
             more.set_visible(False)
 
         cancel = Gtk.Button(icon_name=Icon.UNDO)
-        cancel.set_tooltip_text("Leave the message as it was")
+        cancel.set_tooltip_text(_("Leave the message as it was"))
         cancel.add_css_class("ai-edit")
         cancel.set_focus_on_click(False)
         cancel.set_valign(Gtk.Align.CENTER)
         cancel.connect("clicked", lambda *_: self.on_ai_cancel_edit(row))
 
         save = Gtk.Button(icon_name=Icon.SAVE)
-        save.set_tooltip_text("Keep what was written")
+        save.set_tooltip_text(_("Keep what was written"))
         save.add_css_class("ai-edit")
         save.add_css_class("accent")
         save.set_focus_on_click(False)
@@ -159,7 +160,7 @@ class AIEditingMixin:
             buffer.get_start_iter(), buffer.get_end_iter(), True)
         if not text.strip():
             # A message with nothing in it is no message at all.
-            self._set_ai_status("A message cannot be empty.")
+            self._set_ai_status(_("A message cannot be empty."))
             return
         message = parts.get("message")
         if message is None:

@@ -4,6 +4,7 @@
 from pathlib import Path
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -15,9 +16,9 @@ from isoxya.ui.dialog_helpers import _plain_row
 from isoxya.ui.icons import APP_ID, Icon
 
 APP_NAME = "Isoxya"
-APP_DESCRIPTION = "Web Automation & Scraping Studio"
+APP_DESCRIPTION = _("Web Automation & Scraping Studio")
 
-LICENSE_NAME = "GNU General Public License v3.0 or later"
+LICENSE_NAME = _("GNU General Public License v3.0 or later")
 LICENSE_SPDX = "GPL-3.0-or-later"
 LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 LICENSE_FILE = "COPYING"
@@ -46,7 +47,7 @@ class AboutPage:
         name.add_css_class("title-1")
         box.append(name)
 
-        version = Gtk.Label(label=f"Version {__version__}")
+        version = Gtk.Label(label=_("Version {version}").format(version=__version__))
         version.add_css_class("dim-label")
         box.append(version)
 
@@ -60,38 +61,38 @@ class AboutPage:
         page.add(hero)
 
         details = Adw.PreferencesGroup()
-        details.set_title("Application")
-        details.add(_plain_row(title="Version", subtitle=__version__))
-        details.add(_plain_row(title="Application ID", subtitle=APP_ID))
+        details.set_title(_("Application"))
+        details.add(_plain_row(title=_("Version"), subtitle=__version__))
+        details.add(_plain_row(title=_("Application ID"), subtitle=APP_ID))
         details.add(_plain_row(
-            title="Built with",
-            subtitle="GTK 4, libadwaita and WebKitGTK",
+            title=_("Built with"),
+            subtitle=_("GTK 4, libadwaita and WebKitGTK"),
         ))
         page.add(details)
 
         license_group = Adw.PreferencesGroup()
-        license_group.set_title("License")
+        license_group.set_title(_("License"))
         license_group.set_description(
-            "Isoxya is free software, released under the GNU General "
-            "Public License version 3 or later.")
+            _("Isoxya is free software, released under the GNU General "
+            "Public License version 3 or later."))
         license_group.add(_plain_row(
-            title="License",
-            subtitle=f"{LICENSE_NAME} ({LICENSE_SPDX})",
+            title=_("License"),
+            subtitle=_("{license} ({spdx})").format(license=LICENSE_NAME, spdx=LICENSE_SPDX),
         ))
         license_row = _plain_row(
-            title="License Text",
-            subtitle="View the full license in this window",
+            title=_("License Text"),
+            subtitle=_("View the full license in this window"),
         )
         license_row.set_activatable(True)
         license_row.connect(
             "activated", lambda *_args: self._show_license_text())
         license_group.add(license_row)
         website_row = _plain_row(
-            title="License Website",
+            title=_("License Website"),
             subtitle="www.gnu.org/licenses/gpl-3.0.html",
         )
         website_row.add_suffix(Gtk.LinkButton(
-            uri=LICENSE_URL, label="Open"))
+            uri=LICENSE_URL, label=_("Open")))
         license_group.add(website_row)
         page.add(license_group)
 
@@ -120,7 +121,7 @@ class AboutPage:
     def _build_license_dialog(self):
         """Build the scrollable license viewer without showing it."""
         dialog = Adw.Dialog()
-        dialog.set_title("GNU General Public License v3.0")
+        dialog.set_title(_("GNU General Public License v3.0"))
         dialog.set_content_width(760)
         dialog.set_content_height(700)
         toolbar = Adw.ToolbarView()
@@ -150,13 +151,12 @@ class AboutPage:
             box.set_margin_start(24)
             box.set_margin_end(24)
             message = Gtk.Label(
-                label="Isoxya is released under "
-                      f"{LICENSE_NAME} ({LICENSE_SPDX}).")
+                label=_('Isoxya is released under {LICENSE_NAME} ({LICENSE_SPDX}).').format(LICENSE_NAME=(LICENSE_NAME), LICENSE_SPDX=(LICENSE_SPDX)))
             message.set_wrap(True)
             message.set_xalign(0.0)
             box.append(message)
             box.append(Gtk.LinkButton(uri=LICENSE_URL,
-                                      label="Read the license online"))
+                                      label=_("Read the license online")))
             toolbar.set_content(box)
 
         dialog.set_child(toolbar)

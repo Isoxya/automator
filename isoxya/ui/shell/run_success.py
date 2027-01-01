@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """How the editor's visible run ends or starts again."""
 
+from isoxya.i18n import _
 from isoxya.runs.restart import restart_budget
 from isoxya.runs.retry import retry_budget
 from isoxya.settings.success import (
@@ -31,12 +32,12 @@ class RunSuccessMixin:
         self.pause_btn.set_sensitive(False)
         self.play_again_btn.set_visible(True)
         self.play_again_btn.set_sensitive(True)
-        self.play_btn.set_label("Success")
+        self.play_btn.set_label(_("Success"))
         # The success text already says what happened; a check icon would
         # duplicate the run outcome shown by the status bar tint.
         self.play_btn.set_icon_name("")
         self.play_btn.set_tooltip_text(
-            "The run finished. Press to return to edit mode.")
+            _("The run finished. Press to return to edit mode."))
         self.play_btn.remove_css_class("destructive-action")
         self.play_btn.add_css_class("suggested-action")
         self.rebuild_list_box()

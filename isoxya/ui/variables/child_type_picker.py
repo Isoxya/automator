@@ -2,6 +2,7 @@
 """Dialog that asks which type a new container child should have."""
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -17,7 +18,7 @@ class ChildTypePickerDialog(Adw.Window):
         super().__init__(transient_for=parent, modal=True)
         close_on_escape(self)
         self.set_default_size(360, 260)
-        self.set_title("Select Child Variable Type")
+        self.set_title(_("Select Child Variable Type"))
 
         tb = Adw.ToolbarView()
         self.set_content(tb)
@@ -30,7 +31,7 @@ class ChildTypePickerDialog(Adw.Window):
         box.set_margin_start(20)
         box.set_margin_end(20)
 
-        lbl = Gtk.Label(label="Choose type for new child item:")
+        lbl = Gtk.Label(label=_("Choose type for new child item:"))
         lbl.set_halign(Gtk.Align.START)
         box.append(lbl)
 
@@ -41,7 +42,7 @@ class ChildTypePickerDialog(Adw.Window):
         self.dropdown.set_selected(0)
         box.append(self.dropdown)
 
-        btn = Gtk.Button(label="Continue")
+        btn = Gtk.Button(label=_("Continue"))
         btn.add_css_class("suggested-action")
         btn.add_css_class("pill")
         btn.set_margin_top(12)

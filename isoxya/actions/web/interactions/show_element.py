@@ -3,21 +3,22 @@
 
 from isoxya.actions.spec import ActionSpec, LOCATOR
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
     "Show_Element", "Browser - Page Interactions",
-    "Make an element visible, restoring the inline display saved by "
-    "Hide_Element or overriding a stylesheet that hides it.",
+    N_("Make an element visible, restoring the inline display saved by "
+    "Hide_Element or overriding a stylesheet that hides it."),
     LOCATOR,
-    catalog_summary="Show an element",
-    notes="Waits up to the project wait timeout for the element to be present "
+    catalog_summary=N_("Show an element"),
+    notes=N_("Waits up to the project wait timeout for the element to be present "
           "in the DOM. If Hide_Element hid this element, its saved inline "
           "display value and priority are restored. Otherwise the hidden "
           "attribute and an inline display: none are cleared. If a stylesheet "
           "still leaves the element with display: none or visibility: hidden, "
           "the action overrides it just enough to make the element visible. "
           "An ancestor that is hidden is not changed, so show the ancestor "
-          "separately. No result is stored.",
+          "separately. No result is stored."),
 )
 
 from isoxya.actions.runtime.browser import EC, wait_for

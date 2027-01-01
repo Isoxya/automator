@@ -10,51 +10,52 @@ from isoxya.actions.constants import (
 from isoxya.actions.registry import action
 
 from isoxya.actions.ai.params import ai_settings_params
+from isoxya.i18n import N_
 SPEC = ActionSpec(
         "Extract_Fields_with_AI", "AI",
-        "Read the current page, its HTML, a screenshot, or a variable, then "
+        N_("Read the current page, its HTML, a screenshot, or a variable, then "
         "ask an AI model to return the named fields as one dictionary. The "
         "result contains every requested field, with null for missing values, "
-        "plus any extra keys the model returns.",
+        "plus any extra keys the model returns."),
         (
-            Param("source", "Read from", ParamType.SELECT,
+            Param("source", N_("Read from"), ParamType.SELECT,
                   options=EXTRACT_SOURCES, default="page",
                   option_labels={
-                      "page": "Current page (visible text)",
-                      "html": "Current page (HTML)",
-                      "shot": "Screenshot of the page",
-                      "variable": "A variable",
+                      "page": N_("Current page (visible text)"),
+                      "html": N_("Current page (HTML)"),
+                      "shot": N_("Screenshot of the page"),
+                      "variable": N_("A variable"),
                   },
-                  help="Content sent to the model. Current page uses visible "
+                  help=N_("Content sent to the model. Current page uses visible "
                        "body text; Current page (HTML) uses page source; "
                        "Screenshot captures the page and attaches a PNG; A "
                        "variable reads the named variable instead. Page, "
-                       "HTML, and screenshot sources need an open browser.",
+                       "HTML, and screenshot sources need an open browser."),
                   section="Content"),
-            Param("content", "Content Variable", ParamType.VARIABLE,
+            Param("content", N_("Content Variable"), ParamType.VARIABLE,
                   accepts=(str,), required=False,
                   placeholder="page_text",
-                  help="Variable that holds the content to read when Read "
+                  help=N_("Variable that holds the content to read when Read "
                        "from is 'variable'. Required for that source, ignored "
                        "and cleared for other sources; the value is converted "
-                       "to text.",
+                       "to text."),
                   section="Content",
                   visible_when=(("source", ("variable",)),)),
-            Param("fields", "Fields", ParamType.FIELD_LIST,
+            Param("fields", N_("Fields"), ParamType.FIELD_LIST,
                   placeholder="title: the product title\nprice: the price",
-                  help="One field per line, either name or name: description. "
+                  help=N_("One field per line, either name or name: description. "
                        "The name becomes the dictionary key and the "
                        "description tells the model what to collect; blank "
                        "lines and lines starting with # are ignored, and "
                        "duplicate names are dropped. At least one field is "
-                       "required.",
+                       "required."),
                   section="Fields"),
             *ai_settings_params("Leave empty to add no extra attachments."),
-            save_to("Save fields into variable name", accepts=(dict,),
+            save_to(N_("Save fields into variable name"), accepts=(dict,),
                      default="ai_fields", section="Output"),
         ),
-        catalog_summary="Extract named fields from page content with AI",
-        notes="Writes to 'ai_fields' by default. Fields are required; each "
+        catalog_summary=N_("Extract named fields from page content with AI"),
+        notes=N_("Writes to 'ai_fields' by default. Fields are required; each "
               "line is a field name, optionally followed by ': description' "
               "to guide the model, and blank or duplicate names are ignored. "
               "Page, HTML, and screenshot sources need an open browser and "
@@ -63,7 +64,7 @@ SPEC = ActionSpec(
               "variable. The screenshot is saved to a temporary file and "
               "deleted after the call. The provider or model set here "
               "overrides AI Settings; if neither names a model, the action "
-              "fails, and the network call is repeated on retry.",
+              "fails, and the network call is repeated on retry."),
     )
 
 import os

@@ -10,6 +10,7 @@ from isoxya.actions.spec import (
 )
 from isoxya.actions.runtime.element_locators import describe_elements
 from isoxya.utils.text import truthy
+from isoxya.i18n import N_
 
 OUTPUT_LOCATORS = "Locators"
 OUTPUT_RECORDS = "Records"
@@ -23,42 +24,42 @@ MAX_ELEMENTS = 10000
 
 SPEC = ActionSpec(
     "Get_Elements", "Browser - Extraction & Waits",
-    "Find every element matching one locator and save reusable locator "
+    N_("Find every element matching one locator and save reusable locator "
     "strings or records for later actions. Waits for at least one match "
-    "unless Allow Empty Result is on.",
+    "unless Allow Empty Result is on."),
     (*LOCATOR,
      Param(
-         "output_format", "Output Format", ParamType.SELECT,
+         "output_format", N_("Output Format"), ParamType.SELECT,
          options=OUTPUT_FORMATS, default=OUTPUT_LOCATORS,
-         help="Locators saves one CSS selector or XPath string per match. "
-              "Records also saves tag, text, and selected attributes."),
+         help=N_("Locators saves one CSS selector or XPath string per match. "
+              "Records also saves tag, text, and selected attributes.")),
      Param(
-         "output_locator", "Generated Locator Format", ParamType.SELECT,
+         "output_locator", N_("Generated Locator Format"), ParamType.SELECT,
          options=LOCATOR_FORMATS, default=LOCATOR_CSS,
-         help="The format of each generated locator. Records always include "
-              "the XPath as a separate field as well."),
+         help=N_("The format of each generated locator. Records always include "
+              "the XPath as a separate field as well.")),
      Param(
-         "limit", "Maximum Matches", ParamType.INTEGER,
+         "limit", N_("Maximum Matches"), ParamType.INTEGER,
          required=False, default=0,
          placeholder="0",
-         help="Maximum number of matches to save; 0 saves all matches up to "
-              "the safety cap of 10000."),
+         help=N_("Maximum number of matches to save; 0 saves all matches up to "
+              "the safety cap of 10000.")),
      Param(
-         "attributes", "Record Attributes", ParamType.TEXT,
+         "attributes", N_("Record Attributes"), ParamType.TEXT,
          required=False, default="",
          placeholder="data-id, href",
-         help="Comma-separated attribute names copied into each Records item. "
+         help=N_("Comma-separated attribute names copied into each Records item. "
               "Ignored when Output Format is Locators. An @variable may hold "
-              "the comma-separated names."),
+              "the comma-separated names.")),
      Param(
-         "allow_empty", "Allow Empty Result", ParamType.BOOLEAN,
+         "allow_empty", N_("Allow Empty Result"), ParamType.BOOLEAN,
          required=False, default=False,
-         help="When off, wait for at least one match and fail if none appear. "
-              "When on, save an empty list immediately if nothing matches."),
-     save_to("Save elements into variable name", accepts=(list,),
+         help=N_("When off, wait for at least one match and fail if none appear. "
+              "When on, save an empty list immediately if nothing matches.")),
+     save_to(N_("Save elements into variable name"), accepts=(list,),
              default="elements")),
-    catalog_summary="Find all matches and save reusable locators",
-    notes="Uses the current frame only; run Switch_to_Frame first for a "
+    catalog_summary=N_("Find all matches and save reusable locators"),
+    notes=N_("Uses the current frame only; run Switch_to_Frame first for a "
           "frame, consistent with the other browser actions. Locators are "
           "generated from unique IDs and nth-of-type paths so later actions "
           "can re-resolve them. Records contain index, locator, xpath, tag, "
@@ -66,7 +67,7 @@ SPEC = ActionSpec(
           "Elements inside an open shadow root cannot be given a reusable "
           "page locator; target the shadow host or a page-level locator "
           "instead. The default variable is elements and an existing variable "
-          "is replaced.",
+          "is replaced."),
 )
 
 

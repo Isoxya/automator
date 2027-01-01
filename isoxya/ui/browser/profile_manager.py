@@ -2,6 +2,7 @@
 """The imported browser profile manager."""
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -41,48 +42,48 @@ class ProfileManagerDialog(Adw.Window):
         self._busy = False
 
         self.set_default_size(560, 640)
-        self.set_title("Profile Manager")
+        self.set_title(_("Profile Manager"))
 
         toolbar_view = Adw.ToolbarView()
         self.set_content(toolbar_view)
 
         header_bar = Adw.HeaderBar()
         header_bar.set_title_widget(Adw.WindowTitle(
-            title="Profile Manager",
-            subtitle="Profiles and Incognito"))
+            title=_("Profile Manager"),
+            subtitle=_("Profiles and Incognito")))
         toolbar_view.add_top_bar(header_bar)
 
         # Hidden, never shown: the row menus reuse the same handlers, and the
         # sensitivity of these proxies mirrors the menu items (see
         # _update_sensitivity).  Kept as real buttons so existing callers and
         # tests can drive them.
-        self.btn_rename = Gtk.Button(label="Rename")
+        self.btn_rename = Gtk.Button(label=_("Rename"))
         self.btn_rename.connect("clicked", self.on_rename_clicked)
-        self.btn_duplicate = Gtk.Button(label="Duplicate")
+        self.btn_duplicate = Gtk.Button(label=_("Duplicate"))
         self.btn_duplicate.connect("clicked", self.on_duplicate_clicked)
-        self.btn_export = Gtk.Button(label="Export…")
+        self.btn_export = Gtk.Button(label=_("Export…"))
         self.btn_export.connect("clicked", self.on_export_clicked)
-        self.btn_delete = Gtk.Button(label="Delete")
+        self.btn_delete = Gtk.Button(label=_("Delete"))
         self.btn_delete.connect("clicked", self.on_delete_clicked)
-        self.btn_clear = Gtk.Button(label="Clear Cookies and Site Data")
+        self.btn_clear = Gtk.Button(label=_("Clear Cookies and Site Data"))
         self.btn_clear.connect("clicked", self.on_clear_clicked)
 
         # The bottom bar holds the two ways to add a profile: start a new
         # empty one, or import a bundle.
-        self.btn_create_profile = Gtk.Button(label="Create New Profile")
+        self.btn_create_profile = Gtk.Button(label=_("Create New Profile"))
         self.btn_create_profile.add_css_class("pill")
         self.btn_create_profile.add_css_class("suggested-action")
         self.btn_create_profile.add_css_class("large-pill-btn")
         self.btn_create_profile.set_tooltip_text(
-            "Create an empty profile with its own cookies and logins")
+            _("Create an empty profile with its own cookies and logins"))
         self.btn_create_profile.connect(
             "clicked", self.on_create_profile_clicked)
 
-        self.btn_import_file = Gtk.Button(label="Import from File…")
+        self.btn_import_file = Gtk.Button(label=_("Import from File…"))
         self.btn_import_file.add_css_class("pill")
         self.btn_import_file.add_css_class("large-pill-btn")
         self.btn_import_file.set_tooltip_text(
-            "Open a .isy profile bundle")
+            _("Open a .isy profile bundle"))
         self.btn_import_file.connect("clicked", self.on_import_file_clicked)
 
         toolbar_view.set_content(self.build_page())
@@ -108,12 +109,12 @@ class ProfileManagerDialog(Adw.Window):
         self.page = page
 
         self.profiles_group = Adw.PreferencesGroup()
-        self.profiles_group.set_title("Profiles")
+        self.profiles_group.set_title(_("Profiles"))
         self.profiles_group.set_description(
-            "Each profile keeps its own cookies and logins on disk. Create an "
+            _("Each profile keeps its own cookies and logins on disk. Create an "
             "empty profile, or import a copy from a browser. Removing one "
             "leaves the browser it came from untouched. Incognito is always "
-            "available, cannot be changed, and never saves its data.")
+            "available, cannot be changed, and never saves its data."))
         page.add(self.profiles_group)
 
         self.profile_list = Gtk.ListBox()
@@ -164,11 +165,12 @@ class ProfileManagerDialog(Adw.Window):
         row.set_title(rec["name"])
         if ephemeral:
             row.set_subtitle(
-                "Temporary · cleared on session, run start and run end")
+                _("Temporary · cleared on session, run start and run end"))
         else:
-            row.set_subtitle("%s · %s · modified %s" % (
-                browser_profiles.token_to_label(rec["token"]),
-                _fmt_size(rec.get("size")), _fmt_mtime(rec.get("mtime"))))
+            row.set_subtitle(_("{browser} · {size} · modified {modified}").format(
+                browser=browser_profiles.token_to_label(rec["token"]),
+                size=_fmt_size(rec.get("size")),
+                modified=_fmt_mtime(rec.get("mtime"))))
         row._ws_name = rec["name"]
         row._ws_token = rec["token"]
         row._ws_ephemeral = ephemeral
@@ -194,7 +196,7 @@ class ProfileManagerDialog(Adw.Window):
             slot.set_halign(Gtk.Align.END)
             slot.set_valign(Gtk.Align.CENTER)
             slot.set_tooltip_text(
-                "Permanent profile; its data is never saved")
+                _("Permanent profile; its data is never saved"))
             lock = Gtk.Image.new_from_icon_name(Icon.PROFILE_LOCKED)
             lock.set_pixel_size(16)
             lock.set_hexpand(True)
@@ -235,20 +237,20 @@ class ProfileManagerDialog(Adw.Window):
         header.set_margin_bottom(4)
         box.append(header)
 
-        box.append(make_item("Rename…", self.on_rename_clicked))
-        box.append(make_item("Duplicate…", self.on_duplicate_clicked))
-        box.append(make_item("Export to File…", self.on_export_clicked))
+        box.append(make_item(_("Rename…"), self.on_rename_clicked))
+        box.append(make_item(_("Duplicate…"), self.on_duplicate_clicked))
+        box.append(make_item(_("Export to File…"), self.on_export_clicked))
         if rec["token"] == browser_profiles.BUILTIN_TOKEN:
-            box.append(make_item("Clear Cookies and Site Data…",
+            box.append(make_item(_("Clear Cookies and Site Data…"),
                                  self.on_clear_clicked, destructive=True))
-        box.append(make_item("Delete", self.on_delete_clicked, destructive=True))
+        box.append(make_item(_("Delete"), self.on_delete_clicked, destructive=True))
         popover.set_child(box)
 
         menu_btn = Gtk.MenuButton()
         menu_btn.set_icon_name(Icon.MENU)
         menu_btn.add_css_class("flat")
         menu_btn.set_valign(Gtk.Align.CENTER)
-        menu_btn.set_tooltip_text("Profile Actions")
+        menu_btn.set_tooltip_text(_("Profile Actions"))
         menu_btn.set_popover(popover)
         row.add_suffix(menu_btn)
         row._ws_menu_btn = menu_btn
@@ -288,10 +290,10 @@ class ProfileManagerDialog(Adw.Window):
                 first_real_row = row
         if not records:
             empty = Adw.ActionRow(
-                title="No Profiles Yet",
-                subtitle="Create a new empty profile, import a profile from a "
+                title=_("No Profiles Yet"),
+                subtitle=_("Create a new empty profile, import a profile from a "
                          "browser, or open a .isy bundle someone shared "
-                         "with you.")
+                         "with you."))
             empty.set_activatable(False)
             empty.set_selectable(False)
             empty.add_prefix(Gtk.Image.new_from_icon_name(
@@ -361,7 +363,7 @@ class ProfileManagerDialog(Adw.Window):
     def _error(self, heading, body):
         report_status_error(self, body, heading=heading)
         dialog = Adw.MessageDialog(transient_for=self, heading=heading, body=body)
-        dialog.add_response("ok", "OK")
+        dialog.add_response("ok", _("OK"))
         dialog.set_default_response("ok")
         dialog.set_close_response("ok")
         dialog.present()
@@ -372,11 +374,11 @@ class ProfileManagerDialog(Adw.Window):
         dialog = Adw.MessageDialog(transient_for=self, heading=heading, body=body)
         entry = Gtk.Entry()
         entry.set_text(initial or "")
-        entry.set_placeholder_text("Profile name")
+        entry.set_placeholder_text(_("Profile name"))
         entry.set_margin_top(8)
         dialog.set_extra_child(entry)
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("ok", "OK")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("ok", _("OK"))
         dialog.set_response_appearance("ok", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response("ok")
         dialog.set_close_response("cancel")
@@ -402,16 +404,16 @@ class ProfileManagerDialog(Adw.Window):
     # -- create --------------------------------------------------------------- #
     def on_create_profile_clicked(self, button):
         self._prompt_name(
-            "Create New Profile",
-            "A new empty profile keeps its own cookies, logins and site data "
-            "on disk for the next time Isoxya starts.",
+            _("Create New Profile"),
+            _("A new empty profile keeps its own cookies, logins and site data "
+            "on disk for the next time Isoxya starts."),
             "",
             self._create_profile)
 
     def _create_profile(self, name):
         from isoxya.browser import profiles as browser_profiles
         if not str(name or "").strip():
-            self._error("Could Not Create Profile", "Enter a profile name.")
+            self._error(_("Could Not Create Profile"), _("Enter a profile name."))
             return
         cleaned = browser_profiles.sanitize_profile_name(name)
         existing = {
@@ -420,15 +422,15 @@ class ProfileManagerDialog(Adw.Window):
         }
         if cleaned in existing:
             self._error(
-                "Could Not Create Profile",
-                f"A profile named '{cleaned}' already exists.")
+                _("Could Not Create Profile"),
+                _("A profile named '{cleaned}' already exists.").format(cleaned=(cleaned)))
             return
         try:
             created = browser_profiles.create_profile(cleaned)
         except ValueError as exc:
-            self._error("Could Not Create Profile", str(exc))
+            self._error(_("Could Not Create Profile"), str(exc))
             return
-        self._finish(created, "Created profile '%s'" % created)
+        self._finish(created, _("Created profile '{name}'").format(name=created))
 
     # -- import --------------------------------------------------------------- #
     def on_import_file_clicked(self, button):
@@ -444,13 +446,13 @@ class ProfileManagerDialog(Adw.Window):
         def done(record):
             self._set_busy(False)
             self._finish(record["name"],
-                         "Imported profile '%s' (%s)" % (
-                             record["name"],
-                             browser_profiles.token_to_label(record["token"])))
+                         _("Imported profile '{name}' ({browser})").format(
+                             name=record["name"],
+                             browser=browser_profiles.token_to_label(record["token"])))
 
         def failed(exc):
             self._set_busy(False)
-            self._error("Import Failed", str(exc))
+            self._error(_("Import Failed"), str(exc))
 
         _run_bg(work, done, failed)
 
@@ -466,13 +468,13 @@ class ProfileManagerDialog(Adw.Window):
                 renamed = browser_profiles.rename_profile(
                     rec["token"], rec["name"], new_name)
             except ValueError as exc:
-                self._error("Rename Failed", str(exc))
+                self._error(_("Rename Failed"), str(exc))
                 return
             self._window_hook(rec["token"], rec["name"], renamed)
-            self._finish(renamed, "Renamed to '%s'" % renamed)
+            self._finish(renamed, _("Renamed to '{name}'").format(name=renamed))
 
-        self._prompt_name("Rename Profile",
-                          "The profile keeps its data, cookies and logins.",
+        self._prompt_name(_("Rename Profile"),
+                          _("The profile keeps its data, cookies and logins."),
                           rec["name"], accept)
 
     def on_duplicate_clicked(self, button):
@@ -490,17 +492,17 @@ class ProfileManagerDialog(Adw.Window):
 
             def done(created):
                 self._set_busy(False)
-                self._finish(created, "Duplicated as '%s'" % created)
+                self._finish(created, _("Duplicated as '{name}'").format(name=created))
 
             def failed(exc):
                 self._set_busy(False)
-                self._error("Duplicate Failed", str(exc))
+                self._error(_("Duplicate Failed"), str(exc))
 
             _run_bg(work, done, failed)
 
-        self._prompt_name("Duplicate Profile",
-                          "The copy starts as a snapshot of the current profile.",
-                          f"{rec['name']} copy", accept)
+        self._prompt_name(_("Duplicate Profile"),
+                          _("The copy starts as a snapshot of the current profile."),
+                          _('{value} copy').format(value=(rec['name'])), accept)
 
     def on_export_clicked(self, button):
         rec = self.selected_record()
@@ -520,11 +522,11 @@ class ProfileManagerDialog(Adw.Window):
 
         def done(dest):
             self._set_busy(False)
-            _toast(self, "Exported profile bundle to %s" % dest)
+            _toast(self, _("Exported profile bundle to {path}").format(path=dest))
 
         def failed(exc):
             self._set_busy(False)
-            self._error("Export Failed", str(exc))
+            self._error(_("Export Failed"), str(exc))
 
         _run_bg(work, done, failed)
 
@@ -537,13 +539,13 @@ class ProfileManagerDialog(Adw.Window):
             return
         dialog = Adw.MessageDialog(
             transient_for=self,
-            heading=f"Clear Cookies and Site Data from '{rec['name']}'?",
-            body="This signs the profile out of every website and removes its "
+            heading=_("Clear Cookies and Site Data from '{value}'?").format(value=(rec['name'])),
+            body=_("This signs the profile out of every website and removes its "
                  "cookies, local storage and caches. The profile itself stays, "
-                 "and any open tab for it is reloaded empty.",
+                 "and any open tab for it is reloaded empty."),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("clear", "Clear Data")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("clear", _("Clear Data"))
         dialog.set_response_appearance("clear", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("cancel")
         dialog.set_close_response("cancel")
@@ -556,17 +558,17 @@ class ProfileManagerDialog(Adw.Window):
                 if clear(rec["name"]):
                     self._finish(
                         rec["name"],
-                        "Cleared cookies and site data from '%s'" % rec["name"])
+                        _("Cleared cookies and site data from '{name}'").format(name=rec["name"]))
                 return
             try:
                 browser_profiles.clear_profile_data(
                     rec["name"], browser_profiles.BUILTIN_TOKEN)
             except Exception as exc:
-                self._error("Clear Failed", str(exc))
+                self._error(_("Clear Failed"), str(exc))
                 return
             self._finish(
                 rec["name"],
-                "Cleared cookies and site data from '%s'" % rec["name"])
+                _("Cleared cookies and site data from '{name}'").format(name=rec["name"]))
 
         dialog.connect("response", on_response)
         dialog.present()
@@ -579,13 +581,13 @@ class ProfileManagerDialog(Adw.Window):
             return
         dialog = Adw.MessageDialog(
             transient_for=self,
-            heading=f"Delete Profile '{rec['name']}'?",
-            body="Only the imported copy is removed. A browser this profile "
+            heading=_("Delete Profile '{value}'?").format(value=(rec['name'])),
+            body=_("Only the imported copy is removed. A browser this profile "
                  "was imported from keeps its own data and the profile can "
-                 "be imported again at any time.",
+                 "be imported again at any time."),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("delete", "Delete")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("delete", _("Delete"))
         dialog.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("cancel")
         dialog.set_close_response("cancel")
@@ -602,11 +604,11 @@ class ProfileManagerDialog(Adw.Window):
             def done(_result):
                 self._set_busy(False)
                 self._window_hook(rec["token"], rec["name"], None)
-                self._finish(None, "Deleted profile '%s'" % rec["name"])
+                self._finish(None, _("Deleted profile '{name}'").format(name=rec["name"]))
 
             def failed(exc):
                 self._set_busy(False)
-                self._error("Delete Failed", str(exc))
+                self._error(_("Delete Failed"), str(exc))
 
             _run_bg(work, done, failed)
 

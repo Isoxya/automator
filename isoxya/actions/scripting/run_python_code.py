@@ -5,48 +5,49 @@ from isoxya.actions.spec import (
     ActionSpec, Param, ParamType,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Run_Python_Code", "Scripting",
-        "Run inline Python that reads and writes the workflow's variables "
+        N_("Run inline Python that reads and writes the workflow's variables "
         "dictionary. Isolated mode runs in a separate process with JSON "
         "variables, a timeout, and a memory limit; Trusted Mode runs "
-        "in-process with live app and browser objects and no sandbox.",
+        "in-process with live app and browser objects and no sandbox."),
         (
-            Param("code", "Python Code", ParamType.CODE,
+            Param("code", N_("Python Code"), ParamType.CODE,
                   placeholder="variables['total'] = 1 + 2",
-                  help="Python source executed with a 'variables' dictionary "
+                  help=N_("Python source executed with a 'variables' dictionary "
                        "preloaded along with os, sys, re, json, time, "
                        "datetime, random, hashlib, pathlib, glob, and shutil. "
                        "Assign into variables['name'] to change a workflow "
                        "variable and del variables['name'] to remove one. In "
                        "isolated mode, printed output is captured only for "
                        "error details. Isolated mode provides no driver or "
-                       "app objects.",
+                       "app objects."),
                   danger=True),
-            Param("trusted", "Trusted Mode", ParamType.BOOLEAN,
+            Param("trusted", N_("Trusted Mode"), ParamType.BOOLEAN,
                   required=False, default=False, danger=True,
-                  help="False runs isolated in a separate process with a JSON "
+                  help=N_("False runs isolated in a separate process with a JSON "
                        "variable snapshot, timeout, and memory limit. True "
                        "runs in this app's process with live browser and app "
                        "objects and the 'driver' name; timeout and memory "
                        "limit are ignored. Enable only for code you fully "
-                       "trust."),
-            Param("timeout", "Timeout (seconds)", ParamType.NUMBER,
+                       "trust.")),
+            Param("timeout", N_("Timeout (seconds)"), ParamType.NUMBER,
                   required=False, default=30.0, placeholder="30",
-                  help="Seconds before the isolated process group is stopped "
+                  help=N_("Seconds before the isolated process group is stopped "
                        "and the action fails; 0 waits indefinitely and empty "
                        "falls back to 30. Ignored in Trusted Mode. Default "
-                       "30."),
-            Param("memory_limit_mb", "Memory Limit (MB)", ParamType.INTEGER,
+                       "30.")),
+            Param("memory_limit_mb", N_("Memory Limit (MB)"), ParamType.INTEGER,
                   required=False, default=256, placeholder="256",
-                  help="Maximum address space in megabytes for the isolated "
+                  help=N_("Maximum address space in megabytes for the isolated "
                        "process; 0 disables the limit. Ignored in Trusted "
-                       "Mode. Default 256."),
+                       "Mode. Default 256.")),
         ),
-        catalog_summary="Run inline Python against workflow variables",
+        catalog_summary=N_("Run inline Python against workflow variables"),
         danger=True,
-        notes="Has no output variable: code reads and writes the 'variables' "
+        notes=N_("Has no output variable: code reads and writes the 'variables' "
               "dictionary, and successful changes are copied back to the "
               "run. Isolated mode starts from a JSON snapshot, preloads a "
               "small standard-library set, and removes parent variables that "
@@ -55,7 +56,7 @@ SPEC = ActionSpec(
               "and has no timeout or memory limit. Printed stdout and stderr "
               "are kept only in error details, not saved as variables. Treat "
               "both modes as arbitrary code execution: Trusted Mode can "
-              "control the app and browser and is not a sandbox.",
+              "control the app and browser and is not a sandbox."),
     )
 
 import datetime

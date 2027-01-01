@@ -39,6 +39,7 @@ def configure_environment():
     _prepend("PYTHONPATH", APP)
     _prepend("GI_TYPELIB_PATH", os.path.join(RUNTIME, "lib", "girepository-1.0"))
     _prepend("XDG_DATA_DIRS", os.path.join(RUNTIME, "share"))
+    os.environ.setdefault("ISOXYA_LOCALEDIR", os.path.join(ROOT, "locale"))
 
     os.environ["GSETTINGS_SCHEMA_DIR"] = os.path.join(
         RUNTIME, "share", "glib-2.0", "schemas")

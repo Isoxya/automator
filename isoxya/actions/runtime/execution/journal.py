@@ -18,6 +18,9 @@ import os
 import threading
 import time
 
+from isoxya.actions.runtime.execution.snapshots import (
+    action_outputs, bounded_variables, browser_state_snapshot,
+)
 from isoxya.actions.tree import COSMETIC_KEYS
 from isoxya.app.paths import app_state_dir
 from isoxya.secrets import (
@@ -163,11 +166,11 @@ def _path_depth(path, depth=None):
 
 
 def _action_data(index, action, attempt=1, skipped=False, path=None,
-                 depth=None, parent=""):
+                 depth=None, parent="", outputs=None, output_total=None):
     action = action if isinstance(action, dict) else {}
     path, depth = _path_depth(
         path if path is not None else str(index), depth)
-    return {
+    entry = {
         "index": int(index),
         "path": path,
         "depth": depth,
@@ -177,6 +180,13 @@ def _action_data(index, action, attempt=1, skipped=False, path=None,
         "attempt": int(attempt or 1),
         "skipped": bool(skipped),
     }
+    if outputs:
+        entry["outputs"] = dict(outputs)
+        total = len(outputs) if output_total is None else int(output_total)
+        if total > len(outputs):
+            entry["outputs_truncated"] = True
+            entry["outputs_total"] = total
+    return entry
 
 
 class RunJournal:
@@ -276,7 +286,7 @@ class RunJournal:
             ]
             failed_action = self.data.get("failed_action")
             error = self.data.get("error")
-            return {
+            result = {
                 "run_id": self.run_id,
                 "project_path": str(self.data.get("project_path") or ""),
                 "action_count": self.action_count,
@@ -293,6 +303,11 @@ class RunJournal:
                 "error": dict(error) if isinstance(error, dict) else {},
                 "skipped_count": self.skipped_count,
             }
+            for key in ("final_variables", "browser_state"):
+                value = self.data.get(key)
+                if isinstance(value, dict):
+                    result[key] = value
+            return result
 
     def is_resumable(self):
         """A journal worth offering to the user.
@@ -355,7 +370,8 @@ class RunJournal:
                 "variables": variables or {},
             })
             for key in ("failed_index", "failed_action", "failed_path",
-                        "error", "pre_snapshot"):
+                        "error", "pre_snapshot", "final_variables",
+                        "browser_state"):
                 self.data.pop(key, None)
             return self._write_locked()
 
@@ -378,10 +394,12 @@ class RunJournal:
             return self._write_locked()
 
     def record_action(self, index, action, variables, attempt=1,
-                      next_index=None, path=None, depth=None, parent=""):
+                      next_index=None, path=None, depth=None, parent="",
+                      outputs=None, output_total=None):
         with self._lock:
-            entry = _action_data(index, action, attempt, path=path,
-                                 depth=depth, parent=parent)
+            entry = _action_data(
+                index, action, attempt, path=path, depth=depth,
+                parent=parent, outputs=outputs, output_total=output_total)
             completed = self.data.setdefault("completed", [])
             completed.append(entry)
             trim_completed_entries(completed)
@@ -400,12 +418,14 @@ class RunJournal:
             return self._write_locked(force=force)
 
     def record_nested_action(self, index, action, path, depth=1,
-                             parent="", attempt=1, skipped=False):
+                             parent="", attempt=1, skipped=False,
+                             outputs=None, output_total=None):
         """Record one action inside a block without advancing resume state."""
         with self._lock:
             entry = _action_data(
                 index, action, attempt, skipped=skipped, path=path,
-                depth=depth, parent=parent)
+                depth=depth, parent=parent, outputs=outputs,
+                output_total=output_total)
             completed = self.data.setdefault("completed", [])
             completed.append(entry)
             trim_completed_entries(completed)
@@ -443,7 +463,7 @@ class RunJournal:
                 "updated_at": time.time(),
             })
             for key in ("failed_index", "failed_action", "failed_path",
-                        "error"):
+                        "error", "final_variables", "browser_state"):
                 self.data.pop(key, None)
             return self._write_locked()
 
@@ -463,8 +483,31 @@ class RunJournal:
                 "updated_at": time.time(),
             })
             for key in ("failed_index", "failed_action", "failed_path",
-                        "error"):
+                        "error", "final_variables", "browser_state"):
                 self.data.pop(key, None)
+            return self._write_locked()
+
+    def record_final_state(self, variables, browser_state=None, status=None):
+        """Store redacted, bounded end-of-run copies for the AI and journal UI.
+
+        These are observability snapshots, separate from the exact recovery
+        ``variables``/``pre_snapshot`` fields used to resume a crashed run.
+        """
+        with self._lock:
+            snapshot = bounded_variables(variables)
+            resolved_status = str(status or self.data.get("status") or "")
+            snapshot.update({
+                "captured_at": time.time(),
+                "status": resolved_status,
+            })
+            if status:
+                self.data["status"] = resolved_status
+            self.data["final_variables"] = snapshot
+            if isinstance(browser_state, dict):
+                self.data["browser_state"] = browser_state
+            elif browser_state is None:
+                self.data.pop("browser_state", None)
+            self.data["updated_at"] = time.time()
             return self._write_locked()
 
     def finish(self, status="success"):

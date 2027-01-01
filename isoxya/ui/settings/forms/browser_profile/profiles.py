@@ -3,6 +3,7 @@
 
 
 import gi
+from isoxya.i18n import _
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -69,6 +70,14 @@ class BrowserProfileProfilesMixin:
     def on_browser_selection_changed(self):
         self.populate_profile_list()
 
+    @staticmethod
+    def _profile_display_name(name):
+        """Localized dropdown label for a built-in profile name."""
+        from isoxya.browser import profiles as browser_profiles
+        if name == browser_profiles.DEFAULT_PROFILE:
+            return _("Default")
+        return name
+
     def populate_profile_list(self):
         """Fill the profile selector from the profile choices.
 
@@ -94,6 +103,9 @@ class BrowserProfileProfilesMixin:
         # widget GTK is still activating.
         model_changed = getattr(self, "_profile_names", None) != all_names
         self._profile_names = all_names
+        display_names = [
+            self._profile_display_name(name) for name in all_names
+        ]
         curr = (self.config_dict.get("builtin_profile")
                 if token == browser_profiles.BUILTIN_TOKEN
                 else self.config_dict.get("profile")) \
@@ -101,13 +113,14 @@ class BrowserProfileProfilesMixin:
         self._ignore_profile_select = True
         try:
             if model_changed:
-                self.profile_dropdown.set_model(Gtk.StringList.new(all_names))
+                self.profile_dropdown.set_model(
+                    Gtk.StringList.new(display_names))
             try:
                 self.profile_dropdown.set_tooltip_text(
-                    "Built-in browser profiles. Each profile keeps separate "
+                    _("Built-in browser profiles. Each profile keeps separate "
                     "cookies and site data. Incognito is temporary and is "
-                    "never saved:\n"
-                    + browser_profiles.library_root())
+                    "never saved:\n{path}").format(
+                        path=browser_profiles.library_root()))
             except Exception:
                 pass
             if curr in names:
@@ -158,13 +171,16 @@ class BrowserProfileProfilesMixin:
             names.insert(index, browser_profiles.DEFAULT_PROFILE)
         model_changed = getattr(self, "_subflow_profile_names", None) != names
         self._subflow_profile_names = names
+        display_names = [
+            self._profile_display_name(name) for name in names
+        ]
         current = str(getattr(self, "subflow_tab_profile", "") or
                       browser_profiles.DEFAULT_PROFILE)
         was_loading = getattr(self, "_loading", False)
         self._loading = True
         try:
             if model_changed:
-                row.set_model(Gtk.StringList.new(names))
+                row.set_model(Gtk.StringList.new(display_names))
             if current in names:
                 row.set_selected(names.index(current))
             elif browser_profiles.DEFAULT_PROFILE in names:
@@ -233,18 +249,19 @@ class BrowserProfileProfilesMixin:
             self.populate_profile_list()
             if record["token"] == token:
                 self._select_profile_and_apply(record["name"])
-                _toast(self, "Imported profile '%s'" % record["name"])
+                _toast(self, _("Imported profile '{name}'").format(name=record["name"]))
             else:
-                _toast(self, "Imported '%s' for %s"
-                       % (record["name"], browser_profiles.token_to_label(record["token"])))
+                _toast(self, _("Imported '{name}' for {browser}").format(
+                    name=record["name"],
+                    browser=browser_profiles.token_to_label(record["token"])))
 
-        _run_bg(work, done, lambda exc: self._show_profile_error("Import Failed", str(exc)))
+        _run_bg(work, done, lambda exc: self._show_profile_error(_("Import Failed"), str(exc)))
 
     def _show_profile_error(self, heading, body):
         report_status_error(self, body, heading=heading)
         dialog = Adw.MessageDialog(
             transient_for=self, heading=heading, body=body)
-        dialog.add_response("ok", "OK")
+        dialog.add_response("ok", _("OK"))
         dialog.set_default_response("ok")
         dialog.set_close_response("ok")
         dialog.present()
@@ -262,8 +279,10 @@ class BrowserProfileProfilesMixin:
         if not (0 <= idx < len(names)) or names[idx] not in self.SENTINEL_ITEMS:
             return
         item = names[idx]
+        from isoxya.browser import profiles as browser_profiles
         self.select_profile_by_name(
-            self.config_dict.get("builtin_profile") or "Default")
+            self.config_dict.get("builtin_profile")
+            or browser_profiles.DEFAULT_PROFILE)
         if item == self.NEW_PROFILE_ITEM:
             self.prompt_new_builtin_profile()
         elif item == self.IMPORT_FILE_ITEM:
@@ -274,16 +293,16 @@ class BrowserProfileProfilesMixin:
         from isoxya.browser import profiles as browser_profiles
         dialog = Adw.MessageDialog(
             transient_for=self,
-            heading="New Browser Profile",
-            body="Cookies, logins and site data of a profile are kept on disk "
-                 "and picked up again the next time Isoxya starts.",
+            heading=_("New Browser Profile"),
+            body=_("Cookies, logins and site data of a profile are kept on disk "
+                 "and picked up again the next time Isoxya starts."),
         )
         entry = Gtk.Entry()
-        entry.set_placeholder_text("Profile name, e.g. Seller Account")
+        entry.set_placeholder_text(_("Profile name, e.g. Seller Account"))
         entry.set_margin_top(8)
         dialog.set_extra_child(entry)
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("create", "Create")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("create", _("Create"))
         dialog.set_response_appearance("create", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response("create")
         dialog.set_close_response("cancel")
@@ -295,7 +314,7 @@ class BrowserProfileProfilesMixin:
                     created = browser_profiles.create_profile(entry.get_text())
                 except ValueError as exc:
                     self._show_profile_error(
-                        "Could Not Create Profile", str(exc))
+                        _("Could Not Create Profile"), str(exc))
                     return
             self.populate_profile_list()
             target = created or (self.config_dict.get("builtin_profile")

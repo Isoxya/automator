@@ -7,6 +7,7 @@ from gi.repository import Gtk, Adw
 
 from isoxya.secrets import redact_text, redact_value
 from isoxya.ui.a11y import describe_icon_controls
+from isoxya.i18n import _, ngettext
 
 
 # Tools whose call is a note for the user rather than an implementation
@@ -294,12 +295,12 @@ class AIToolsMixin:
             selectable=True)
         detail_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         detail_box.add_css_class("ai-tool-section")
-        detail_box.append(self._ai_tool_section_title("Request"))
+        detail_box.append(self._ai_tool_section_title(_("Request")))
         detail_box.append(detail)
         detail_box.set_visible(bool(detail_text.strip()))
         details.append(detail_box)
 
-        result_title = Gtk.Label(label="Result")
+        result_title = Gtk.Label(label=_("Result"))
         result_title.set_xalign(0.0)
         result_title.add_css_class("ai-tool-section-title")
         result = self._ai_tool_label(
@@ -421,7 +422,7 @@ class AIToolsMixin:
         card.append(warning)
 
         result_title = Gtk.Label(
-            label="Answer" if name == "ask_user" else "Result")
+            label=_("Answer") if name == "ask_user" else _("Result"))
         result_title.set_xalign(0.0)
         result_title.add_css_class("ai-tool-section-title")
         result = self._ai_tool_label(
@@ -501,27 +502,27 @@ class AIToolsMixin:
         elif kind == "thought":
             card.add_css_class("ai-tool-thought")
         else:
-            deny = Gtk.Button(label="Deny")
+            deny = Gtk.Button(label=_("Deny"))
             deny.add_css_class("flat")
-            deny.set_tooltip_text("Do not run this tool call")
+            deny.set_tooltip_text(_("Do not run this tool call"))
             deny.connect(
                 "clicked", lambda *_: self._ai_choose_approval(message, "deny"))
-            allow = Gtk.Button(label="Allow once")
+            allow = Gtk.Button(label=_("Allow once"))
             allow.add_css_class("suggested-action")
-            allow.set_tooltip_text("Run this tool call once")
+            allow.set_tooltip_text(_("Run this tool call once"))
             allow.connect(
                 "clicked", lambda *_: self._ai_choose_approval(message, "allow"))
-            always = Gtk.Button(label="Always allow this command")
+            always = Gtk.Button(label=_("Always allow this command"))
             always.add_css_class("flat")
             if str(message.get("kind") or "") in ("run", "do"):
-                always.set_label("Always allow these runs")
+                always.set_label(_("Always allow these runs"))
                 always.set_tooltip_text(
-                    "Always allow runs of this scope in this conversation. "
-                    "This is not saved with the project.")
+                    _("Always allow runs of this scope in this conversation. "
+                    "This is not saved with the project."))
             else:
                 always.set_tooltip_text(
-                    "Always allow this command or browser action in this "
-                    "conversation. This is not saved with the project.")
+                    _("Always allow this command or browser action in this "
+                    "conversation. This is not saved with the project."))
             always.connect(
                 "clicked", lambda *_: self._ai_choose_approval(message, "always"))
             actions.append(deny)
@@ -546,7 +547,7 @@ class AIToolsMixin:
 
         if choices:
             hint = Gtk.Label(
-                label="Choose one, or type your own answer:")
+                label=_("Choose one, or type your own answer:"))
             hint.set_xalign(0.0)
             hint.set_wrap(True)
             hint.set_wrap_mode(Gtk.WrapMode.WORD)
@@ -572,8 +573,8 @@ class AIToolsMixin:
         entry = Gtk.Entry()
         entry.set_hexpand(True)
         entry.set_placeholder_text(
-            "Or type your own answer…" if choices else "Type your answer…")
-        answer = Gtk.Button(label="Answer")
+            _("Or type your own answer…") if choices else _("Type your answer…"))
+        answer = Gtk.Button(label=_("Answer"))
         answer.add_css_class("suggested-action")
         answer.set_sensitive(False)
 
@@ -592,10 +593,10 @@ class AIToolsMixin:
         row.append(answer)
         box.append(row)
 
-        cancel = Gtk.Button(label="Stop")
+        cancel = Gtk.Button(label=_("Stop"))
         cancel.add_css_class("flat")
         cancel.set_tooltip_text(
-            "Stop the AI without answering. It will not guess.")
+            _("Stop the AI without answering. It will not guess."))
         cancel.connect(
             "clicked",
             lambda *_: self._ai_choose_answer(message, None, cancel=True))
@@ -636,7 +637,7 @@ class AIToolsMixin:
         arguments = redact_value(arguments)
         if name == "ask_user":
             return (str(arguments.get("question") or "").strip()
-                    or "Ask the user")
+                    or _("Ask the user"))
         if name == "run_command":
             commands = arguments.get("commands")
             if not isinstance(commands, list):
@@ -644,14 +645,14 @@ class AIToolsMixin:
                 commands = raw_command if isinstance(raw_command, list) else None
             if isinstance(commands, list) and commands:
                 count = len(commands)
-                return f"Run {count} command" + ("s" if count != 1 else "")
+                return ngettext("Run {count} command", "Run {count} commands", count).format(count=count)
             command = str(arguments.get("command") or "").strip()
-            return command or "Run a command"
+            return command or _("Run a command")
         if name == "project":
             op = str(arguments.get("op") or "overview").strip().lower()
             query = str(arguments.get("query") or "").strip()
-            return f"Search project for {query}" if op == "search" else (
-                "Project overview")
+            return _('Search project for {query}').format(query=(query)) if op == "search" else (
+                _("Project overview"))
         if name == "inspect":
             kind = str(arguments.get("kind") or "entry").strip().lower()
             reference = (
@@ -661,23 +662,23 @@ class AIToolsMixin:
         if name == "help":
             command_id = str(arguments.get("id") or "").strip()
             action_ref = str(arguments.get("action") or "").strip()
-            summary = f"Command help {command_id}" if command_id else (
-                "Command help")
+            summary = _('Command help {command_id}').format(command_id=(command_id)) if command_id else (
+                _("Command help"))
             if action_ref:
                 summary += f" for {action_ref}"
             return summary
         if name == "run_log":
-            return "Run log"
+            return _("Run log")
         if name == "browser_read":
             op = str(arguments.get("op") or "dom").strip().lower()
-            return f"Read browser {op}"
+            return _('Read browser {op}').format(op=(op))
         return name
 
     @classmethod
     def _ai_tool_status_text(cls, status):
         status = str(status or "").strip().lower()
         return cls.AI_TOOL_STATUS.get(
-            status, status.replace("_", " ").title() or "Tool")
+            status, status.replace("_", " ").title() or _("Tool"))
 
     @classmethod
     def _ai_style_tool_status(cls, label, status):

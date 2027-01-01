@@ -8,47 +8,48 @@ from isoxya.actions.constants import (
     DRAG_LOCATOR_STRATEGIES,
 )
 from isoxya.actions.registry import action
+from isoxya.i18n import N_
 
 SPEC = ActionSpec(
         "Drag_and_Drop_Element", "Browser - Page Interactions",
-        "Drag the source element onto the target element with a mouse drag. "
-        "Both elements must be present before the drag starts.",
+        N_("Drag the source element onto the target element with a mouse drag. "
+        "Both elements must be present before the drag starts."),
         (
-            Param("source_strategy", "Source Selection Method", ParamType.SELECT,
+            Param("source_strategy", N_("Source Selection Method"), ParamType.SELECT,
                   options=DRAG_LOCATOR_STRATEGIES, default="XPath",
                   project_default="default_selector",
-                  help="How Source Locator Value is read: XPath, CSS Selector, "
+                  help=N_("How Source Locator Value is read: XPath, CSS Selector, "
                        "Shadow CSS, Shadow Text, ID, Class Name, Name, or Tag "
                        "Name. Shadow strategies search open shadow roots. Link "
-                       "text is not offered for drag sources or targets."),
-            Param("source_value", "Source Locator Value", ParamType.TEXT,
+                       "text is not offered for drag sources or targets.")),
+            Param("source_value", N_("Source Locator Value"), ParamType.TEXT,
                   locator=True,
                   placeholder="//div[@id='card']  |  .card  |  @selector",
-                  help="Selector text for the source element, or an @variable "
+                  help=N_("Selector text for the source element, or an @variable "
                        "holding it. Do not add xpath= or css=; the method "
-                       "already says which kind it is. Match exactly one element."),
-            Param("target_strategy", "Target Selection Method", ParamType.SELECT,
+                       "already says which kind it is. Match exactly one element.")),
+            Param("target_strategy", N_("Target Selection Method"), ParamType.SELECT,
                   options=DRAG_LOCATOR_STRATEGIES, default="XPath",
                   project_default="default_selector",
-                  help="How Target Locator Value is read: XPath, CSS Selector, "
+                  help=N_("How Target Locator Value is read: XPath, CSS Selector, "
                        "Shadow CSS, Shadow Text, ID, Class Name, Name, or Tag "
                        "Name. Shadow strategies search open shadow roots. Link "
-                       "text is not offered for drag sources or targets."),
-            Param("target_value", "Target Locator Value", ParamType.TEXT,
+                       "text is not offered for drag sources or targets.")),
+            Param("target_value", N_("Target Locator Value"), ParamType.TEXT,
                   locator=True,
                   placeholder="//div[@id='drop-zone']  |  .drop-zone  |  @selector",
-                  help="Selector text for the target element, or an @variable "
+                  help=N_("Selector text for the target element, or an @variable "
                        "holding it. Do not add xpath= or css=; the method "
-                       "already says which kind it is. Match exactly one element."),
+                       "already says which kind it is. Match exactly one element.")),
         ),
-        catalog_summary="Drag one element onto another",
-        notes="Waits up to the project wait timeout for both elements to be "
+        catalog_summary=N_("Drag one element onto another"),
+        notes=N_("Waits up to the project wait timeout for both elements to be "
               "present; hidden elements may still be found but the drag can "
               "fail. It uses a mouse drag, so HTML5 pages that require native "
               "dragstart/dragover data transfer may not respond; use "
               "Execute_JavaScript in that case. Scroll_to_Element first when "
               "either element is off-screen, and verify the result with a wait "
-              "or extraction action. No result is stored.",
+              "or extraction action. No result is stored."),
     )
 
 from isoxya.actions.runtime.browser import (

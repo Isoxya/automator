@@ -23,6 +23,29 @@ WINDOW_CSS_CORE = """
             .boxed-list.project-list > row:active {
                 background-color: alpha(@accent_color, 0.16);
             }
+            .boxed-list.project-list > row.project-card-row {
+                padding: 0;
+            }
+            .project-card-journal,
+            .project-card-browser {
+                background-color: alpha(currentColor, 0.04);
+                border-top: 1px solid alpha(currentColor, 0.10);
+            }
+            .project-card-journal {
+                padding-bottom: 4px;
+            }
+            .project-card-inline-rows {
+                margin-bottom: 4px;
+            }
+            .project-card-journal-scroll {
+                background: transparent;
+            }
+            .project-card-browser-frame {
+                margin: 0 12px 6px 12px;
+                border: 1px solid alpha(currentColor, 0.14);
+                border-radius: 8px;
+                background-color: alpha(currentColor, 0.06);
+            }
 
             /* The Settings sidebar is a real navigation list, so it keeps the
                platform hover/selection treatment; the flat rule above must not

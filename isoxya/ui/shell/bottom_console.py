@@ -2,6 +2,7 @@
 """Shared widgets for the bottom consoles and their compact log rows."""
 
 from gi.repository import GLib, Gtk, Pango
+from isoxya.i18n import _
 
 
 class BottomConsoleRow(Gtk.ListBoxRow):
@@ -17,7 +18,7 @@ class BottomConsoleRow(Gtk.ListBoxRow):
         box.add_css_class("command-history-content")
 
         top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        stamp = Gtk.Label(label=f"[{entry.get('time') or '--:--:--'}]")
+        stamp = Gtk.Label(label=_('[{value}]').format(value=(entry.get('time') or '--:--:--')))
         stamp.set_valign(Gtk.Align.START)
         stamp.add_css_class("command-history-time")
         top.append(stamp)
@@ -34,7 +35,7 @@ class BottomConsoleRow(Gtk.ListBoxRow):
 
         message = str(entry.get("message") or "")
         if message:
-            note = Gtk.Label(label=f"→ {message}")
+            note = Gtk.Label(label=_('→ {message}').format(message=(message)))
             note.set_xalign(0)
             note.set_ellipsize(Pango.EllipsizeMode.END)
             note.add_css_class("command-history-message")

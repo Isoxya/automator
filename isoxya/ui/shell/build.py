@@ -10,6 +10,7 @@ from gi.repository import Gtk, Adw, GLib, Gio
 
 from isoxya.app.application_state import ApplicationState
 from isoxya.browser.session_state import empty_browser_session
+from isoxya.i18n import _
 from isoxya.settings.defaults import (
     DEFAULT_PROJECT_CONFIG, DEFAULT_VARIABLES,
 )
@@ -90,7 +91,7 @@ class WindowBuildMixin:
         self.loading_spinner = Gtk.Spinner()
         self.loading_spinner.set_size_request(36, 36)
         loading_box.append(self.loading_spinner)
-        self.loading_label = Gtk.Label(label="Opening project…")
+        self.loading_label = Gtk.Label(label=_("Opening project…"))
         loading_box.append(self.loading_label)
         self.loading_layer.append(loading_box)
         self.loading_layer.set_visible(False)
@@ -192,7 +193,7 @@ class WindowBuildMixin:
 
         self.var_sidebar_toggle_btn = Gtk.Button(icon_name=Icon.SIDEBAR)
         self.var_sidebar_toggle_btn.set_tooltip_text(
-            "Show or Hide the Project Library")
+            _("Show or Hide the Project Library"))
         self.var_sidebar_toggle_btn.connect("clicked", self.on_toggle_var_sidebar)
         self.header_bar.pack_start(self.var_sidebar_toggle_btn)
 
@@ -206,7 +207,7 @@ class WindowBuildMixin:
         # lives in Configure; this button stays off-screen but keeps the
         # state/icon bookkeeping (and the lock flow) in one place.
         self.lock_btn = Gtk.Button(icon_name=Icon.UNLOCKED)
-        self.lock_btn.set_tooltip_text("Lock Editing on This Project")
+        self.lock_btn.set_tooltip_text(_("Lock Editing on This Project"))
         self.lock_btn.connect("clicked", self.on_toggle_project_lock_clicked)
         self.lock_btn.set_visible(False)
 
@@ -214,13 +215,13 @@ class WindowBuildMixin:
         # window.  The actions below stay registered so shortcuts and tests
         # can still drive them, they just no longer hang off a hamburger menu.
         self.projects_btn = Gtk.Button(icon_name=Icon.PROJECTS)
-        self.projects_btn.set_tooltip_text("Project Manager")
+        self.projects_btn.set_tooltip_text(_("Project Manager"))
         self.projects_btn.add_css_class("flat")
         self.projects_btn.connect(
             "clicked", lambda b: self.open_project_manager_window())
 
         self.settings_btn = Gtk.Button(icon_name=Icon.APP_SETTINGS)
-        self.settings_btn.set_tooltip_text("Settings")
+        self.settings_btn.set_tooltip_text(_("Settings"))
         self.settings_btn.add_css_class("flat")
         self.settings_btn.connect("clicked", lambda b: self.open_settings_window())
         self.header_bar.pack_start(self.settings_btn)
@@ -228,7 +229,7 @@ class WindowBuildMixin:
 
         # The command palette: a field to write in, over the window.
         self.search_btn = Gtk.Button(icon_name=Icon.SEARCH)
-        self.search_btn.set_tooltip_text("Search Commands")
+        self.search_btn.set_tooltip_text(_("Search Commands"))
         self.search_btn.add_css_class("flat")
         self.search_btn.connect("clicked", lambda b: self.toggle_command_palette())
 
@@ -271,7 +272,8 @@ class WindowBuildMixin:
         self.add_action(action_settings)
 
         self.browser_sidebar_toggle_btn = Gtk.Button(icon_name=Icon.BROWSER)
-        self.browser_sidebar_toggle_btn.set_tooltip_text("Show or Hide the Embedded Browser Sidebar")
+        self.browser_sidebar_toggle_btn.set_tooltip_text(
+            _("Show or Hide the Embedded Browser Sidebar"))
         self.browser_sidebar_toggle_btn.connect("clicked", self.on_toggle_browser_sidebar)
         self.header_bar.pack_end(self.browser_sidebar_toggle_btn)
 
@@ -300,14 +302,15 @@ class WindowBuildMixin:
         GLib.idle_add(show_view_tutorial, self, view)
 
     def _build_window_content(self):
-        self.center_add_btn = Gtk.Button(label="Add Action")
-        self.center_add_btn.set_tooltip_text("Add Action")
+        self.center_add_btn = Gtk.Button(label=_("Add Action"))
+        self.center_add_btn.set_tooltip_text(_("Add Action"))
         self.center_add_btn.add_css_class("suggested-action")
         self.center_add_btn.add_css_class("large-pill-btn")
         self.center_add_btn.connect("clicked", self.on_open_add_dialog)
 
-        self.center_projects_btn = Gtk.Button(label="Manage Projects")
-        self.center_projects_btn.set_tooltip_text("Manage & Switch Projects")
+        self.center_projects_btn = Gtk.Button(label=_("Manage Projects"))
+        self.center_projects_btn.set_tooltip_text(
+            _("Manage & Switch Projects"))
         self.center_projects_btn.add_css_class("pill")
         self.center_projects_btn.add_css_class("large-pill-btn")
         self.center_projects_btn.connect("clicked", self.on_projects_clicked)
@@ -336,7 +339,7 @@ class WindowBuildMixin:
         self.list_box.set_margin_end(8)
 
         self.list_add_btn = Gtk.Button(icon_name=Icon.ADD)
-        self.list_add_btn.set_tooltip_text("Add Action")
+        self.list_add_btn.set_tooltip_text(_("Add Action"))
         self.list_add_btn.add_css_class("suggested-action")
         self.list_add_btn.add_css_class("large-pill-btn")
         self.list_add_btn.set_halign(Gtk.Align.CENTER)
@@ -350,8 +353,8 @@ class WindowBuildMixin:
 
         self.status_page = Adw.StatusPage(
             icon_name=Icon.ACTIONS,
-            title="No Actions Yet",
-            description="Click below to start building your automation."
+            title=_("No Actions Yet"),
+            description=_("Click below to start building your automation."),
         )
 
         status_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
@@ -388,8 +391,8 @@ class WindowBuildMixin:
         self.journal_action_rows = {}
         self.journal_status_rows = []
         journal = build_bottom_console(
-            title="Run Journal",
-            empty_status="No run yet",
+            title=_("Run Journal"),
+            empty_status=_("No run yet"),
             panel_class="journal-panel",
             title_class="journal-title",
             status_class="journal-status",
@@ -409,8 +412,8 @@ class WindowBuildMixin:
         # same code: identical panel chrome, boxed list, rows, spacing and
         # revealer, so they read as two instances of one console widget.
         history = build_bottom_console(
-            title="Command History",
-            empty_status="No commands yet",
+            title=_("Command History"),
+            empty_status=_("No commands yet"),
             panel_class="command-history-panel",
             title_class="command-history-title",
             status_class="command-history-status",
@@ -426,8 +429,8 @@ class WindowBuildMixin:
         self.command_history_revealer = history.revealer
 
         browser_log = build_bottom_console(
-            title="Browser Log",
-            empty_status="No browser activity",
+            title=_("Browser Log"),
+            empty_status=_("No browser activity"),
             panel_class="browser-log-panel",
             title_class="browser-log-title",
             status_class="browser-log-status",
@@ -459,16 +462,16 @@ class WindowBuildMixin:
         self._configure_page = None
         self._configure_dialog = None
         self.center_view_stack.add_titled(
-            self.configure_view, "configure", "Configure")
+            self.configure_view, "configure", _("Configure"))
         self.center_view_stack.add_titled(
-            self.actions_view, "actions", "Edit")
+            self.actions_view, "actions", _("Edit"))
         # The project as cards and wires; it follows every change to the
         # action list and only draws while it is on screen.
         self.graph_view = GraphView(self)
         self.center_view_stack.add_titled(
-            self.graph_view, "graph", "Graph")
+            self.graph_view, "graph", _("Graph"))
         self.center_view_stack.add_titled(
-            self._build_ai_view(), "ai", "Prompt")
+            self._build_ai_view(), "ai", _("Prompt"))
         self.center_view_stack.set_visible_child_name("actions")
         self.center_view_stack.connect(
             "notify::visible-child", self._on_center_view_changed)
@@ -482,26 +485,26 @@ class WindowBuildMixin:
         self.center_view_label_revealers = {}
         self.view_configure_btn = self._build_view_switcher_button(
             icon_name=Icon.SETTINGS,
-            label="Configure",
-            tooltip="Configure this project",
+            label=_("Configure"),
+            tooltip=_("Configure this project"),
             view="configure",
         )
         self.view_edit_btn = self._build_view_switcher_button(
             icon_name=Icon.ACTIONS,
-            label="Edit",
-            tooltip="Edit actions",
+            label=_("Edit"),
+            tooltip=_("Edit actions"),
             view="actions",
         )
         self.view_graph_btn = self._build_view_switcher_button(
             icon_name=Icon.GRAPH,
-            label="Graph",
-            tooltip="Arrange and connect actions",
+            label=_("Graph"),
+            tooltip=_("Arrange and connect actions"),
             view="graph",
         )
         self.view_prompt_btn = self._build_view_switcher_button(
             icon_name=Icon.AI,
-            label="Prompt",
-            tooltip="Prompt the AI",
+            label=_("Prompt"),
+            tooltip=_("Prompt the AI"),
             view="ai",
         )
         self.view_edit_btn.set_group(self.view_prompt_btn)
@@ -610,8 +613,9 @@ class WindowBuildMixin:
             project_locked=win.edits_locked(),
             on_lock_toggle=lambda button: win.on_toggle_project_lock_clicked(
                 button, use_command=True),
-            title=(f"Configure — Subflow: {proj_name}" if is_subflow
-                   else f"Configure — {proj_name}"),
+            title=(_("Configure — Subflow: {project}").format(project=proj_name)
+                   if is_subflow
+                   else _("Configure — {project}").format(project=proj_name)),
             is_subflow=is_subflow,
             subflow_variables=copy.deepcopy(win.variables),
             subflow_inputs=copy.deepcopy(

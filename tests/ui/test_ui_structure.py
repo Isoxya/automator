@@ -105,7 +105,7 @@ class WindowStructureTest(unittest.TestCase):
         # to edit mode stay visible in the status bar and the play button.
         self.assertNotIn("Adw.Toast.new(message)", sources["runner"])
         self.assertIn(
-            'heading="Execution Failed", run_failure=True',
+            'heading=_("Execution Failed"), run_failure=True',
             sources["runner"])
 
     def test_application_reset_runs_in_the_background(self):
@@ -229,7 +229,7 @@ class WindowStructureTest(unittest.TestCase):
         cards = (root / "run_cards.py").read_text(encoding="utf-8")
         self.assertIn("ProjectRunCardsMixin", manager)
         self.assertIn(
-            'self._base_title = "Isoxya" if standalone else "Manage Projects"',
+            'self._base_title = "Isoxya" if standalone else _("Manage Projects")',
             manager)
         self.assertIn("self._build_project_content()", manager)
         self.assertIn("self.manager_body.append(self.build_bottom_bar())",
@@ -329,7 +329,7 @@ class WindowStructureTest(unittest.TestCase):
         self.assertIn("active_browser_tool", recorder)
         self.assertIn("BROWSER_TOOLS", recorder)
         self.assertIn("def _set_active_browser_tool", recorder)
-        self.assertIn('force_fixed("coordinate picking")', recorder)
+        self.assertIn('force_fixed(_("coordinate picking"))', recorder)
         self.assertNotIn("coordinate_picker_banner_revealer", recorder)
         self.assertIn("_set_coordinate_picker_overlay_active", recorder)
         self.assertIn("_update_coordinate_picker_overlay_point", recorder)
@@ -412,8 +412,8 @@ class WindowStructureTest(unittest.TestCase):
         self.assertIn("parse_hidden_element_list_payload", recorder)
         self.assertIn("window.__isoxyaCollectHidden", recorder)
         self.assertIn("window.__isoxyaRestoreHidden", recorder)
-        self.assertIn('label="Hidden Elements"', recorder)
-        self.assertIn('label="No hidden elements"', recorder)
+        self.assertIn('label=_("Hidden Elements")', recorder)
+        self.assertIn('label=_("No hidden elements")', recorder)
         self.assertIn("Icon.SHOW", recorder)
         self.assertIn("hide_element=hide_element", recorder)
         self.assertIn("hideHandler", tabs)
@@ -436,7 +436,7 @@ class WindowStructureTest(unittest.TestCase):
         self.assertIn("_pick_recorder_mode", recorder)
         self.assertIn('preferences["recorder_mode"] = mode', recorder)
         self.assertIn("_force_fixed_browser_viewport", recorder)
-        self.assertIn('force_fixed("coordinate recording")', recorder)
+        self.assertIn('force_fixed(_("coordinate recording"))', recorder)
 
     def test_coordinate_mode_locks_the_panel_viewport(self):
         recorder = (REPO_ROOT / "isoxya" / "ui" / "browser" /
@@ -457,8 +457,8 @@ class WindowStructureTest(unittest.TestCase):
     def test_recorder_settings_offer_the_visibility_actions(self):
         page = (REPO_ROOT / "isoxya" / "ui" / "settings" / "pages" /
                 "recorder.py").read_text(encoding="utf-8")
-        self.assertIn('("Hide_Element", "Hide element")', page)
-        self.assertIn('("Show_Element", "Show element")', page)
+        self.assertIn('("Hide_Element", _("Hide element"))', page)
+        self.assertIn('("Show_Element", _("Show element"))', page)
 
     def test_recorder_settings_offer_the_hard_actions(self):
         page = (REPO_ROOT / "isoxya" / "ui" / "settings" / "pages" /
@@ -475,11 +475,12 @@ class WindowStructureTest(unittest.TestCase):
         self.assertIn("viewport_warning_actions(", runner)
         self.assertIn("present_viewport_warning(", runner)
         self.assertIn("BROWSER_HARD_ACTIONS_GROUP", warning)
-        self.assertIn('heading="Use the Fixed Browser Viewport?"', warning)
-        self.assertIn('dialog.add_response("run", "Run Anyway")', warning)
+        self.assertIn('heading=_("Use the Fixed Browser Viewport?")', warning)
+        self.assertIn('dialog.add_response("run", _("Run Anyway"))', warning)
         self.assertIn(
-            'dialog.add_response("fixed", "Use 1024 × 720 and Run")', warning)
-        self.assertIn('force_fixed("hard browser actions")', warning)
+            'dialog.add_response("fixed", _("Use 1024 × 720 and Run"))',
+            warning)
+        self.assertIn('force_fixed(_("hard browser actions"))', warning)
 
     def test_coordinate_recorder_writes_hard_actions(self):
         recorder = (REPO_ROOT / "isoxya" / "ui" / "browser" /
@@ -580,7 +581,7 @@ class WindowStructureTest(unittest.TestCase):
         manager = (REPO_ROOT / "isoxya" / "ui" / "browser" /
                    "profile_manager.py").read_text(encoding="utf-8")
         self.assertIn("self.btn_create_profile", manager)
-        self.assertIn('label="Create New Profile"', manager)
+        self.assertIn('label=_("Create New Profile")', manager)
         self.assertIn("on_create_profile_clicked", manager)
         self.assertIn("browser_profiles.create_profile(cleaned)", manager)
         self.assertIn("import_bar.append(self.btn_create_profile)", manager)
@@ -708,7 +709,7 @@ class WindowStructureTest(unittest.TestCase):
                  ).read_text(encoding="utf-8")
         styles = (REPO_ROOT / "isoxya" / "ui" / "shell" /
                   "style_panels.py").read_text(encoding="utf-8")
-        self.assertIn('title="Browser Log"', build)
+        self.assertIn('title=_("Browser Log")', build)
         self.assertIn("build_bottom_console(", build)
         self.assertIn("self.browser_log_revealer", build)
         self.assertIn("main_content_box.append(self.browser_log_revealer)",
@@ -740,8 +741,8 @@ class WindowStructureTest(unittest.TestCase):
                    ).read_text(encoding="utf-8")
         style = (REPO_ROOT / "isoxya" / "ui" / "shell" /
                  "style_panels.py").read_text(encoding="utf-8")
-        self.assertIn('title="Command History"', build)
-        self.assertIn('empty_status="No commands yet"', build)
+        self.assertIn('title=_("Command History")', build)
+        self.assertIn('empty_status=_("No commands yet")', build)
         self.assertIn("build_bottom_console(", build)
         self.assertIn("self.command_history_title_label", build)
         self.assertIn("self.command_history_status_label", build)
@@ -799,7 +800,8 @@ class WindowStructureTest(unittest.TestCase):
             '("command_status_label", "command_status_marquee")', status_bar)
         self.assertIn("def _status_bar_clicked(host, x, y, display=None):",
                       status_bar)
-        self.assertIn('Adw.Toast.new("Copied status to clipboard")', status_bar)
+        self.assertIn(
+            'Adw.Toast.new(_("Copied status to clipboard"))', status_bar)
 
     def test_configure_page_separates_identity_browser_and_run_behavior(self):
         layout = (REPO_ROOT / "isoxya" / "ui" / "settings" / "forms" /
@@ -812,8 +814,8 @@ class WindowStructureTest(unittest.TestCase):
                       "Run Behavior", "When a Run Fails",
                       "When a Run Succeeds", "Notifications"):
             self.assertIn(f'"{title}"', layout)
-        self.assertIn('set_title("Automatic Runs")', automatic)
-        self.assertIn('set_title("Automatic Runs Are Paused")', automatic)
+        self.assertIn('set_title(_("Automatic Runs"))', automatic)
+        self.assertIn('set_title(_("Automatic Runs Are Paused"))', automatic)
         self.assertIn("InlineTriggerEditor", automatic)
         self.assertNotIn("TriggerEditorDialog", automatic)
         self.assertIn("def flush_pending_trigger_edits", automatic)
