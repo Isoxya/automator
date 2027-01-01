@@ -82,7 +82,7 @@ class CardSourceTest(unittest.TestCase):
         self.assertNotIn("edit_btn", self.manager)
         self.assertNotIn("Icon.EDIT", self.manager)
         self.assertIn("row.set_activatable(True)", self.manager)
-        self.assertIn('"activated"', self.manager)
+        self.assertIn('"project-activated"', self.manager)
         self.assertIn("self.on_edit_project(path)", self.manager)
 
     def test_automatic_runs_can_be_paused_per_machine(self):
@@ -106,6 +106,21 @@ class CardSourceTest(unittest.TestCase):
         self.assertIn("details.set_label(stamp)", self.cards)
         self.assertIn("class_for_outcome(outcome)", self.cards)
         self.assertNotIn("_apply_project_run_badge", self.cards)
+
+    def test_run_journal_and_browser_open_right_of_the_project_list(self):
+        panel = (REPO_ROOT / "isoxya" / "ui" / "projects" /
+                 "run_panel.py").read_text(encoding="utf-8")
+        self.assertIn("self.project_split = Gtk.Box(", self.manager)
+        self.assertIn("orientation=Gtk.Orientation.HORIZONTAL)",
+                      self.manager)
+        self.assertIn("self.project_split.append(left)", self.manager)
+        self.assertIn("self.project_split.append(self._run_panel_widget())",
+                      self.manager)
+        self.assertIn("class RunSidePanel(Gtk.Box):", panel)
+        self.assertIn("project-run-journal", panel)
+        self.assertIn("project-run-browser", panel)
+        self.assertNotIn("_journal_slot", self.cards)
+        self.assertNotIn("project-card-inline", self.cards)
 
 
 @require_gtk
@@ -148,6 +163,7 @@ class CardTest(unittest.TestCase):
         self.registry.subscribe(self.host._on_run_changed)
         self.host._decorate_run_card(self.row, PATH)
         self.widgets = self.row._ws_run
+        self.panel = self.host._run_panel_widget()
 
     def start(self):
         session = self.registry.start(PATH)
@@ -275,7 +291,7 @@ class CardTest(unittest.TestCase):
         self.assertTrue(self.widgets.details.has_css_class("run-success"))
         self.assertFalse(hasattr(self.widgets.details, "get_popover"))
         self.assertFalse(self.has_visible_arrow(self.widgets.details))
-        self.assertFalse(self.widgets.revealer.get_reveal_child())
+        self.assertFalse(self.panel.get_visible())
 
     def test_a_failed_run_leaves_a_red_timestamp_journal(self):
         session = self.start()
@@ -303,7 +319,8 @@ class CardTest(unittest.TestCase):
 
     def test_the_details_list_grows_with_the_run_and_resets(self):
         session = self.start()
-        count = lambda: len(list(self.widgets.timeline))  # noqa: E731
+        self.widgets.details.emit("clicked")
+        count = lambda: len(list(self.panel.timeline))  # noqa: E731
         first = count()
         self.assertGreaterEqual(first, 0)
         session.apply(RunFinished("done", status="success"))
@@ -373,7 +390,7 @@ class CardTest(unittest.TestCase):
         self.assertTrue(details.has_css_class("run-success"))
         self.assertFalse(hasattr(details, "get_popover"))
 
-    def test_the_journal_expands_inside_the_card_not_as_a_popup(self):
+    def test_the_journal_opens_in_the_side_panel_not_the_card(self):
         from gi.repository import Gtk
         from isoxya.ui.projects.run_cards import ProjectCardRow
 
@@ -388,22 +405,27 @@ class CardTest(unittest.TestCase):
             "Gtk.Popover",
             (REPO_ROOT / "isoxya" / "ui" / "projects" /
              "run_cards.py").read_text(encoding="utf-8"))
-        self.assertFalse(self.widgets.revealer.get_reveal_child())
-        self.assertIs(
-            self.widgets.revealer.get_parent(), self.row._journal_slot)
+        self.assertFalse(self.panel.get_visible())
+        self.assertFalse(self.panel.journal_section.get_visible())
+        self.assertIsNot(self.panel.get_parent(), self.row)
+        self.assertNotIn(
+            "journal_section", self.widgets.__dict__)
 
         opened = []
         self.host.on_edit_project = opened.append
         self.widgets.details.emit("clicked")
-        self.assertTrue(self.widgets.revealer.get_reveal_child())
+        self.assertTrue(self.panel.get_visible())
+        self.assertTrue(self.panel.journal_section.get_visible())
+        self.assertEqual(
+            self.panel.title_label.get_text(), "example")
         self.assertEqual(opened, [])
         self.assertIn("Hide the journal", self.widgets.details.get_tooltip_text())
 
         self.widgets.details.emit("clicked")
-        self.assertFalse(self.widgets.revealer.get_reveal_child())
+        self.assertFalse(self.panel.get_visible())
         self.assertEqual(opened, [])
 
-    def test_journal_expansion_survives_rebuilding_the_card(self):
+    def test_journal_open_state_survives_rebuilding_the_card(self):
         from gi.repository import Gtk
         from isoxya.ui.projects.run_cards import ProjectCardRow
 
@@ -414,28 +436,31 @@ class CardTest(unittest.TestCase):
         self.registry._archive(session)
         self.host._on_run_changed(PATH, session)
         self.widgets.details.emit("clicked")
-        self.assertTrue(self.widgets.revealer.get_reveal_child())
+        self.assertTrue(self.panel.get_visible())
 
         row = ProjectCardRow(title="example", subtitle=PATH)
         row._ws_project_path = PATH
         row._ws_play_button = Gtk.Button()
+        self.host.list_box = [row]
         self.host._decorate_run_card(row, PATH)
-        self.assertTrue(row._ws_run.revealer.get_reveal_child())
+        self.assertTrue(row._ws_run.expanded)
+        self.assertTrue(self.panel.get_visible())
+        self.assertTrue(self.panel.journal_section.get_visible())
 
-    def test_dismissing_collapses_and_forgets_the_journal_expansion(self):
+    def test_dismissing_closes_the_side_panel(self):
         session = self.start()
         session.apply(RunFinished("done", status="success"))
         session.teardown()
         self.host._on_run_changed(PATH, session)
         self.widgets.details.emit("clicked")
-        self.assertTrue(self.widgets.revealer.get_reveal_child())
+        self.assertTrue(self.panel.get_visible())
 
         self.registry.dismiss(PATH)
-        self.assertFalse(self.widgets.revealer.get_reveal_child())
-        self.assertNotIn(
-            PATH, getattr(self.host, "_expanded_run_journals", set()))
+        self.assertFalse(self.panel.get_visible())
+        self.assertFalse(self.panel.journal_section.get_visible())
+        self.assertIsNone(self.host._run_panel_path)
 
-    def test_the_inline_journal_matches_the_editor_console(self):
+    def test_the_side_panel_journal_matches_the_editor_console(self):
         from gi.repository import Gtk
         from isoxya.ui.shell.journal_view import (
             JournalActionRow, JournalFinalStateRow, JournalStatusRow,
@@ -455,9 +480,10 @@ class CardTest(unittest.TestCase):
         session.apply(RunFinished("done", status="success"))
         session.teardown()
         self.host._on_run_changed(PATH, session)
+        self.widgets.details.emit("clicked")
 
         self.assertIsInstance(self.widgets.details, Gtk.Button)
-        scrolled = self.widgets.journal_console.scrolled
+        scrolled = self.panel.journal_console.scrolled
         self.assertEqual(scrolled.get_size_request(), (-1, 180))
         self.assertEqual(
             scrolled.get_policy(), (Gtk.PolicyType.NEVER,
@@ -465,10 +491,10 @@ class CardTest(unittest.TestCase):
         content = scrolled.get_child()
         if isinstance(content, Gtk.Viewport):
             content = content.get_child()
-        self.assertIs(content, self.widgets.timeline)
-        self.assertTrue(self.widgets.timeline.has_css_class(
+        self.assertIs(content, self.panel.timeline)
+        self.assertTrue(self.panel.timeline.has_css_class(
             "journal-timeline"))
-        rows = list(self.widgets.timeline)
+        rows = list(self.panel.timeline)
         self.assertIsInstance(rows[0], JournalStatusRow)
         self.assertIsInstance(rows[1], JournalActionRow)
         self.assertEqual(
@@ -479,7 +505,7 @@ class CardTest(unittest.TestCase):
         self.assertIn("Paris", rows[-1].variables_label.get_text())
         self.assertIn("example.com", rows[-1].browser_label.get_text())
 
-    def test_the_browser_peek_is_a_separate_scaled_row(self):
+    def test_the_browser_peek_is_a_scaled_section_beside_the_list(self):
         from gi.repository import Gtk
 
         session = self.start()
@@ -497,26 +523,28 @@ class CardTest(unittest.TestCase):
         self.widgets.browser.emit("clicked")
 
         self.assertTrue(self.widgets.browser_expanded)
-        self.assertTrue(self.widgets.browser_panel.get_visible())
-        self.assertTrue(self.widgets.revealer.get_reveal_child())
+        self.assertTrue(self.panel.browser_panel.get_visible())
+        self.assertTrue(self.panel.get_visible())
+        self.assertTrue(self.panel.journal_section.get_visible())
         self.assertEqual(
-            self.widgets.inline_rows.get_orientation(),
-            Gtk.Orientation.VERTICAL)
+            self.panel.get_orientation(), Gtk.Orientation.VERTICAL)
         self.assertEqual(
-            list(self.widgets.inline_rows),
-            [self.widgets.journal_section, self.widgets.browser_panel])
-        self.assertIs(self.widgets.browser_preview.get_preview(), view)
+            list(self.panel),
+            [self.panel.get_first_child(), self.panel.journal_section,
+             self.panel.browser_panel])
+        self.assertIs(self.panel.browser_preview.get_preview(), view)
         self.assertIsNone(window.get_child())
         self.assertEqual(view.get_size_request(), (800, 600))
         self.assertFalse(view.get_can_target())
         self.assertEqual(
-            self.widgets.browser_preview._height_for_width(400), 300)
+            self.panel.browser_preview._height_for_width(400), 300)
 
         self.widgets.browser.emit("clicked")
         self.assertFalse(self.widgets.browser_expanded)
-        self.assertFalse(self.widgets.browser_panel.get_visible())
-        self.assertTrue(self.widgets.revealer.get_reveal_child())
-        self.assertIsNone(self.widgets.browser_preview.get_preview())
+        self.assertFalse(self.panel.browser_panel.get_visible())
+        self.assertTrue(self.panel.journal_section.get_visible())
+        self.assertTrue(self.panel.get_visible())
+        self.assertIsNone(self.panel.browser_preview.get_preview())
         self.assertIs(window.get_child(), view)
         self.assertEqual(view.get_size_request(), (-1, -1))
         self.assertTrue(view.get_can_target())
@@ -534,9 +562,44 @@ class CardTest(unittest.TestCase):
         self.widgets.browser.emit("clicked")
 
         self.assertTrue(self.widgets.browser_expanded)
-        self.assertTrue(self.widgets.browser_panel.get_visible())
-        self.assertFalse(self.widgets.journal_section.get_visible())
-        self.assertTrue(self.widgets.revealer.get_reveal_child())
+        self.assertTrue(self.panel.browser_panel.get_visible())
+        self.assertFalse(self.panel.journal_section.get_visible())
+        self.assertTrue(self.panel.get_visible())
+
+    def test_switching_projects_moves_the_shared_side_panel(self):
+        from gi.repository import Gtk
+        from isoxya.ui.projects.run_cards import ProjectCardRow
+
+        other_path = "/tmp/other.isy"
+        session = self.start()
+        window = Gtk.Window()
+        view = Gtk.Box()
+        window.set_child(view)
+        session.headless.window = window
+        session.headless.browser_tab_view = view
+        self.host._on_run_changed(PATH, session)
+        self.widgets.browser.emit("clicked")
+        self.assertIs(self.panel.browser_preview.get_preview(), view)
+
+        other = self.registry.start(other_path)
+        other.started_at = 2.0
+        self.registry.tick()
+        row = ProjectCardRow(title="other", subtitle=other_path)
+        row._ws_project_path = other_path
+        row._ws_play_button = Gtk.Button()
+        self.host.list_box.append(row)
+        self.host._decorate_run_card(row, other_path)
+        row._ws_run.details.emit("clicked")
+
+        self.assertEqual(self.host._run_panel_path, other_path)
+        self.assertEqual(self.panel.title_label.get_text(), "other")
+        self.assertTrue(row._ws_run.expanded)
+        self.assertFalse(self.widgets.expanded)
+        self.assertFalse(self.widgets.browser_expanded)
+        self.assertIsNone(self.panel.browser_preview.get_preview())
+        self.assertIs(window.get_child(), view)
+        self.assertTrue(self.panel.journal_section.get_visible())
+        self.assertFalse(self.panel.browser_panel.get_visible())
 
     def test_the_browser_peek_never_borrows_the_editor_browser(self):
         from gi.repository import Gtk
@@ -554,7 +617,7 @@ class CardTest(unittest.TestCase):
         self.host._on_run_changed(PATH, session)
         self.widgets.browser.emit("clicked")
 
-        self.assertIs(self.widgets.browser_preview.get_preview(), view)
+        self.assertIs(self.panel.browser_preview.get_preview(), view)
         self.assertIsNone(window.get_child())
         self.assertIs(editor_window.get_child(), editor_view)
         self.assertIs(editor_view.get_parent(), editor_window)
@@ -584,18 +647,18 @@ class CardTest(unittest.TestCase):
         session.headless.browser_tab_view = view
         self.host._on_run_changed(PATH, session)
         self.widgets.browser.emit("clicked")
-        self.assertIs(self.widgets.browser_preview.get_preview(), view)
+        self.assertIs(self.panel.browser_preview.get_preview(), view)
 
         session.apply(RunFinished("done", status="success"))
         session.teardown()
         self.host._on_run_changed(PATH, session)
 
         self.assertFalse(self.widgets.browser.get_visible())
-        self.assertFalse(self.widgets.browser_panel.get_visible())
+        self.assertFalse(self.panel.browser_panel.get_visible())
+        self.assertFalse(self.panel.get_visible())
         self.assertIs(window.get_child(), view)
-        self.assertIsNone(self.widgets.browser_preview.get_preview())
-        self.assertNotIn(
-            PATH, getattr(self.host, "_expanded_run_browsers", set()))
+        self.assertIsNone(self.panel.browser_preview.get_preview())
+        self.assertIsNone(self.host._run_panel_path)
 
     def test_rebuilding_the_project_list_restores_attached_browsers(self):
         from gi.repository import Gtk
@@ -608,11 +671,11 @@ class CardTest(unittest.TestCase):
         session.headless.browser_tab_view = view
         self.host._on_run_changed(PATH, session)
         self.widgets.browser.emit("clicked")
-        self.assertIs(self.widgets.browser_preview.get_preview(), view)
+        self.assertIs(self.panel.browser_preview.get_preview(), view)
 
         self.host._restore_all_browser_previews()
         self.assertIs(window.get_child(), view)
-        self.assertIsNone(self.widgets.browser_preview.get_preview())
+        self.assertIsNone(self.panel.browser_preview.get_preview())
 
 
 class CloseTest(unittest.TestCase):

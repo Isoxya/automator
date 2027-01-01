@@ -26,21 +26,30 @@ WINDOW_CSS_CORE = """
             .boxed-list.project-list > row.project-card-row {
                 padding: 0;
             }
-            .project-card-journal,
-            .project-card-browser {
-                background-color: alpha(currentColor, 0.04);
-                border-top: 1px solid alpha(currentColor, 0.10);
+            .project-run-side-panel {
+                background-color: alpha(currentColor, 0.03);
+                border-left: 1px solid alpha(currentColor, 0.10);
             }
-            .project-card-journal {
+            .project-run-side-header {
+                padding: 12px 14px 8px 14px;
+                border-bottom: 1px solid alpha(currentColor, 0.10);
+            }
+            .project-run-side-title {
+                font-weight: bold;
+                font-size: 15px;
+            }
+            .project-run-journal,
+            .project-run-browser {
+                background-color: alpha(currentColor, 0.02);
+                border-top: 1px solid alpha(currentColor, 0.08);
+            }
+            .project-run-journal {
                 padding-bottom: 4px;
             }
-            .project-card-inline-rows {
-                margin-bottom: 4px;
+            .project-run-browser {
+                padding-bottom: 8px;
             }
-            .project-card-journal-scroll {
-                background: transparent;
-            }
-            .project-card-browser-frame {
+            .project-run-browser-frame {
                 margin: 0 12px 6px 12px;
                 border: 1px solid alpha(currentColor, 0.14);
                 border-radius: 8px;

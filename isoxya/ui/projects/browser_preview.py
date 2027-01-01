@@ -14,10 +14,10 @@ gi.require_version("Gtk", "4.0")
 
 from gi.repository import Graphene, Gtk
 
-# The preview takes the card's full width.  Its height follows the project's
-# aspect ratio but stays compact enough for a project card.
+# The preview takes the side panel's width.  Its height follows the
+# project's aspect ratio but stays compact enough for the panel.
 PREVIEW_MIN_WIDTH = 240
-PREVIEW_NATURAL_WIDTH = 640
+PREVIEW_NATURAL_WIDTH = 360
 PREVIEW_MIN_HEIGHT = 120
 PREVIEW_MAX_HEIGHT = 360
 

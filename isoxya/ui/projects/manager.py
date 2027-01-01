@@ -199,7 +199,11 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         search_box.set_margin_start(24)
         search_box.set_margin_end(24)
         search_box.set_center_widget(self.project_search_entry)
-        body.append(search_box)
+
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        left.set_hexpand(True)
+        left.set_vexpand(True)
+        left.append(search_box)
 
         page = Adw.PreferencesPage()
         page.set_hexpand(True)
@@ -238,8 +242,16 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
         self.project_stack.add_named(self.project_empty_page, "empty")
         self.project_stack.set_visible_child_name("empty")
         group.add(self.project_stack)
+        left.append(page)
 
-        body.append(page)
+        self.project_split = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL)
+        self.project_split.set_hexpand(True)
+        self.project_split.set_vexpand(True)
+        self.project_split.append(left)
+        self.project_split.append(self._run_panel_widget())
+
+        body.append(self.project_split)
         return body
 
     def on_project_search_changed(self, _entry):
@@ -278,6 +290,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
                     "Create a new project or open an existing project file "
                     "to get started."))
             self.project_stack.set_visible_child_name("empty")
+            self._close_run_panel()
             return
 
         self.project_stack.set_visible_child_name("list")
@@ -294,7 +307,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
             row._ws_project_path = filepath
             row.set_activatable(True)
             row.connect(
-                "activated",
+                "project-activated",
                 lambda _row, path=filepath: self.on_edit_project(path))
             play_btn = self._icon_button(
                 Icon.RUN, _("Run this project"),
@@ -349,6 +362,7 @@ class ProjectsDialog(ProjectRunCardsMixin, Adw.Window):
             self.list_box.append(row)
             # A run that was going before this list was built shows again.
             self._render_card(row, self._registry.get(filepath))
+        self._prune_run_panel()
 
     def _decorate_automation_toggle(self, row, filepath):
         """Add the per-machine automatic-run switch to a card's start."""

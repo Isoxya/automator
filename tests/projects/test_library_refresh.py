@@ -90,8 +90,39 @@ class ManagerRefreshGtkTest(unittest.TestCase):
                 refresh.assert_called_once_with()
                 self.assertTrue(row._ws_play_button.get_sensitive())
 
-                row.emit("activated")
+                row.emit("project-activated")
                 self.assertEqual(opened, [project])
+            finally:
+                window.destroy()
+
+    @require_gtk
+    def test_run_panel_sits_right_of_the_project_list(self):
+        from unittest import mock
+
+        from gi.repository import Gtk
+        from isoxya.ui.projects import manager as manager_module
+
+        project = _make_project(
+            Path(self._temporary.name) / "split.isy")
+        with mock.patch.object(
+                manager_module.recent_projects, "visible_projects",
+                return_value=[project]):
+            window = manager_module.ProjectsDialog(
+                None, standalone=True, application=None)
+            try:
+                split = window.project_split
+                self.assertEqual(
+                    split.get_orientation(), Gtk.Orientation.HORIZONTAL)
+                left = split.get_first_child()
+                panel = split.get_last_child()
+                self.assertIs(panel, window._run_panel_widget())
+                self.assertFalse(panel.get_visible())
+                self.assertIsNone(left.get_prev_sibling())
+                self.assertIsNone(panel.get_next_sibling())
+                row = window.list_box.get_first_child()
+                self.assertIsNotNone(row)
+                self.assertIsNot(row.get_parent(), panel)
+                self.assertIsNot(panel.get_parent(), row)
             finally:
                 window.destroy()
 
@@ -114,7 +145,7 @@ class ManagerRefreshGtkTest(unittest.TestCase):
                 self.assertTrue(row.get_activatable())
                 opened = []
                 window.on_edit_project = opened.append
-                row.emit("activated")
+                row.emit("project-activated")
                 self.assertEqual(opened, [project])
             finally:
                 window.destroy()

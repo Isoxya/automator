@@ -3,8 +3,9 @@
 
 Every project card shows its own run: a spinner or result icon, a one-line
 status, and the controls that make sense right now (pause, stop, retry, skip,
-answer, details).  Several projects can run at once; the card of a project that
-is not running looks as it always did.
+answer, details).  Several projects can run at once; the journal and browser
+preview open in the shared panel beside the project list, not inside a card.
+The card of a project that is not running looks as it always did.
 
 The runs themselves belong to :class:`isoxya.runs.registry.RunRegistry`.
 This module only draws what the registry reports.
@@ -26,11 +27,9 @@ from isoxya.i18n import _
 from isoxya.runs.launch import RunRefused
 from isoxya.runs.registry import AlreadyRunning
 from isoxya.runs.status import describe, last_run_time
-from isoxya.ui.projects.browser_preview import ScaledBrowserPreview
+from isoxya.ui.projects.run_panel import RunSidePanel
 from isoxya.ui.run.scheduler import shared_registry
-from isoxya.ui.shell.bottom_console import (
-    build_bottom_console, scroll_console_to_bottom,
-)
+from isoxya.ui.shell.bottom_console import scroll_console_to_bottom
 from isoxya.ui.shell.errors import show_error_toast
 from isoxya.ui.shell.journal_view import (
     JournalActionRow, JournalFinalStateRow, JournalStatusRow,
@@ -51,53 +50,40 @@ _OUTCOME_LABELS = {
 _STYLES = ("success", "warning", "error")
 
 
-class ProjectCardRow(Gtk.ListBoxRow):
-    """A boxed-list project card whose header and journal share one row.
+class ProjectCardRow(Adw.ActionRow):
+    """A boxed-list project card.
 
-    ``Adw.ActionRow`` cannot hold a second child below its header, so the
-    outer row owns a vertical box: the familiar action row on top and an
-    inline, expandable run journal beneath it.  Header methods are delegated
-    so the rest of the project manager keeps treating the card as one row.
+    The run journal and browser preview live in the manager's side panel,
+    never beneath the card, so the card keeps the familiar compact row.
     """
 
     __gsignals__ = {
-        "activated": (GObject.SignalFlags.RUN_FIRST, None, ()),
+        "project-activated": (GObject.SignalFlags.RUN_FIRST, None, ()),
     }
 
     def __init__(self, title="", subtitle=""):
-        super().__init__()
+        super().__init__(title=title, subtitle=subtitle)
         self._card_activatable = False
-        self.set_activatable(False)
+        self.set_use_markup(False)
         self.set_selectable(False)
         self.add_css_class("project-card-row")
-
-        self.body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self.body.add_css_class("project-card-body")
-        self.header = Adw.ActionRow(title=title, subtitle=subtitle)
-        self.header.set_use_markup(False)
-        self.header.set_activatable(True)
-        self.header.add_css_class("project-card-header")
-        self.body.append(self.header)
-
-        self._journal_slot = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self._journal_slot.add_css_class("project-card-journal-slot")
-        self.body.append(self._journal_slot)
-        self.set_child(self.body)
+        self.add_css_class("project-card-header")
+        self.set_activatable(False)
 
         gesture = Gtk.GestureClick()
         gesture.set_button(Gdk.BUTTON_PRIMARY)
         gesture.connect("released", self._on_header_released)
-        self.header.add_controller(gesture)
+        self.add_controller(gesture)
 
     def _on_header_released(self, _gesture, _n_press, x, y):
         if not self._card_activatable:
             return
         try:
-            target = self.header.pick(x, y, Gtk.PickFlags.DEFAULT)
+            target = self.pick(x, y, Gtk.PickFlags.DEFAULT)
         except Exception:
             target = None
         widget = target
-        while widget is not None and widget is not self.header:
+        while widget is not None and widget is not self:
             try:
                 css_name = widget.get_css_name()
             except Exception:
@@ -105,45 +91,16 @@ class ProjectCardRow(Gtk.ListBoxRow):
             if css_name in ("button", "switch", "entry", "menubutton"):
                 return
             widget = widget.get_parent()
-        self.emit("activated")
+        self.emit("project-activated")
 
     def set_activatable(self, activatable):
         self._card_activatable = bool(activatable)
-        if hasattr(self, "header"):
-            self.header.set_activatable(self._card_activatable)
+        # The card handles activation through its own gesture so clicks on
+        # suffix buttons never navigate to the editor.
         super().set_activatable(False)
 
     def get_activatable(self):
         return self._card_activatable
-
-    def set_journal_widget(self, widget):
-        child = self._journal_slot.get_first_child()
-        while child is not None:
-            next_child = child.get_next_sibling()
-            self._journal_slot.remove(child)
-            child = next_child
-        self._journal_slot.append(widget)
-
-    def add_prefix(self, widget):
-        self.header.add_prefix(widget)
-
-    def add_suffix(self, widget):
-        self.header.add_suffix(widget)
-
-    def set_title(self, title):
-        self.header.set_title(title)
-
-    def get_title(self):
-        return self.header.get_title()
-
-    def set_subtitle(self, subtitle):
-        self.header.set_subtitle(subtitle)
-
-    def get_subtitle(self):
-        return self.header.get_subtitle()
-
-    def grab_focus(self):
-        return self.header.grab_focus()
 
 
 class ProjectRunCardsMixin:
@@ -159,8 +116,8 @@ class ProjectRunCardsMixin:
         header_bar.set_title_widget(self.title_widget)
 
     def _build_project_content(self):
-        # The manager is a single column: the project list and, under it, the
-        # Create/Open bar.  Runs show on the cards, so there is no run bar.
+        # The project list and Create/Open bar stay on the left; the run
+        # journal and browser preview open in the shared panel beside it.
         self.project_toolbar = Adw.ToolbarView()
         self.project_toolbar.set_content(self._build_body())
         self.project_toolbar.set_vexpand(True)
@@ -170,6 +127,18 @@ class ProjectRunCardsMixin:
         self.manager_body.set_vexpand(True)
         self.manager_body.append(self.project_toolbar)
         return self.manager_body
+
+    def _ensure_panel_state(self):
+        if not hasattr(self, "_run_panel_path"):
+            self._run_panel_path = None
+            self._run_panel_journal = False
+            self._run_panel_browser = False
+
+    def _run_panel_widget(self):
+        panel = getattr(self, "_run_panel", None)
+        if panel is None:
+            panel = self._run_panel = RunSidePanel()
+        return panel
 
     # -- following the registry ------------------------------------------- #
     def _follow_runs(self):
@@ -203,17 +172,14 @@ class ProjectRunCardsMixin:
     # -- building a card -------------------------------------------------- #
     def _decorate_run_card(self, row, path):
         """Add the run widgets to a project card and show its current run."""
+        self._ensure_panel_state()
         widgets = SimpleNamespace(
             subtitle=None, expanded=False, browser_expanded=False,
             show_tooltip=_("Show what this run did"),
             hide_tooltip=_("Hide what this run did"),
             show_browser_tooltip=_("Peek at the browser"),
             hide_browser_tooltip=_("Hide the browser peek"),
-            current_session=None,
-            browser_attached_view=None, browser_attached_headless=None,
-            journal_rows={}, journal_start_row=None,
-            journal_terminal_row=None, journal_summary_row=None,
-            journal_snapshot=None, journal_running=None)
+            current_session=None)
 
         spinner = Gtk.Spinner()
         spinner.set_valign(Gtk.Align.CENTER)
@@ -258,78 +224,8 @@ class ProjectRunCardsMixin:
         browser.set_tooltip_text(_("Peek at the browser"))
         browser.connect("clicked", lambda _b, r=row: self._toggle_card_browser(r))
 
-        journal = build_bottom_console(
-            title=_("Run Journal"),
-            empty_status=_("No run yet"),
-            panel_class="project-card-journal",
-            title_class="journal-title",
-            status_class="journal-status",
-            list_class="journal-timeline",
-            scroll_class="journal-scroll",
-            height=180,
-            list_top_margin=2,
-        )
-        # The card owns the outer revealer; take the console panel out of
-        # the console's own revealer so it can share the inline row.
-        journal.revealer.set_child(None)
-        journal.panel.set_hexpand(True)
-        journal.panel.set_vexpand(False)
-
-        browser_panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        browser_panel.add_css_class("project-card-browser")
-        browser_header = Gtk.Box(
-            orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        browser_header.set_margin_top(6)
-        browser_header.set_margin_start(12)
-        browser_header.set_margin_end(12)
-        browser_title = Gtk.Label(label=_("Browser"))
-        browser_title.add_css_class("journal-title")
-        browser_title.set_halign(Gtk.Align.START)
-        browser_header.append(browser_title)
-        browser_live = Gtk.Label(label=_("Live"))
-        browser_live.add_css_class("journal-status")
-        browser_live.add_css_class("dim-label")
-        browser_live.set_halign(Gtk.Align.END)
-        browser_live.set_hexpand(True)
-        browser_header.append(browser_live)
-        browser_panel.append(browser_header)
-        browser_preview = ScaledBrowserPreview()
-        browser_frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        browser_frame.add_css_class("project-card-browser-frame")
-        browser_frame.set_overflow(Gtk.Overflow.HIDDEN)
-        browser_frame.set_hexpand(True)
-        browser_frame.append(browser_preview)
-        browser_panel.append(browser_frame)
-        browser_panel.set_hexpand(True)
-        browser_panel.set_vexpand(False)
-        browser_panel.set_visible(False)
-
-        # The journal and the browser peek are separate full-width rows so
-        # neither has to share the card's width with the other.
-        inline_rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        inline_rows.add_css_class("project-card-inline-rows")
-        inline_rows.append(journal.panel)
-        inline_rows.append(browser_panel)
-
-        revealer = Gtk.Revealer()
-        revealer.set_transition_type(Gtk.RevealerTransitionType.SLIDE_DOWN)
-        revealer.set_transition_duration(160)
-        revealer.set_reveal_child(False)
-        revealer.set_child(inline_rows)
-        set_journal = getattr(row, "set_journal_widget", None)
-        if callable(set_journal):
-            set_journal(revealer)
         widgets.details = details
         widgets.browser = browser
-        widgets.journal_console = journal
-        widgets.journal_section = journal.panel
-        widgets.journal_status_label = journal.status_label
-        widgets.timeline = journal.list_box
-        widgets.browser_panel = browser_panel
-        widgets.browser_frame = browser_frame
-        widgets.browser_preview = browser_preview
-        widgets.inline_rows = inline_rows
-        widgets.revealer = revealer
 
         for button in (widgets.retry, widgets.skip, widgets.answer,
                        widgets.pause, widgets.stop):
@@ -355,6 +251,7 @@ class ProjectRunCardsMixin:
         path = getattr(row, "_ws_project_path", None)
         if widgets is None:
             return
+        self._ensure_panel_state()
         play = getattr(row, "_ws_play_button", None)
         if session is None and path:
             # A finished run is archived so it no longer counts as current,
@@ -369,14 +266,14 @@ class ProjectRunCardsMixin:
             widgets.spinner.stop()
             widgets.controls.set_visible(False)
             widgets.details.set_visible(False)
-            states = getattr(self, "_expanded_run_journals", None)
-            if states is not None and path:
-                states.discard(path)
+            widgets.browser.set_visible(False)
             widgets.expanded = False
+            widgets.browser_expanded = False
             widgets.current_session = None
             self._reset_card_journal_button(widgets)
-            self._clear_card_journal(widgets)
-            self._sync_card_browser(widgets, None, path)
+            self._update_card_browser_tooltip(widgets)
+            if path and self._run_panel_path == path:
+                self._close_run_panel()
             if play is not None:
                 play.set_visible(True)
                 play.set_icon_name(_PROJECT_PLAY_ICON)
@@ -417,9 +314,7 @@ class ProjectRunCardsMixin:
             _("Resume the run") if status.paused else _("Pause between actions"))
         widgets.stop.set_visible(status.can_stop)
         self._render_card_journal_button(widgets, session, status)
-        self._sync_card_journal_expansion(row, widgets, path)
-        self._sync_card_journal(widgets, session)
-        self._sync_card_browser(widgets, session, path)
+        self._sync_card_panel_state(row, widgets, path, session)
         if play is not None:
             play.set_visible(not session.active)
             play.set_icon_name(_PROJECT_PLAY_ICON)
@@ -492,48 +387,143 @@ class ProjectRunCardsMixin:
         except Exception:
             pass
 
-    def _sync_card_journal_expansion(self, row, widgets, path):
-        states = getattr(self, "_expanded_run_journals", None)
-        expanded = bool(path and states and path in states)
-        widgets.expanded = expanded
-        self._update_card_journal_tooltip(widgets)
-        self._update_card_inline_expansion(widgets)
+    def _sync_card_panel_state(self, row, widgets, path, session):
+        can_peek = self._card_browser_surface(session) is not None
+        widgets.browser.set_visible(can_peek)
+        active = bool(path and self._run_panel_path == path)
+        if not active:
+            widgets.expanded = False
+            widgets.browser_expanded = False
+            self._update_card_journal_tooltip(widgets)
+            self._update_card_browser_tooltip(widgets)
+            return
+        if self._run_panel_browser and not can_peek:
+            self._run_panel_browser = False
+        if not self._run_panel_journal and not self._run_panel_browser:
+            self._close_run_panel()
+            return
+        self._sync_active_run_panel(row)
 
-    def _update_card_inline_expansion(self, widgets):
-        journal_open = bool(getattr(widgets, "expanded", False))
-        browser_open = bool(
-            getattr(widgets, "browser_expanded", False)
-            and widgets.browser_panel.get_visible())
-        widgets.journal_section.set_visible(journal_open)
-        widgets.revealer.set_reveal_child(journal_open or browser_open)
+    def _activate_run_panel(self, path, journal, browser, row=None):
+        self._ensure_panel_state()
+        if self._run_panel_path != path:
+            panel = self._run_panel_widget()
+            self._detach_browser_preview(panel)
+            self._clear_card_journal(panel)
+        self._run_panel_path = path
+        self._run_panel_journal = bool(journal)
+        self._run_panel_browser = bool(browser)
+        if row is None:
+            row = self._project_row(path)
+        if row is None:
+            self._close_run_panel()
+            return
+        self._sync_active_run_panel(row)
+
+    def _sync_active_run_panel(self, row=None):
+        self._ensure_panel_state()
+        path = self._run_panel_path
+        if not path:
+            self._close_run_panel()
+            return
+        if row is None or getattr(row, "_ws_project_path", None) != path:
+            row = self._project_row(path)
+        panel = self._run_panel_widget()
+        session = None
+        if row is not None:
+            widgets = getattr(row, "_ws_run", None)
+            if widgets is not None:
+                session = widgets.current_session
+                if session is None:
+                    session = (self._registry.get(path)
+                               or self._registry.last_result(path))
+                    if session is not None:
+                        widgets.current_session = session
+        if row is None or session is None:
+            self._close_run_panel()
+            return
+        panel.title_label.set_text(row.get_title() or "")
+        journal_open = bool(self._run_panel_journal)
+        panel.journal_section.set_visible(journal_open)
+        if journal_open:
+            self._sync_card_journal(panel, session)
+        if self._run_panel_browser:
+            if not self._attach_browser_preview(panel, session):
+                self._run_panel_browser = False
+        browser_open = bool(self._run_panel_browser)
+        panel.browser_panel.set_visible(browser_open)
+        if not browser_open:
+            self._detach_browser_preview(panel)
+        if not journal_open and not browser_open:
+            self._close_run_panel()
+            return
+        panel.set_visible(True)
+        if journal_open:
+            scroll_console_to_bottom(panel.journal_console.scrolled)
+        self._refresh_panel_buttons()
+
+    def _refresh_panel_buttons(self):
+        self._ensure_panel_state()
+        list_box = getattr(self, "list_box", None)
+        rows = list(list_box) if list_box is not None else []
+        for row in rows:
+            widgets = getattr(row, "_ws_run", None)
+            if widgets is None:
+                continue
+            path = getattr(row, "_ws_project_path", None)
+            active = bool(path and self._run_panel_path == path)
+            widgets.expanded = bool(active and self._run_panel_journal)
+            widgets.browser_expanded = bool(
+                active and self._run_panel_browser)
+            self._update_card_journal_tooltip(widgets)
+            self._update_card_browser_tooltip(widgets)
+
+    def _close_run_panel(self):
+        self._ensure_panel_state()
+        panel = getattr(self, "_run_panel", None)
+        self._run_panel_path = None
+        self._run_panel_journal = False
+        self._run_panel_browser = False
+        if panel is not None:
+            self._detach_browser_preview(panel)
+            self._clear_card_journal(panel)
+            panel.journal_section.set_visible(False)
+            panel.browser_panel.set_visible(False)
+            panel.title_label.set_text("")
+            panel.set_visible(False)
+        self._refresh_panel_buttons()
+
+    def _prune_run_panel(self):
+        self._ensure_panel_state()
+        if (self._run_panel_path
+                and self._project_row(self._run_panel_path) is None):
+            self._close_run_panel()
 
     def _toggle_card_journal(self, row):
         widgets = getattr(row, "_ws_run", None)
         if widgets is None or not widgets.details.get_visible():
             return
-        expanded = not bool(getattr(widgets, "expanded", False))
         path = getattr(row, "_ws_project_path", None)
-        states = getattr(self, "_expanded_run_journals", None)
-        if states is None:
-            states = self._expanded_run_journals = set()
-        if path:
-            if expanded:
-                states.add(path)
-            else:
-                states.discard(path)
-        widgets.expanded = expanded
-        self._update_card_journal_tooltip(widgets)
-        self._update_card_inline_expansion(widgets)
-        if expanded:
-            scroll_console_to_bottom(widgets.journal_console.scrolled)
+        if not path:
+            return
+        self._ensure_panel_state()
+        if self._run_panel_path == path:
+            self._run_panel_journal = not self._run_panel_journal
+            if not self._run_panel_journal and not self._run_panel_browser:
+                self._close_run_panel()
+                return
+            self._sync_active_run_panel(row)
+        else:
+            self._activate_run_panel(path, journal=True, browser=False,
+                                     row=row)
 
     # -- browser peek ----------------------------------------------------- #
     def _card_browser_surface(self, session):
         """The run's own headless browser view, never the editor's browser.
 
         Project-manager runs each own a hidden headless window.  Peeking
-        reparents only that view into the card, so an editor run keeps its
-        own browser and the two runs stay independent.
+        reparents only that view into the manager's side panel, so an editor
+        run keeps its own browser and the two runs stay independent.
         """
         if session is None or not getattr(session, "active", False):
             return None
@@ -569,7 +559,7 @@ class ProjectRunCardsMixin:
                 pass
         return 1280, 720
 
-    def _attach_card_browser(self, widgets, session):
+    def _attach_browser_preview(self, widgets, session):
         view = self._card_browser_surface(session)
         headless = getattr(session, "headless", None)
         if view is None or headless is None:
@@ -579,7 +569,7 @@ class ProjectRunCardsMixin:
         preview = widgets.browser_preview
         if old_view is not None and (old_view is not view
                                      or old_headless is not headless):
-            self._detach_card_browser(widgets)
+            self._detach_browser_preview(widgets)
         if (old_view is view and old_headless is headless
                 and preview.get_preview() is view):
             return True
@@ -596,13 +586,13 @@ class ProjectRunCardsMixin:
             preview.set_preview(view)
         except Exception as exc:
             print(f"Could not show the run's browser preview: {exc}")
-            self._detach_card_browser(widgets)
+            self._detach_browser_preview(widgets)
             return False
         widgets.browser_attached_view = view
         widgets.browser_attached_headless = headless
         return True
 
-    def _detach_card_browser(self, widgets):
+    def _detach_browser_preview(self, widgets):
         view = getattr(widgets, "browser_attached_view", None)
         headless = getattr(widgets, "browser_attached_headless", None)
         preview = getattr(widgets, "browser_preview", None)
@@ -643,60 +633,37 @@ class ProjectRunCardsMixin:
         except Exception:
             pass
 
-    def _sync_card_browser(self, widgets, session, path):
-        can_peek = self._card_browser_surface(session) is not None
-        widgets.browser.set_visible(can_peek)
-        states = getattr(self, "_expanded_run_browsers", None)
-        expanded = bool(can_peek and path and states and path in states)
-        if not can_peek:
-            if states is not None and path:
-                states.discard(path)
-            widgets.browser_expanded = False
-            widgets.browser_panel.set_visible(False)
-            self._detach_card_browser(widgets)
-        else:
-            if expanded:
-                attached = self._attach_card_browser(widgets, session)
-                if not attached:
-                    if states is not None and path:
-                        states.discard(path)
-                    expanded = False
-                widgets.browser_panel.set_visible(attached)
-            else:
-                widgets.browser_panel.set_visible(False)
-                self._detach_card_browser(widgets)
-            widgets.browser_expanded = expanded
-        self._update_card_browser_tooltip(widgets)
-        self._update_card_inline_expansion(widgets)
-
     def _toggle_card_browser(self, row):
         widgets = getattr(row, "_ws_run", None)
         if widgets is None or not widgets.browser.get_visible():
             return
         path = getattr(row, "_ws_project_path", None)
-        states = getattr(self, "_expanded_run_browsers", None)
-        if states is None:
-            states = self._expanded_run_browsers = set()
-        expanded = not bool(getattr(widgets, "browser_expanded", False))
-        if path:
-            if expanded:
-                states.add(path)
-            else:
-                states.discard(path)
-        self._sync_card_browser(
-            widgets, getattr(widgets, "current_session", None), path)
+        if not path:
+            return
+        self._ensure_panel_state()
+        if self._run_panel_path == path:
+            self._run_panel_browser = not self._run_panel_browser
+            if not self._run_panel_journal and not self._run_panel_browser:
+                self._close_run_panel()
+                return
+            self._sync_active_run_panel(row)
+        else:
+            self._activate_run_panel(path, journal=False, browser=True,
+                                     row=row)
 
     def _restore_all_browser_previews(self):
+        panel = getattr(self, "_run_panel", None)
+        if panel is not None:
+            self._detach_browser_preview(panel)
+            panel.browser_panel.set_visible(False)
         list_box = getattr(self, "list_box", None)
         rows = list(list_box) if list_box is not None else []
         for row in rows:
             widgets = getattr(row, "_ws_run", None)
             if widgets is None:
                 continue
-            self._detach_card_browser(widgets)
-            widgets.browser_panel.set_visible(False)
             widgets.browser_expanded = False
-            self._update_card_inline_expansion(widgets)
+            self._update_card_browser_tooltip(widgets)
 
     # -- journal timeline ------------------------------------------------- #
     def _clear_card_journal(self, widgets):
