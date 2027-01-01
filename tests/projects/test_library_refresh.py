@@ -123,6 +123,13 @@ class ManagerRefreshGtkTest(unittest.TestCase):
                 self.assertIsNotNone(row)
                 self.assertIsNot(row.get_parent(), panel)
                 self.assertIsNot(panel.get_parent(), row)
+                self.assertFalse(split.get_homogeneous())
+                window._set_run_panel_visible(panel, True)
+                self.assertTrue(split.get_homogeneous())
+                self.assertTrue(panel.get_visible())
+                window._set_run_panel_visible(panel, False)
+                self.assertFalse(split.get_homogeneous())
+                self.assertFalse(panel.get_visible())
             finally:
                 window.destroy()
 

@@ -26,22 +26,12 @@ WINDOW_CSS_CORE = """
             .boxed-list.project-list > row.project-card-row {
                 padding: 0;
             }
-            .project-run-side-panel {
-                background-color: alpha(currentColor, 0.03);
-                border-left: 1px solid alpha(currentColor, 0.10);
-            }
             .project-run-side-header {
                 padding: 12px 14px 8px 14px;
-                border-bottom: 1px solid alpha(currentColor, 0.10);
             }
             .project-run-side-title {
                 font-weight: bold;
                 font-size: 15px;
-            }
-            .project-run-journal,
-            .project-run-browser {
-                background-color: alpha(currentColor, 0.02);
-                border-top: 1px solid alpha(currentColor, 0.08);
             }
             .project-run-journal {
                 padding-bottom: 4px;
@@ -51,9 +41,6 @@ WINDOW_CSS_CORE = """
             }
             .project-run-browser-frame {
                 margin: 0 12px 6px 12px;
-                border: 1px solid alpha(currentColor, 0.14);
-                border-radius: 8px;
-                background-color: alpha(currentColor, 0.06);
             }
 
             /* The Settings sidebar is a real navigation list, so it keeps the

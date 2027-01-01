@@ -140,6 +140,12 @@ class ProjectRunCardsMixin:
             panel = self._run_panel = RunSidePanel()
         return panel
 
+    def _set_run_panel_visible(self, panel, visible):
+        split = getattr(self, "project_split", None)
+        if split is not None:
+            split.set_homogeneous(bool(visible))
+        panel.set_visible(bool(visible))
+
     # -- following the registry ------------------------------------------- #
     def _follow_runs(self):
         self._registry = shared_registry()
@@ -457,7 +463,7 @@ class ProjectRunCardsMixin:
         if not journal_open and not browser_open:
             self._close_run_panel()
             return
-        panel.set_visible(True)
+        self._set_run_panel_visible(panel, True)
         if journal_open:
             scroll_console_to_bottom(panel.journal_console.scrolled)
         self._refresh_panel_buttons()
@@ -490,7 +496,7 @@ class ProjectRunCardsMixin:
             panel.journal_section.set_visible(False)
             panel.browser_panel.set_visible(False)
             panel.title_label.set_text("")
-            panel.set_visible(False)
+            self._set_run_panel_visible(panel, False)
         self._refresh_panel_buttons()
 
     def _prune_run_panel(self):

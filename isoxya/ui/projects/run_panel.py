@@ -17,8 +17,6 @@ from isoxya.i18n import _
 from isoxya.ui.projects.browser_preview import ScaledBrowserPreview
 from isoxya.ui.shell.bottom_console import build_bottom_console
 
-PANEL_WIDTH = 420
-
 
 class RunSidePanel(Gtk.Box):
     """Shared journal and browser preview pane for the project manager."""
@@ -26,8 +24,7 @@ class RunSidePanel(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.add_css_class("project-run-side-panel")
-        self.set_size_request(PANEL_WIDTH, -1)
-        self.set_hexpand(False)
+        self.set_hexpand(True)
         self.set_vexpand(True)
         self.set_visible(False)
 
@@ -106,4 +103,4 @@ class RunSidePanel(Gtk.Box):
         self.append(browser_panel)
 
 
-__all__ = ["PANEL_WIDTH", "RunSidePanel"]
+__all__ = ["RunSidePanel"]

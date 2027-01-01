@@ -121,6 +121,17 @@ class CardSourceTest(unittest.TestCase):
         self.assertIn("project-run-browser", panel)
         self.assertNotIn("_journal_slot", self.cards)
         self.assertNotIn("project-card-inline", self.cards)
+        self.assertIn("def _set_run_panel_visible", self.cards)
+        self.assertIn("split.set_homogeneous(bool(visible))", self.cards)
+
+    def test_run_panel_is_flat_without_a_gray_split_surface(self):
+        style = (REPO_ROOT / "isoxya" / "ui" / "shell" /
+                 "style_core.py").read_text(encoding="utf-8")
+        start = style.index(".project-run-side-header")
+        end = style.index("/* The Settings sidebar")
+        panel_style = style[start:end]
+        self.assertNotIn("background-color", panel_style)
+        self.assertNotIn("border-", panel_style)
 
 
 @require_gtk
