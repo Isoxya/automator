@@ -124,14 +124,23 @@ class CardSourceTest(unittest.TestCase):
         self.assertIn("def _set_run_panel_visible", self.cards)
         self.assertIn("split.set_homogeneous(bool(visible))", self.cards)
 
-    def test_run_panel_is_flat_without_a_gray_split_surface(self):
+    def test_run_panel_sections_are_cards_matching_the_project_list(self):
         style = (REPO_ROOT / "isoxya" / "ui" / "shell" /
                  "style_core.py").read_text(encoding="utf-8")
-        start = style.index(".project-run-side-header")
-        end = style.index("/* The Settings sidebar")
-        panel_style = style[start:end]
-        self.assertNotIn("background-color", panel_style)
-        self.assertNotIn("border-", panel_style)
+        card = style[style.index(".project-run-card {"):
+                     style.index(".project-run-side-header")]
+        self.assertIn("background-color: @card_bg_color", card)
+        self.assertIn("border-radius: 12px", card)
+        self.assertIn("0 0 0 1px rgba(0, 0, 6, 0.03)", card)
+        self.assertIn("0 1px 3px 1px rgba(0, 0, 6, 0.07)", card)
+        self.assertIn("0 2px 6px 2px rgba(0, 0, 6, 0.03)", card)
+        self.assertNotIn(".project-run-side-panel {", style)
+        panel = (REPO_ROOT / "isoxya" / "ui" / "projects" /
+                 "run_panel.py").read_text(encoding="utf-8")
+        self.assertIn(
+            'journal.panel.add_css_class("project-run-card")', panel)
+        self.assertIn(
+            'browser_panel.add_css_class("project-run-card")', panel)
 
 
 @require_gtk
@@ -427,6 +436,8 @@ class CardTest(unittest.TestCase):
         self.widgets.details.emit("clicked")
         self.assertTrue(self.panel.get_visible())
         self.assertTrue(self.panel.journal_section.get_visible())
+        self.assertTrue(
+            self.panel.journal_section.has_css_class("project-run-card"))
         self.assertEqual(
             self.panel.title_label.get_text(), "example")
         self.assertEqual(opened, [])
@@ -535,6 +546,8 @@ class CardTest(unittest.TestCase):
 
         self.assertTrue(self.widgets.browser_expanded)
         self.assertTrue(self.panel.browser_panel.get_visible())
+        self.assertTrue(
+            self.panel.browser_panel.has_css_class("project-run-card"))
         self.assertTrue(self.panel.get_visible())
         self.assertTrue(self.panel.journal_section.get_visible())
         self.assertEqual(

@@ -50,6 +50,7 @@ class RunSidePanel(Gtk.Box):
             list_top_margin=2,
         )
         journal.revealer.set_child(None)
+        journal.panel.add_css_class("project-run-card")
         journal.panel.set_hexpand(True)
         journal.panel.set_vexpand(True)
         journal.scrolled.set_vexpand(True)
@@ -69,6 +70,7 @@ class RunSidePanel(Gtk.Box):
         browser_panel = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL, spacing=4)
         browser_panel.add_css_class("project-run-browser")
+        browser_panel.add_css_class("project-run-card")
         browser_header = Gtk.Box(
             orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         browser_header.set_margin_top(6)

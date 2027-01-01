@@ -26,6 +26,21 @@ WINDOW_CSS_CORE = """
             .boxed-list.project-list > row.project-card-row {
                 padding: 0;
             }
+            /* The journal and browser sections are cards with the same
+               surface, radius and shadow as the project list's boxed-list. */
+            .project-run-card {
+                margin: 6px 14px 8px 14px;
+                background-color: @card_bg_color;
+                color: @card_fg_color;
+                border-radius: 12px;
+                box-shadow: 0 0 0 1px rgba(0, 0, 6, 0.03),
+                            0 1px 3px 1px rgba(0, 0, 6, 0.07),
+                            0 2px 6px 2px rgba(0, 0, 6, 0.03);
+            }
+            .project-run-journal .journal-timeline {
+                background-color: transparent;
+                box-shadow: none;
+            }
             .project-run-side-header {
                 padding: 12px 14px 8px 14px;
             }
